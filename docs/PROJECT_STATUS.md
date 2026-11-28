@@ -1,3 +1,8 @@
+## Version 2.3.0 LIVE verified — 28 November 2026
+
+- Actions run 46088262764 passed checks and deploy for 1a071dfc300af17776e041499ebdb970a6b732a1; public /api/health returned {"ok":true}.
+- Read-only check run 46089352834 (workflow on main, aec08c7), 00:42Z: Ouro has no blocker for its next jornada (#75/#76 scheduled 30 Nov count as postponed/frozen). Prata blocked by #78 (scheduled 29 Nov), #83 (scheduled 28 Nov), #86 (accepted, unscheduled). Bronze blocked by #88 (scheduled 28 Nov).
+
 ## Version 2.3.0 — deployment authorized — 28 November 2026
 
 - User rule: a division's next jornada opens only when its games are finished; frozen games must not block it.
