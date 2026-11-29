@@ -9,10 +9,14 @@
 - Mandatory assignment/launch now also accepted for a jornada running into the current week.
 - Validation: typecheck, 733 tests, production build and related browser specs pass.
 
+## Version 2.4.2 LIVE verified — 29 November 2026
+
+- Actions run 46291417320 passed checks and deploy for b4b904b71736367c0ac9f956f73ca66c9fbea5e5; public /api/health returned {"ok":true}.
+
 ## Version 2.4.1 LIVE verified — 29 November 2026
 
 - Actions run 46289299049 passed checks and deploy for b2131c9e855aa2a9856a756a65edae3898e8a95c; public /api/health returned {"ok":true}.
-- User: Ouro J5 appeared twice (atual and continuação). Fixed in 2.4.2 (committed locally, not deployed): one entry under its own week with the full dates; stored weeks unchanged.
+- User: Ouro J5 appeared twice (atual and continuação). Fixed in 2.4.2 (now live): one entry under its own week with the full dates; stored weeks unchanged.
 - Not checked on a real iPhone or with real accounts.
 
 ## Version 2.4.1 — committed locally, not deployed — 29 November 2026
