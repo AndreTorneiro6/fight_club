@@ -1,6 +1,15 @@
 /** Every release increments package.json and adds an immutable entry here. */
-export const applicationVersion = "2.4.0";
+export const applicationVersion = "2.4.1";
 export const releaseNotes = [
+  {
+    version: "2.4.1",
+    date: "2026-11-29",
+    title: "Jornada atual de cada divisão",
+    changes: [
+      "No telemóvel, o botão Desafiar do Ranking é maior e o botão flutuante de temas deixa de o tapar.",
+      "Em Gerir jornada, uma jornada com desafios já abertos antes da sua segunda-feira passa a ser a atual dessa divisão, e a seleção muda para ela ao escolher a divisão.",
+    ],
+  },
   {
     version: "2.4.0",
     date: "2026-11-29",

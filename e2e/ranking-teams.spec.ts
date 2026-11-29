@@ -108,6 +108,20 @@ test("ranking groups assigned partners once on desktop and mobile and restores s
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
+  // Phones: the challenge button is a full tap target with nothing over it.
+  const challenge = page.getByRole("button", {
+    name: "Desafiar Luís Costa + Bruno Martins",
+    exact: true,
+  });
+  const box = (await challenge.boundingBox())!;
+  expect(box.width).toBeGreaterThanOrEqual(88);
+  expect(box.height).toBeGreaterThanOrEqual(44);
+  expect(await challenge.evaluate((b) => b.scrollWidth <= b.clientWidth)).toBe(
+    true,
+  );
+  await expect(
+    page.getByRole("button", { name: "Escolher tema de cores" }),
+  ).toBeHidden();
   await page.getByRole("button", { name: "PRATA", exact: true }).click();
   await expect(rows).toHaveCount(8);
   await page.getByRole("button", { name: "OURO", exact: true }).click();

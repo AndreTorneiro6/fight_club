@@ -56,6 +56,21 @@ test("weekly workspace preserves context across tasks, reload and game managemen
       divisionChallengeOpenings: { [other._id]: openedAt },
     },
   ];
+  // A third division already opened next week's jornada.
+  const ahead = addClubDays(clubWeek().start, 7),
+    early = state.divisions.find(
+      (d) => d._id !== game.divisionId && d._id !== other._id,
+    )!;
+  fixture.weeklyRounds.push({
+    _id: ahead,
+    weekStart: ahead,
+    version: 1,
+    assignments: [],
+    divisionPublications: {
+      [early._id]: { publishedAt: "2026-01-01T00:00:00Z" },
+    },
+    divisionChallengeOpenings: { [early._id]: "2026-01-01T00:00:00Z" },
+  });
   let writes = 0;
   await page.route("**/api/league", async (route) => {
     if (route.request().method() === "GET")
@@ -71,6 +86,9 @@ test("weekly workspace preserves context across tasks, reload and game managemen
   const divisao = page.getByLabel("Divisão a gerir", { exact: true });
   // Switching division always returns to the current jornada.
   await jornada.selectOption(week);
+  await divisao.selectOption(early._id);
+  await expect(jornada).toHaveValue(ahead);
+  await expect(jornada.locator("option:checked")).toContainText("· atual");
   await divisao.selectOption(other._id);
   await expect(jornada).toHaveValue(late);
   await expect(

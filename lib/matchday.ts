@@ -228,22 +228,30 @@ export function runningWeek(
   return continuationWeek(state, divisionId, week, now) ?? week;
 }
 
-/** The jornada being played, the days it covers and the week of the next one. */
+/** The division's current jornada, the days it covers and the week of the
+ * next one. A jornada opened ahead of its Monday is current once it opens. */
 export function jornadaSpan(
   state: JornadaState,
   divisionId: string,
   now = Date.now(),
 ) {
-  const week = runningWeek(state, divisionId, now);
-  const following = addClubDays(clubWeek(now).start, 7);
+  const calendar = clubWeek(now).start,
+    following = addClubDays(calendar, 7);
+  const season =
+    state.seasons.find((e) => e.status === "active") ??
+    state.seasons.find((e) => e.status === "paused");
+  const early =
+    !!season &&
+    launchedWeeks(state, season, divisionId, now).includes(following);
+  const week = early ? following : runningWeek(state, divisionId, now);
+  const reached = early ? following : calendar,
+    after = addClubDays(reached, 7);
   const last =
-    continuationWeek(state, divisionId, following, now) === week
-      ? following
-      : clubWeek(now).start;
-  // A late jornada starts on the day it opened, not on its Monday.
+    continuationWeek(state, divisionId, after, now) === week ? after : reached;
+  // An early or carried jornada starts on the day it opened, not on its Monday.
   const round = state.weeklyRounds.find((r) => r.weekStart === week);
   const opened =
-    last > week && round
+    (early || last > week) && round
       ? (weeklyOpeningAt(round, divisionId) ??
         weeklyPublishedAt(round, divisionId))
       : undefined;

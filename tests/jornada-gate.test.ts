@@ -322,6 +322,30 @@ for (const code of ["ouro", "prata", "bronze"] as const) {
     }
   });
 
+  test(`${code}: a jornada opened ahead of Monday is current once open`, () => {
+    const s = fixture(code);
+    s.weeklyRounds[1].weekStart = skipped;
+    s.weeklyRounds[1].divisionChallengeOpenings = {
+      [code]: "2026-11-21T19:30:00Z",
+    };
+    const before = Date.parse("2026-11-21T19:00:00Z"),
+      after = Date.parse("2026-11-22T12:00:00Z");
+    assert.equal(jornadaSpan(s, code, before).week, played);
+    assert.deepEqual(jornadaSpan(s, code, after), {
+      week: skipped,
+      start: "2026-11-21",
+      end: "2026-11-29",
+      next,
+    });
+    // From its Monday it is the ordinary current week.
+    assert.deepEqual(jornadaSpan(s, code, Date.parse("2026-11-24T12:00:00Z")), {
+      week: skipped,
+      start: skipped,
+      end: "2026-11-29",
+      next,
+    });
+  });
+
   test(`${code}: opening the carried week starts the following jornada`, () => {
     const s = fixture(code);
     s.weeklyRounds[0].divisionChallengeOpenings = {

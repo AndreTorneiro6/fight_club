@@ -3,6 +3,15 @@
 - User asked to open challenges 3 positions in every division without affecting openings further above. Read-only run 46280830403 (15:52Z, live 2.3.1) shows Ouro, Prata and Bronze at distance 3, so nothing was applied or changed. Blocked-team openings above reach and administrator pairings are untouched. User also said to keep the existing work and not to take rules from the regulation.
 - Jornada 6 (week 30 Nov): Bronze published with 4 games. Ouro held by #92/#94/#96/#97; Prata by #78/#83 (state at check time). Title position limit was not read.
 
+## Version 2.4.1 — committed locally, not deployed — 29 November 2026
+
+- User: each division's current jornada and the Gerir jornada filter must follow that division. A jornada opened before its Monday is now "atual" once its challenges open (jornadaSpan).
+
+- iPhone report (29 Nov): Desafiar unreliable/too small. Measured: the floating theme button overlapped the action column and the 72px button was crammed. Phones now get a wider button and hide the theme button on ranking pages. Checked in Chromium phone viewports only, not on iOS Safari.
+
+- Validation: typecheck, 715 tests, production build and related browser specs pass.
+- Missing-notice report, read-only inspect run 46288827314: latest change (Ouro week 23 Nov, 29 Nov 10:07:58Z, Defesa to Ataque) was an administrator republication, which in the then-live code creates an in-app and push notice. Notification records and push subscriptions were not inspected; ask whether it appears in the app and whether it is installed on the iPhone Home Screen.
+
 ## Version 2.4.0 LIVE verified — 29 November 2026
 
 - Actions run 46286441501 passed checks and deploy for f116f6e18faadd2e34e34ea42fd3acd92f0373b9; public /api/health returned {"ok":true}.
