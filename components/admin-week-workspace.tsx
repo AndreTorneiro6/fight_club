@@ -67,8 +67,17 @@ export default function AdminWeekWorkspace({
     const { week } = jornadaSpan(s, divisionId);
     return weeks.includes(week) ? week : weeklyChallengeWeek(s);
   };
-  const week = weeks.includes(params.get("week") ?? "")
-    ? params.get("week")!
+  // A jornada running through a second week is listed once, under its own week.
+  const carriedFrom = (w: string) =>
+    division &&
+    !s.challenges.some(
+      (c) => c.divisionId === division._id && c.weekStart === w,
+    )
+      ? continuationWeek(s, division._id, w)
+      : undefined;
+  const requested = params.get("week") ?? "";
+  const week = weeks.includes(requested)
+    ? (carriedFrom(requested) ?? requested)
     : defaultWeek(division?._id ?? "");
   const task = tasks.find(([id]) => id === params.get("task"))?.[0] ?? "roles";
   const update = (values: Record<string, string>) => {
@@ -103,7 +112,6 @@ export default function AdminWeekWorkspace({
       .length ?? 0;
   const visible = task === "schedule" ? pending : games;
   const span = jornadaSpan(s, division._id);
-  const origin = continuationWeek(s, division._id, week);
   const weekName = (
     w: string,
     { start, end }: { start: string; end: string } = clubWeek(w),
@@ -142,18 +150,16 @@ export default function AdminWeekWorkspace({
               disabled={busy || navigating}
               onChange={(e) => update({ week: e.target.value })}
             >
-              {weeks.map((w) => (
-                <option key={w} value={w}>
-                  {matchdayWeekLabel(s, w, division._id)}
-                  {w === span.week
-                    ? " · atual"
-                    : w === span.next
-                      ? " · próxima"
-                      : continuationWeek(s, division._id, w)
-                        ? " · continuação"
-                        : ""}
-                </option>
-              ))}
+              {weeks
+                .filter((w) => !carriedFrom(w))
+                .map((w) => (
+                  <option key={w} value={w}>
+                    {w === span.week
+                      ? `${weekName(w, span)} · atual`
+                      : matchdayWeekLabel(s, w, division._id)}
+                    {w === span.next ? " · próxima" : ""}
+                  </option>
+                ))}
             </select>
           </label>
           <label>
@@ -203,21 +209,6 @@ export default function AdminWeekWorkspace({
             </button>
           ))}
         </div>
-        {origin && (
-          <div className="inset stack" role="status">
-            <span>
-              {division.name} continua nesta semana a jornada aberta na semana
-              anterior. Os jogos e os papéis estão nessa semana.
-            </span>
-            <button
-              type="button"
-              disabled={busy || navigating}
-              onClick={() => update({ week: origin })}
-            >
-              Ver jogos · {weekName(origin)}
-            </button>
-          </div>
-        )}
         <div className="admin-week-facts" aria-label="Estado da semana">
           <span className="badge">
             Papéis: {published ? "publicados" : "por publicar"}

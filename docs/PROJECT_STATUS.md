@@ -6,7 +6,7 @@
 ## Version 2.4.1 LIVE verified — 29 November 2026
 
 - Actions run 46289299049 passed checks and deploy for b2131c9e855aa2a9856a756a65edae3898e8a95c; public /api/health returned {"ok":true}.
-- Open: user objects to the "continuação" entry for Ouro. Proposed (awaiting confirmation): file Ouro J5 once, under week 30 Nov - 6 Dec, like Bronze's early J6. Not implemented.
+- User: Ouro J5 appeared twice (atual and continuação). Fixed in 2.4.2 (committed locally, not deployed): one entry under its own week with the full dates; stored weeks unchanged.
 - Not checked on a real iPhone or with real accounts.
 
 ## Version 2.4.1 — committed locally, not deployed — 29 November 2026

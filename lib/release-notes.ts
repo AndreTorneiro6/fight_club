@@ -1,6 +1,14 @@
 /** Every release increments package.json and adds an immutable entry here. */
-export const applicationVersion = "2.4.1";
+export const applicationVersion = "2.4.2";
 export const releaseNotes = [
+  {
+    version: "2.4.2",
+    date: "2026-11-29",
+    title: "Cada jornada aparece uma só vez",
+    changes: [
+      "Em Gerir jornada, uma jornada que se prolonga para a semana seguinte aparece uma única vez, como atual e com as suas datas. Foram retiradas a entrada de continuação e o aviso associado.",
+    ],
+  },
   {
     version: "2.4.1",
     date: "2026-11-29",

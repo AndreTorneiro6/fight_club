@@ -94,9 +94,12 @@ test("weekly workspace preserves context across tasks, reload and game managemen
   await expect(
     page.getByRole("button", { name: "Guardar rascunho" }),
   ).toBeEnabled();
-  await jornada.selectOption(clubWeek().start);
-  await page.getByRole("button", { name: /^Ver jogos · / }).click();
-  await expect(jornada).toHaveValue(late);
+  // The running jornada is listed once: no entry for the week it runs into.
+  await expect(
+    jornada.locator(`option[value="${clubWeek().start}"]`),
+  ).toHaveCount(0);
+  await expect(jornada.locator("option:checked")).toContainText("· atual");
+  await expect(page.getByText(/continuação/i)).toHaveCount(0);
   await divisao.selectOption(game.divisionId);
   await expect(jornada).toHaveValue(clubWeek().start);
   const summary = page.getByRole("group", { name: /^Jornadas de / });
