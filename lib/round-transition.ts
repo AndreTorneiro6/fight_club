@@ -1,7 +1,8 @@
 import type { State } from "./types";
-import { addClubDays } from "./calendar";
 import { weeklyPublishedAt } from "./weekly-publication";
 import { matchFrozenUntil } from "./match-freeze";
+import { continuationWeek, jornadaEnd } from "./matchday";
+import { addClubDays, clubDay } from "./calendar";
 export function divisionRoundCompletion(
   s: State,
   seasonId: string,
@@ -22,9 +23,15 @@ export function divisionRoundCompletion(
       !["cancelled", "refused"].includes(c.status),
   );
   // Postponed or frozen (vacation) games never hold back the rest of the division.
+  // A game booked after the jornada's last day is postponed too. Played ones
+  // keep counting, so published rankings stay as they were.
+  const end = jornadaEnd(s, divisionId, weekStart);
   const frozen = all.filter(
     (c) =>
       (c.deferredUntil && c.deferredUntil > weekStart) ||
+      (c.status !== "completed" &&
+        !!c.scheduledAt &&
+        clubDay(c.scheduledAt) > end) ||
       matchFrozenUntil(s, c, timestamp) !== undefined,
   );
   const candidates = all.filter((c) => !frozen.includes(c));
@@ -42,6 +49,13 @@ export function divisionRoundCompletion(
       })
       .sort((a, b) => String(a[0]).localeCompare(String(b[0]))),
   );
+  // A jornada still running through the following week is followed by the
+  // week after that one.
+  const following = addClubDays(weekStart, 7);
+  const nextWeek =
+    continuationWeek(s, divisionId, following, timestamp) === weekStart
+      ? addClubDays(weekStart, 14)
+      : following;
   return {
     ready:
       !!season &&
@@ -57,8 +71,8 @@ export function divisionRoundCompletion(
     pending: games.filter((c) => !completed.includes(c)).map((c) => c._id),
     frozen: frozen.map((c) => c._id),
     resultSignature,
-    nextWeek: addClubDays(weekStart, 7),
-    hasNextWeek: !!season && addClubDays(weekStart, 7) <= season.end,
+    nextWeek,
+    hasNextWeek: !!season && nextWeek <= season.end,
   };
 }
 export function divisionRankingPublished(

@@ -1,7 +1,7 @@
 import { challengeTeamRanks } from "./challenge-team-ranks";
 import { formatSetScores, parseLegacySetScores } from "./set-scores";
 import { isTitleMatch, isOfficialTitleMatch } from "./title-matches";
-import { clubWeek, addClubDays } from "./calendar";
+import { clubDay, clubWeek, addClubDays } from "./calendar";
 import { weeklyPublishedAt } from "./weekly-publication";
 import { weeklyOpeningAt } from "./weekly";
 import { teamMembers } from "./ranking-groups";
@@ -167,6 +167,94 @@ export function launchedWeeks(
   return [...launched].sort();
 }
 
+/** Weeks run Monday to Sunday. When a jornada only opened after its own week
+ * had started and the following week opens nothing new, that week is still
+ * being played as the same jornada. Returns the jornada's own week. */
+export function continuationWeek(
+  state: JornadaState,
+  divisionId: string,
+  week: string,
+  now = Date.now(),
+) {
+  const origin = addClubDays(week, -7);
+  const season = state.seasons.find(
+    (e) => e.start <= clubWeek(week).end && e.end >= week,
+  );
+  if (!season) return undefined;
+  const launched = launchedWeeks(state, season, divisionId, now);
+  if (launched.includes(week) || !launched.includes(origin)) return undefined;
+  return runsOn(state, divisionId, origin) ? origin : undefined;
+}
+
+/** Whether a jornada opened after its own week had started and still has games
+ * to play in the following one. */
+function runsOn(state: JornadaState, divisionId: string, origin: string) {
+  const week = addClubDays(origin, 7);
+  const round = state.weeklyRounds.find((r) => r.weekStart === origin);
+  const opened = round
+    ? (weeklyOpeningAt(round, divisionId) ??
+      weeklyPublishedAt(round, divisionId))
+    : undefined;
+  if (!opened || clubDay(opened) <= origin) return false;
+  return state.challenges.some(
+    (c) =>
+      c.weekStart === origin &&
+      c.divisionId === divisionId &&
+      !c.competitionRoundId &&
+      !["cancelled", "refused", "expired"].includes(c.status) &&
+      !(c.deferredUntil && c.deferredUntil > origin) &&
+      !(c.scheduledAt && clubDay(c.scheduledAt) < week),
+  );
+}
+
+/** The last day of a jornada: its own Sunday, or the next one when it runs on.
+ * A game booked after it counts as postponed. */
+export function jornadaEnd(
+  state: JornadaState,
+  divisionId: string,
+  week: string,
+) {
+  return clubWeek(runsOn(state, divisionId, week) ? addClubDays(week, 7) : week)
+    .end;
+}
+
+/** The week whose papers and games a division is playing today. */
+export function runningWeek(
+  state: JornadaState,
+  divisionId: string,
+  now = Date.now(),
+) {
+  const week = clubWeek(now).start;
+  return continuationWeek(state, divisionId, week, now) ?? week;
+}
+
+/** The jornada being played, the days it covers and the week of the next one. */
+export function jornadaSpan(
+  state: JornadaState,
+  divisionId: string,
+  now = Date.now(),
+) {
+  const week = runningWeek(state, divisionId, now);
+  const following = addClubDays(clubWeek(now).start, 7);
+  const last =
+    continuationWeek(state, divisionId, following, now) === week
+      ? following
+      : clubWeek(now).start;
+  // A late jornada starts on the day it opened, not on its Monday.
+  const round = state.weeklyRounds.find((r) => r.weekStart === week);
+  const opened =
+    last > week && round
+      ? (weeklyOpeningAt(round, divisionId) ??
+        weeklyPublishedAt(round, divisionId))
+      : undefined;
+  return {
+    week,
+    start: opened ? clubDay(opened) : week,
+    end: clubWeek(last).end,
+    next: addClubDays(last, 7),
+  };
+}
+
 function divisionJornada(
   state: JornadaState,
   season: Season,
@@ -175,15 +263,19 @@ function divisionJornada(
   now: number,
 ) {
   const first = season.firstCompetitionWeek ?? clubWeek(season.start).start;
-  const current = clubWeek(now).start;
   const weeks = launchedWeeks(state, season, divisionId, now);
   const index = weeks.indexOf(week);
   if (index >= 0) return index + 1;
   // Not launched yet: preview the number it takes when its challenges open.
+  const carried = continuationWeek(state, divisionId, week, now);
+  if (carried) return weeks.indexOf(carried) + 1;
   const last = weeks.at(-1);
-  const next = [current, first, last ? addClubDays(last, 7) : first]
+  let next = [clubWeek(now).start, first, last ? addClubDays(last, 7) : first]
     .sort()
     .at(-1)!;
+  // A week still playing the previous jornada takes no new number.
+  if (continuationWeek(state, divisionId, next, now))
+    next = addClubDays(next, 7);
   if (week < next) return undefined;
   return (
     weeks.length +
@@ -216,6 +308,28 @@ export function matchdayNumber(
     ),
   );
   return numbers.size === 1 ? [...numbers][0] : undefined;
+}
+
+/** The jornada printed on a poster. Posters group games by the day they are
+ * played, so games carried into a later week keep their own jornada. */
+export function posterJornada(
+  state: JornadaState,
+  week: string,
+  divisionId: string,
+  cards: { id: string }[],
+  now = Date.now(),
+) {
+  const own = new Set(
+    cards.map((card) => {
+      const c = state.challenges.find((c) => c._id === card.id);
+      return c?.weekStart
+        ? matchdayNumber(state, c.weekStart, c.divisionId, now)
+        : undefined;
+    }),
+  );
+  if (!own.size) return matchdayNumber(state, week, divisionId, now);
+  // Games from different jornadas on one poster have no single number.
+  return own.size === 1 ? [...own][0] : undefined;
 }
 
 /** How a competition week is named everywhere: by jornada, per division. */

@@ -1,3 +1,4 @@
+import { runningWeek } from "./matchday";
 import { enforceJornadaOpenings, plannedOpenings } from "./jornada-gate";
 import { matchdayWeekLabel } from "./matchday";
 import {
@@ -2574,7 +2575,7 @@ function executeCommand(
         409,
       );
       ensure(
-        cmd.weekStart >= clubWeek(timestamp).start,
+        cmd.weekStart >= runningWeek(s, cmd.divisionId, timestamp),
         "Escolhe uma semana atual ou futura.",
       );
       if (weeklyPublishedAt(r, cmd.divisionId)) {

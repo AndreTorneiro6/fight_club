@@ -7,7 +7,7 @@ import { WeekNavigation } from "./weekly-controls";
 import { clubDay, clubWeek, addClubDays } from "@/lib/calendar";
 import {
   matchdayCards,
-  matchdayNumber,
+  posterJornada,
   isResultPoster,
   isTitlePoster,
   type PosterMode,
@@ -55,7 +55,7 @@ export default function MatchdayGenerator({
       ? "Todas as divisões"
       : (s.divisions.find((divisionRow) => divisionRow._id === division)
           ?.name ?? "Liga");
-  const round = matchdayNumber(s, week, division);
+  const round = posterJornada(s, week, division, allCards);
   const signature = JSON.stringify({
     cards,
     mode,

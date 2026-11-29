@@ -1,4 +1,5 @@
 "use client";
+import { runningWeek } from "@/lib/matchday";
 import { ComboRoleIcon } from "./combo-role-icon";
 import {
   adminMatchmakingEnabled,
@@ -341,7 +342,10 @@ export function WeeklyRoles({
           .flatMap((d) => [...divisionWeekOptions(s, d._id, week, roles)])
       : [],
   );
-  const correctable = admin && published && week >= clubWeek().start;
+  // A jornada carried into this week is still open, not a past one.
+  const openWeek =
+    division === "all" ? clubWeek().start : runningWeek(s, division);
+  const correctable = admin && published && week >= openWeek;
   const unsavedRoleChanges = hasUnsavedDivisionRoles(
     s.players,
     roles,
@@ -622,7 +626,7 @@ export function WeeklyRoles({
               <small>
                 Esta configuração aplica-se a todas as divisões da semana.
               </small>
-              {week < clubWeek().start ? (
+              {week < openWeek ? (
                 <small>
                   O tipo de uma semana passada não pode ser alterado.
                 </small>
@@ -649,7 +653,7 @@ export function WeeklyRoles({
                   busy ||
                   !!weeklyPublishedAt(round) ||
                   division !== "all" ||
-                  week < clubWeek().start
+                  week < openWeek
                 }
                 onChange={(e) => {
                   const next = e.target.value as typeof weekType;
@@ -1071,7 +1075,7 @@ export function WeeklyRoles({
                       !!attackReason ||
                       (lockedByChallenge && requiredRole !== "attack") ||
                       (published && !correctable && !canEditPublished) ||
-                      week < clubWeek().start
+                      week < openWeek
                     }
                     onClick={() => assign("attack")}
                   >
@@ -1088,7 +1092,7 @@ export function WeeklyRoles({
                       !!defenseReason ||
                       (lockedByChallenge && requiredRole !== "defense") ||
                       (published && !correctable && !canEditPublished) ||
-                      week < clubWeek().start
+                      week < openWeek
                     }
                     onClick={() => assign("defense")}
                   >
@@ -1106,7 +1110,7 @@ export function WeeklyRoles({
                         !!attackReason ||
                         lockedByChallenge ||
                         (published && !correctable && !canEditPublished) ||
-                        week < clubWeek().start
+                        week < openWeek
                       }
                       onClick={() => assign("super_attack")}
                     >
@@ -1122,7 +1126,7 @@ export function WeeklyRoles({
                         busy ||
                         lockedByChallenge ||
                         (published && !correctable && !canEditPublished) ||
-                        week < clubWeek().start
+                        week < openWeek
                       }
                       onClick={remove}
                     >
@@ -1205,7 +1209,7 @@ export function WeeklyRoles({
           </small>
           <div className="row wrap">
             <button
-              disabled={busy || published || week < clubWeek().start}
+              disabled={busy || published || week < openWeek}
               onClick={() =>
                 run(
                   {
@@ -1224,7 +1228,7 @@ export function WeeklyRoles({
             </button>
             {!lockedContext && (
               <button
-                disabled={busy || published || week < clubWeek().start}
+                disabled={busy || published || week < openWeek}
                 onClick={async () => {
                   const assignments = players
                     .filter(
@@ -1268,9 +1272,7 @@ export function WeeklyRoles({
             )}
             <button
               disabled={
-                busy ||
-                (published && division === "all") ||
-                week < clubWeek().start
+                busy || (published && division === "all") || week < openWeek
               }
               onClick={() => void save(false)}
             >
@@ -1279,7 +1281,7 @@ export function WeeklyRoles({
             {(!lockedContext || published) && (
               <button
                 className={editMode ? "primary" : ""}
-                disabled={busy || week < clubWeek().start}
+                disabled={busy || week < openWeek}
                 onClick={() => setEditMode((prev) => !prev)}
               >
                 {editMode ? "Cancelar edição" : "Editar papéis"}
@@ -1291,7 +1293,7 @@ export function WeeklyRoles({
                 disabled={
                   busy ||
                   published ||
-                  week < clubWeek().start ||
+                  week < openWeek ||
                   (division === "all"
                     ? !round?.approvedAt ||
                       round.approvedVersion !== round.version
@@ -1305,7 +1307,7 @@ export function WeeklyRoles({
               </button>
             )}
           </div>
-          {week >= clubWeek().start &&
+          {week >= openWeek &&
             publishable.map(({ division: d, published, approved, problem }) => (
               <div
                 className="inset stack"

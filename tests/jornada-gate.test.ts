@@ -8,7 +8,14 @@ import {
   plannedOpenings,
 } from "../lib/jornada-gate";
 import { divisionRoundCompletion } from "../lib/round-transition";
-import { weeklyOpeningAt } from "../lib/weekly";
+import {
+  continuationWeek,
+  jornadaSpan,
+  runningWeek,
+  matchdayNumber,
+  posterJornada,
+} from "../lib/matchday";
+import { weeklyChallengeWeek, weeklyOpeningAt } from "../lib/weekly";
 import {
   collections,
   defaultSettings,
@@ -159,6 +166,173 @@ for (const code of ["ouro", "prata", "bronze"] as const) {
         new Date(now).toISOString(),
       );
     }
+  });
+
+  test(`${code}: a game booked inside its jornada week still blocks`, () => {
+    const s = fixture(code);
+    complete(s, "g1");
+    s.challenges[1].status = "scheduled";
+    s.challenges[1].scheduledAt = "2026-11-22T23:30:00Z";
+    assert.throws(() => open(s, code), /#2/);
+  });
+
+  test(`${code}: a late-opened jornada's game booked in the week it runs into still blocks`, () => {
+    const s = fixture(code);
+    complete(s, "g1");
+    s.weeklyRounds[0].divisionChallengeOpenings = {
+      [code]: "2026-11-21T19:30:00Z",
+    };
+    s.challenges[1].status = "scheduled";
+    s.challenges[1].scheduledAt = "2026-11-28T21:30:00Z";
+    assert.throws(() => open(s, code), /#2/);
+  });
+
+  // Weeks 16 (opened late), 23 (nothing new) and 30 November.
+  const lateOpening = (s: State, opening: string) => {
+    s.weeklyRounds = [s.weeklyRounds[0]];
+    s.weeklyRounds[0].divisionChallengeOpenings = { [code]: opening };
+  };
+
+  test(`${code}: a late-opened jornada keeps its number into the next week`, () => {
+    const s = fixture(code);
+    lateOpening(s, "2026-11-21T19:30:00Z");
+    for (const day of ["2026-11-22", "2026-11-24", "2026-12-01"]) {
+      const at = Date.parse(`${day}T12:00:00Z`);
+      for (const c of s.challenges) c.scheduledAt = "2026-11-24T21:30:00Z";
+      assert.equal(continuationWeek(s, code, skipped, at), played);
+      assert.equal(matchdayNumber(s, played, code, at), 1);
+      assert.equal(matchdayNumber(s, skipped, code, at), 1);
+      assert.equal(matchdayNumber(s, next, code, at), 2);
+      const cards = s.challenges.map((c) => ({ id: c._id }));
+      assert.equal(posterJornada(s, skipped, code, cards, at), 1);
+    }
+  });
+
+  test(`${code}: an on-time or already finished jornada is not carried over`, () => {
+    for (const change of [
+      (s: State) => lateOpening(s, "2026-11-15T22:00:00Z"),
+      (s: State) => {
+        lateOpening(s, "2026-11-21T19:30:00Z");
+        for (const c of s.challenges) c.scheduledAt = "2026-11-22T10:00:00Z";
+      },
+      (s: State) => {
+        lateOpening(s, "2026-11-21T19:30:00Z");
+        for (const c of s.challenges) c.deferredUntil = "2026-12-07";
+      },
+    ]) {
+      const s = fixture(code);
+      change(s);
+      assert.equal(continuationWeek(s, code, skipped, now), undefined);
+      assert.equal(matchdayNumber(s, skipped, code, now), 2);
+    }
+  });
+
+  test(`${code}: a carried jornada stays the running one until Sunday`, () => {
+    const s = fixture(code);
+    lateOpening(s, "2026-11-21T19:30:00Z");
+    for (const day of ["2026-11-22", "2026-11-29"]) {
+      const at = Date.parse(`${day}T12:00:00Z`);
+      assert.deepEqual(jornadaSpan(s, code, at), {
+        week: played,
+        start: "2026-11-21",
+        end: "2026-11-29",
+        next,
+      });
+      assert.equal(weeklyChallengeWeek(s, at, code), played);
+    }
+    const after = Date.parse("2026-11-30T12:00:00Z");
+    assert.equal(weeklyChallengeWeek(s, after, code), next);
+    // Its papers can still be corrected during the carried week.
+    const at = Date.parse("2026-11-24T12:00:00Z");
+    assert.equal(runningWeek(s, code, at), played);
+  });
+
+  test(`${code}: a game booked after the jornada ends keeps its number and counts as postponed`, () => {
+    const s = fixture(code);
+    lateOpening(s, "2026-11-21T19:30:00Z");
+    complete(s, "g1");
+    s.challenges[1].status = "scheduled";
+    s.challenges[1].scheduledAt = "2026-12-07T21:30:00Z";
+    const at = Date.parse("2026-12-08T12:00:00Z");
+    assert.equal(posterJornada(s, "2026-12-07", code, [{ id: "g2" }], at), 1);
+    assert.deepEqual(jornadaBlockers(s, code, "2026-12-07", at).games, []);
+  });
+
+  test(`${code}: an on-time jornada's game booked next week is postponed`, () => {
+    const s = fixture(code);
+    complete(s, "g1");
+    s.challenges[1].status = "scheduled";
+    s.challenges[1].scheduledAt = "2026-11-23T21:30:00Z";
+    const done = divisionRoundCompletion(s, "season", code, played, now);
+    assert.deepEqual(done.frozen, ["g2"]);
+    assert.equal(done.ready, true);
+    assert.equal(done.nextWeek, skipped);
+    open(s, code);
+    // Once played it counts with the other results again.
+    complete(s, "g2");
+    assert.equal(
+      divisionRoundCompletion(s, "season", code, played, now).completed,
+      2,
+    );
+  });
+
+  test(`${code}: opening the week a jornada runs into cannot skip its games`, () => {
+    const s = fixture(code);
+    complete(s, "g1");
+    s.weeklyRounds[0].divisionChallengeOpenings = {
+      [code]: "2026-11-21T19:30:00Z",
+    };
+    s.weeklyRounds[1].weekStart = skipped;
+    s.challenges[1].status = "scheduled";
+    s.challenges[1].scheduledAt = "2026-11-28T21:30:00Z";
+    assert.throws(
+      () =>
+        execute(
+          s,
+          admin,
+          {
+            type: "admin.week.opening.set",
+            weekStart: skipped,
+            divisionId: code,
+            expectedVersion: s.weeklyRounds[1].version,
+            opensAt: new Date(now).toISOString(),
+            reason: "Abrir a semana seguinte",
+          },
+          now,
+        ),
+      /#2/,
+    );
+  });
+
+  test(`${code}: the turnover skips the week a late jornada runs through`, () => {
+    const at = Date.parse("2026-11-25T12:00:00Z");
+    for (const [opening, expected] of [
+      ["2026-11-21T19:30:00Z", next],
+      ["2026-11-15T22:00:00Z", skipped],
+    ]) {
+      const s = fixture(code);
+      lateOpening(s, opening);
+      for (const c of s.challenges) {
+        c.scheduledAt = "2026-11-24T21:30:00Z";
+        complete(s, c._id);
+      }
+      const done = divisionRoundCompletion(s, "season", code, played, at);
+      assert.equal(done.ready, true);
+      assert.equal(done.nextWeek, expected);
+    }
+  });
+
+  test(`${code}: opening the carried week starts the following jornada`, () => {
+    const s = fixture(code);
+    s.weeklyRounds[0].divisionChallengeOpenings = {
+      [code]: "2026-11-21T19:30:00Z",
+    };
+    s.weeklyRounds[1].weekStart = skipped;
+    s.weeklyRounds[1].divisionChallengeOpenings = {
+      [code]: "2026-11-24T10:00:00Z",
+    };
+    assert.equal(continuationWeek(s, code, skipped, now), undefined);
+    assert.equal(matchdayNumber(s, skipped, code, now), 2);
   });
 
   test(`${code}: a week of only frozen games counts as finished`, () => {

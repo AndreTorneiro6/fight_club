@@ -51,7 +51,7 @@ export default function WeeklyTurnoverStatus({ s }: { s: View }) {
         ),
         next = s.weeklyRounds.find((r) => r.weekStart === completion.nextWeek),
         frozen = completion.frozen.length
-          ? ` Jogos congelados que não contam: ${completion.frozen.map(number).join(", ")}.`
+          ? ` Jogos congelados ou adiados que não contam: ${completion.frozen.map(number).join(", ")}.`
           : "";
       if (weeklyPublishedAt(next, d._id)) {
         const opensAt = weeklyOpeningAt(next!, d._id);

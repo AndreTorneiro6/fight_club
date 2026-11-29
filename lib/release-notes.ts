@@ -1,6 +1,20 @@
 /** Every release increments package.json and adds an immutable entry here. */
-export const applicationVersion = "2.3.1";
+export const applicationVersion = "2.4.0";
 export const releaseNotes = [
+  {
+    version: "2.4.0",
+    date: "2026-11-29",
+    title: "Regulamento na página Regras e jornadas por divisão",
+    changes: [
+      "As semanas, de segunda a domingo, comandam a competição. Quando uma jornada só abre depois de a sua semana começar e a semana seguinte não abre outra, essa semana mantém o mesmo número de jornada nessa divisão.",
+      "Enquanto uma jornada continua, até ao domingo dessa semana, os jogadores continuam a ver os papéis e desafios dessa jornada e o administrador pode corrigi-los.",
+      "Gerir jornada mostra a jornada da semana atual e a da próxima semana em cada divisão, com atalhos, e indica onde estão os jogos de uma jornada que continua.",
+      "Nos cartazes, os jogos disputados numa semana posterior mantêm o número da sua própria jornada.",
+      "Um jogo marcado para depois do último dia da sua jornada conta como adiado, como com Adiar, e não impede o fecho nem a abertura da jornada seguinte.",
+      "A página Regras mostra o regulamento oficial do sistema de ataque, defesa e desafios, organizado por pontos.",
+      "Descarregar PDF guarda o documento original do clube, para quem tem sessão iniciada.",
+    ],
+  },
   {
     version: "2.3.1",
     date: "2026-11-29",

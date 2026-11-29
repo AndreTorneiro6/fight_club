@@ -1,3 +1,4 @@
+import { runningWeek } from "./matchday";
 import {
   assignedMandatoryMatchup,
   waitingMandatoryMatchups,
@@ -60,7 +61,9 @@ export function weeklyChallengeWeek(
       (!r.seasonId || r.seasonId === season?._id),
   )
     ? next
-    : current;
+    : divisionId
+      ? runningWeek(s, divisionId, now)
+      : current;
   const first = firstCompetitionWeek(s);
   return first && selected < first ? first : selected;
 }

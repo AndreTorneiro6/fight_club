@@ -1,3 +1,4 @@
+import { runningWeek } from "./matchday";
 import { matchdayWeekLabel } from "./matchday";
 import { randomUUID } from "node:crypto";
 import type { State, WeeklyRound, Actor } from "./types";
@@ -233,7 +234,7 @@ export function correctPublishedDivisionPapers(
     "Só é possível corrigir papéis já publicados.",
   );
   ensure(
-    weekStart >= clubWeek(timestamp).start,
+    weekStart >= runningWeek(s, divisionId, timestamp),
     "Escolhe uma semana atual ou futura.",
   );
   ensure(

@@ -1,3 +1,19 @@
+## Live check: attack distance already 3 — 29 November 2026
+
+- User asked to open challenges 3 positions in every division without affecting openings further above. Read-only run 46280830403 (15:52Z, live 2.3.1) shows Ouro, Prata and Bronze at distance 3, so nothing was applied or changed. Blocked-team openings above reach and administrator pairings are untouched. User also said to keep the existing work and not to take rules from the regulation.
+- Jornada 6 (week 30 Nov): Bronze published with 4 games. Ouro held by #92/#94/#96/#97; Prata by #78/#83 (state at check time). Title position limit was not read.
+
+## Version 2.4.0 — deployment authorized — 29 November 2026
+
+- Regras page shows the club regulation (lib/club-regulation.ts, transcribed from the PDF in templates/) and offers the PDF as a download through the signed-in /api/regulation route. Update text and PDF together.
+- Validation on the release tree: typecheck, 712 tests, production build and 25 browser spec files pass.
+- User: 4th place should also be able to challenge the champion. That is the live titleMaxPosition setting (Regras field); not read or changed by the assistant. Do not derive other rules from the regulation.
+- User: weeks (Monday-Sunday) rule; Prata/Bronze are on Jornada 6 in week 30 Nov, Ouro stays on 5 because its week 23 jornada opened late. Added continuationWeek (lib/matchday.ts): an unopened week after a late-opened jornada with games still being played keeps that number. Gerir jornada keeps the calendar-week default and shows current/next week jornadas.
+- User: Ouro J5 is published and runs 28 Nov to Sunday 6 Dec. runningWeek/jornadaSpan: during the carried week player screens, challenge sending and paper corrections stay on the 23 Nov round; Gerir jornada shows the span and next jornada (7 Dec).
+- The guided turnover now skips the carried week (next is 7 Dec for Ouro). Manually publishing/opening Ouro papers for week 30 would still make it Jornada 6. The rule applies to every division with a late opening. User then chose: a game booked after its jornada ends (jornadaEnd) counts as postponed until played; no "Adiar" needed.
+- User (29 Nov): never remove games; Ouro plays Jornada 5 in week 30 Nov. Posters now number games by their own jornada. 
+- Live 15:52Z: Prata #78 needs its result; #83 (booked 30 Nov) counts as postponed from 2.4.0. Ouro stays held until its games finish or are postponed.
+
 ## Version 2.3.1 LIVE verified — 29 November 2026
 
 - Actions run 46264808611 passed checks and deploy for eb36b9cb9fbe79a1d863f38edeaf6c36750f0118; public /api/health returned {"ok":true}.

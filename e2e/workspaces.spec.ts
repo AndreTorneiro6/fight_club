@@ -218,5 +218,37 @@ test("admin chooses an isolated workspace, saves private ideas and can switch to
   expect(escalation.status()).toBe(403);
   const publicState = await (await regular.request.get("/api/league")).json();
   expect(publicState.adminNotes).toEqual([]);
+  await regular.goto("/regras");
+  await expect(
+    regular.getByRole("heading", {
+      name: "Regulamento — Sistema de Ataque, Defesa e Desafios",
+    }),
+  ).toBeVisible();
+  await regular.getByText("3. Desafio pelo título", { exact: true }).click();
+  await expect(
+    regular.getByText(/Os 2\.º, 3\.º e 4\.º classificados podem desafiar/),
+  ).toBeVisible();
+  const download = regular.waitForEvent("download");
+  await regular.getByRole("link", { name: "Descarregar PDF" }).click();
+  expect((await download).suggestedFilename()).toBe(
+    "Regulamento_Fight_Club.pdf",
+  );
+  const pdf = await regular.request.get("/api/regulation");
+  expect(pdf.status()).toBe(200);
+  expect(pdf.headers()["content-type"]).toBe("application/pdf");
+  expect((await pdf.body()).subarray(0, 5).toString()).toBe("%PDF-");
+  await regular.setViewportSize({ width: 390, height: 844 });
+  expect(
+    await regular.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  const visitor = await browser.newContext();
+  expect(
+    (
+      await visitor.request.get(new URL("/api/regulation", regular.url()).href)
+    ).status(),
+  ).toBe(401);
+  await visitor.close();
   await context.close();
 });

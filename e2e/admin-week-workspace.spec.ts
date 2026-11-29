@@ -30,6 +30,32 @@ test("weekly workspace preserves context across tasks, reload and game managemen
     settings: [{ ...state.settings[0], weeklyCompetition: true }],
     challenges: [game],
   };
+  // The other division opened last week's jornada late, on its Saturday.
+  const late = addClubDays(clubWeek().start, -7),
+    openedAt = `${addClubDays(late, 5)}T12:00:00Z`;
+  const other = state.divisions.find((d) => d._id !== game.divisionId)!;
+  fixture.seasons = state.seasons.map((season) =>
+    season.status === "active"
+      ? { ...season, start: late, firstCompetitionWeek: late }
+      : season,
+  );
+  fixture.challenges.push({
+    ...game,
+    _id: "late-game",
+    number: 99,
+    divisionId: other._id,
+    weekStart: late,
+  });
+  fixture.weeklyRounds = [
+    {
+      _id: late,
+      weekStart: late,
+      version: 1,
+      assignments: [],
+      divisionPublications: { [other._id]: { publishedAt: openedAt } },
+      divisionChallengeOpenings: { [other._id]: openedAt },
+    },
+  ];
   let writes = 0;
   await page.route("**/api/league", async (route) => {
     if (route.request().method() === "GET")
@@ -45,11 +71,22 @@ test("weekly workspace preserves context across tasks, reload and game managemen
   const divisao = page.getByLabel("Divisão a gerir", { exact: true });
   // Switching division always returns to the current jornada.
   await jornada.selectOption(week);
-  const other = state.divisions.find((d) => d._id !== game.divisionId)!;
   await divisao.selectOption(other._id);
-  await expect(jornada).toHaveValue(clubWeek().start);
+  await expect(jornada).toHaveValue(late);
+  await expect(
+    page.getByRole("button", { name: "Guardar rascunho" }),
+  ).toBeEnabled();
+  await jornada.selectOption(clubWeek().start);
+  await page.getByRole("button", { name: /^Ver jogos · / }).click();
+  await expect(jornada).toHaveValue(late);
   await divisao.selectOption(game.divisionId);
   await expect(jornada).toHaveValue(clubWeek().start);
+  const summary = page.getByRole("group", { name: /^Jornadas de / });
+  await expect(
+    summary.getByRole("button", { name: /^Jornada atual/ }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await summary.getByRole("button", { name: /^Próxima jornada/ }).click();
+  await expect(jornada).toHaveValue(addClubDays(clubWeek().start, 7));
   await jornada.selectOption(week);
   const steps = page.getByRole("navigation", { name: "Tarefas da semana" });
   await steps.getByRole("button", { name: /Jogos obrigatórios/ }).click();

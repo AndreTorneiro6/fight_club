@@ -189,6 +189,7 @@ import {
   WeekNavigation,
   WeeklyQueueNotice,
 } from "./weekly-controls";
+import { ClubRegulation } from "./club-regulation";
 import {
   weeklyWindow,
   weeklyRole,
@@ -7585,8 +7586,9 @@ function LeagueInformation(a: Actions & { page: "regras" | "premios" }) {
           ) : undefined
         }
       />
+      {isRules && <ClubRegulation />}
       {isRules ? (
-        <div className="detail-grid">
+        <div className="detail-grid" style={{ marginTop: 22 }}>
           <Section
             title="Regras em vigor"
             right={<BookOpen size={19} className="gold" />}
@@ -7606,15 +7608,14 @@ function LeagueInformation(a: Actions & { page: "regras" | "premios" }) {
             </div>
           </Section>
           <div className="stack" style={{ alignContent: "start" }}>
-            <Section title="Regulamento do clube">
+            <Section title="Regulamento complementar">
               {rules.rulesText ? (
                 <p style={{ whiteSpace: "pre-wrap", fontSize: 13 }}>
                   {rules.rulesText}
                 </p>
               ) : (
                 <p>
-                  O regulamento complementar será publicado pelo clube. As
-                  regras de competição em vigor estão descritas ao lado.
+                  O clube ainda não publicou informação complementar.
                 </p>
               )}
             </Section>
