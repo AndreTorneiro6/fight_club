@@ -1,3 +1,8 @@
+## Version 2.3.1 LIVE verified — 29 November 2026
+
+- Actions run 46264808611 passed checks and deploy for eb36b9cb9fbe79a1d863f38edeaf6c36750f0118; public /api/health returned {"ok":true}.
+- Not verified on live data: the new ranking message/week default with real accounts, and the cause of the reported missing role-change notice. Past changes were not re-notified.
+
 ## Version 2.3.1 — deployment authorized — 29 November 2026
 
 - Ranking: one message above the viewer's own division follows their role (Ataque, Defesa, Combo, unpublished); per-row refusal reasons show only to Ataque/Combo. Fixes the defender message repeated on every row.
