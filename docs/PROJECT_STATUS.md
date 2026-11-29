@@ -3,6 +3,12 @@
 - User asked to open challenges 3 positions in every division without affecting openings further above. Read-only run 46280830403 (15:52Z, live 2.3.1) shows Ouro, Prata and Bronze at distance 3, so nothing was applied or changed. Blocked-team openings above reach and administrator pairings are untouched. User also said to keep the existing work and not to take rules from the regulation.
 - Jornada 6 (week 30 Nov): Bronze published with 4 games. Ouro held by #92/#94/#96/#97; Prata by #78/#83 (state at check time). Title position limit was not read.
 
+## Version 2.4.1 LIVE verified — 29 November 2026
+
+- Actions run 46289299049 passed checks and deploy for b2131c9e855aa2a9856a756a65edae3898e8a95c; public /api/health returned {"ok":true}.
+- Open: user objects to the "continuação" entry for Ouro. Proposed (awaiting confirmation): file Ouro J5 once, under week 30 Nov - 6 Dec, like Bronze's early J6. Not implemented.
+- Not checked on a real iPhone or with real accounts.
+
 ## Version 2.4.1 — committed locally, not deployed — 29 November 2026
 
 - User: each division's current jornada and the Gerir jornada filter must follow that division. A jornada opened before its Monday is now "atual" once its challenges open (jornadaSpan).
