@@ -3,6 +3,12 @@
 - User asked to open challenges 3 positions in every division without affecting openings further above. Read-only run 46280830403 (15:52Z, live 2.3.1) shows Ouro, Prata and Bronze at distance 3, so nothing was applied or changed. Blocked-team openings above reach and administrator pairings are untouched. User also said to keep the existing work and not to take rules from the regulation.
 - Jornada 6 (week 30 Nov): Bronze published with 4 games. Ouro held by #92/#94/#96/#97; Prata by #78/#83 (state at check time). Title position limit was not read.
 
+## Version 2.4.0 LIVE verified — 29 November 2026
+
+- Actions run 46286441501 passed checks and deploy for f116f6e18faadd2e34e34ea42fd3acd92f0373b9; public /api/health returned {"ok":true}.
+- Read-only check run 46287593274 (17:05Z, live 2.4.0): week 30 Nov previews Ouro J5, Prata J6, Bronze J6 (published); 7 Dec Ouro J6. All distances 3. Prata blocked only by #78 (#83 postponed); Ouro by #92/#94/#96/#97.
+- Not checked live: regulation page, Gerir jornada and player screens with real accounts; titleMaxPosition (user to set 4 in Regras).
+
 ## Version 2.4.0 — deployment authorized — 29 November 2026
 
 - Regras page shows the club regulation (lib/club-regulation.ts, transcribed from the PDF in templates/) and offers the PDF as a download through the signed-in /api/regulation route. Update text and PDF together.
