@@ -1,3 +1,13 @@
+## Version 2.3.1 — deployment authorized — 29 November 2026
+
+- Ranking: one message above the viewer's own division follows their role (Ataque, Defesa, Combo, unpublished); per-row refusal reasons show only to Ataque/Combo. Fixes the defender message repeated on every row.
+- Gerir jornada defaults to, and returns on division switch to, the calendar week labelled "atual".
+- Administrator release/republication of papéis requires only equal Ataque and Defesa team counts per division (Combo ignored, open attack exempt; lib/weekly-roles-check.ts, enforced in the engine). Automatic/system publications are not checked. Planner role-change warnings removed; the assistant can still change roles after publication.
+- Known: generated proposals can be unequal (odd team counts need a Combo), so the administrator must correct them before approving. Generator unchanged.
+- A player was reported without a role-change notice. Code gap fixed (assistant changes before opening or for teams in the triggering game sent nothing; recording sides from existing games still sends nothing); the live cause is NOT verified and past changes are not re-notified. Notices are push + in-app only.
+- Guided turnover has a "Corrigir papéis" link to Gerir jornada.
+- Validation: typecheck, tests, production build, browser specs. A local test run failed only with leftover /tmp/mongo-mem-* data filling /tmp; passed with TMPDIR on /dev/shm.
+
 ## Version 2.3.0 LIVE verified — 28 November 2026
 
 - Actions run 46088262764 passed checks and deploy for 1a071dfc300af17776e041499ebdb970a6b732a1; public /api/health returned {"ok":true}.

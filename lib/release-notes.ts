@@ -1,6 +1,19 @@
 /** Every release increments package.json and adds an immutable entry here. */
-export const applicationVersion = "2.3.0";
+export const applicationVersion = "2.3.1";
 export const releaseNotes = [
+  {
+    version: "2.3.1",
+    date: "2026-11-29",
+    title: "Publicação de papéis com Ataque e Defesa em igual número",
+    changes: [
+      "No Ranking, uma mensagem acima da tabela indica o teu papel da jornada (Ataque, Defesa ou Combo). Os avisos em cada linha sobre porque não é possível desafiar só aparecem a quem está em Ataque ou Combo.",
+      "Em Gerir jornada, mudar de divisão volta sempre à semana atual.",
+      "Para o administrador publicar ou republicar papéis, cada divisão tem de ter o mesmo número de duplas em Ataque e em Defesa (Combo não conta; semanas de ataque livre ficam de fora). Caso contrário, é pedido que corrija primeiro.",
+      "Foram retirados os avisos de que a aplicação ia alterar papéis.",
+      "Todos os jogadores cujo papel publicado muda recebem o aviso Papel semanal atualizado, quando o assistente o altera, mesmo antes da abertura dos desafios.",
+      "No fecho da jornada, Corrigir papéis abre a atribuição da divisão antes da aprovação.",
+    ],
+  },
   {
     version: "2.3.0",
     date: "2026-11-28",

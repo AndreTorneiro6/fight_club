@@ -41,10 +41,16 @@ test("weekly workspace preserves context across tasks, reload and game managemen
   });
   await page.goto("/admin");
   await page.getByRole("link", { name: "Gerir jornada", exact: true }).click();
-  await page.getByLabel("Jornada a gerir", { exact: true }).selectOption(week);
-  await page
-    .getByLabel("Divisão a gerir", { exact: true })
-    .selectOption(game.divisionId);
+  const jornada = page.getByLabel("Jornada a gerir", { exact: true });
+  const divisao = page.getByLabel("Divisão a gerir", { exact: true });
+  // Switching division always returns to the current jornada.
+  await jornada.selectOption(week);
+  const other = state.divisions.find((d) => d._id !== game.divisionId)!;
+  await divisao.selectOption(other._id);
+  await expect(jornada).toHaveValue(clubWeek().start);
+  await divisao.selectOption(game.divisionId);
+  await expect(jornada).toHaveValue(clubWeek().start);
+  await jornada.selectOption(week);
   const steps = page.getByRole("navigation", { name: "Tarefas da semana" });
   await steps.getByRole("button", { name: /Jogos obrigatórios/ }).click();
   await expect(

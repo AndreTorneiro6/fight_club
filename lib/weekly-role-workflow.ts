@@ -1,3 +1,5 @@
+import { matchdayWeekLabel } from "./matchday";
+import { weeklyRoleName } from "./weekly-role-rules";
 import { weeklyPublishedAt } from "./weekly-publication";
 import { effectiveRoles } from "./effective-roles";
 import { challengeMemberIds } from "./team-competition";
@@ -119,6 +121,37 @@ export function effectiveWeeklyRoleAssignments(
       }
   }
   return [...roles].map(([playerId, role]) => ({ playerId, role }));
+}
+/** Tells every player whose published papel changed, whatever changed it. */
+export function notifyRoleChanges(
+  s: State,
+  round: WeeklyRound,
+  before: WeeklyRound["assignments"],
+  after: WeeklyRound["assignments"],
+  timestamp: number,
+) {
+  for (const a of after) {
+    const player = s.players.find((p) => p._id === a.playerId);
+    if (
+      !player ||
+      !weeklyPublishedAt(round, player.divisionId) ||
+      before.find((b) => b.playerId === a.playerId)?.role === a.role
+    )
+      continue;
+    const dedupe = `dynamic-role:${round.weekStart}:${round.version}:${a.playerId}`;
+    if (s.notifications.some((n) => n.dedupe === dedupe)) continue;
+    s.notifications.push({
+      _id: randomUUID(),
+      playerId: a.playerId,
+      kind: "update",
+      title: "Papel semanal atualizado",
+      body: `O teu papel na ${matchdayWeekLabel(s, round.weekStart, player.divisionId, timestamp)} passou para ${weeklyRoleName(a.role).toUpperCase()}.`,
+      createdAt: new Date(timestamp).toISOString(),
+      read: false,
+      dedupe,
+      deliveryChannels: ["push"],
+    });
+  }
 }
 /** Records effective roles without changing original publication or any matchup. */
 export function synchronizeWeeklyRoles(

@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { execute } from "../lib/engine";
+import { execute, processScheduledPublications } from "../lib/engine";
+import { publishDivisionPapers } from "../lib/division-weekly-publication";
 import {
   collections,
   defaultSettings,
@@ -289,11 +290,15 @@ test("permissions, concurrent editing, immutable publication and changed results
       ),
     /Outro administrador/,
   );
-  const original = r.assignments.find((a) => a.playerId === "g1")!.role;
-  r.assignments.find((a) => a.playerId === "g1")!.role =
-    original === "attack" ? "defense" : "attack";
+  // Swap two opposite roles so the counts stay equal but the approval is stale.
+  const first = r.assignments.find((a) => a.playerId === "g1")!;
+  const other = r.assignments.find(
+    (a) => a.playerId.startsWith("g") && a.role !== first.role,
+  )!;
+  const swap = () => ([first.role, other.role] = [other.role, first.role]);
+  swap();
   assert.throws(() => papers(s, false), /Aprova/);
-  r.assignments.find((a) => a.playerId === "g1")!.role = original;
+  swap();
   papers(s, false);
   assert.throws(
     () =>
@@ -577,4 +582,24 @@ test("a published round containing only expired challenges can close without inv
   assert.equal(completion.ready, true);
   assert.equal(completion.total, 0);
   assert.equal(completion.completed, 0);
+});
+
+test("administrators cannot release unequal papéis; the scheduled worker is unaffected", () => {
+  const s = fixture();
+  result(s, "gold1");
+  result(s, "gold3");
+  rank(s);
+  const r = s.weeklyRounds.find((r) => r.weekStart === next)!;
+  papers(s, true);
+  for (const a of r.assignments)
+    if (a.playerId.startsWith("g"))
+      a.role = a.playerId === "g0" ? "defense" : "attack";
+  assert.throws(() => papers(s, false), /número tem de ser igual/);
+  assert.throws(() => papers(s, true), /número tem de ser igual/);
+  assert.equal(weeklyPublishedAt(r, "gold"), undefined);
+  // Papers approved before this rule existed must not stop the deadline worker.
+  publishDivisionPapers(s, "gold", next, r.version!, true, "system:test", now);
+  r.divisionPublications!.gold.scheduledAt = new Date(now).toISOString();
+  processScheduledPublications(s, now);
+  assert.ok(weeklyPublishedAt(r, "gold"));
 });

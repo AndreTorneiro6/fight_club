@@ -1694,14 +1694,18 @@ function publishAssignments(
   s: State,
   assignments: { playerId: string; role: "attack" | "defense" }[],
   timestamp: number,
+  weekStart = clubWeek(timestamp).start,
 ) {
-  const who = actor(1, "admin"),
-    weekStart = clubWeek(timestamp).start;
+  const who = actor(1, "admin");
+  // Many scenarios need lopsided papéis, which an administrator can no longer
+  // release: publish as open attack, then restore a normal week.
+  const weekType = "OPEN_ATTACK" as const;
   execute(
     s,
     who,
     {
       type: "admin.week.save",
+      weekType,
       weekStart,
       expectedVersion:
         s.weeklyRounds.find((r) => r.weekStart === weekStart)?.version ?? 0,
@@ -1722,6 +1726,7 @@ function publishAssignments(
     who,
     {
       type: "admin.week.save",
+      weekType,
       weekStart,
       expectedVersion: r.version ?? 0,
       publish: true,
@@ -1729,6 +1734,7 @@ function publishAssignments(
     },
     timestamp,
   );
+  s.weeklyRounds.find((r) => r.weekStart === weekStart)!.weekType = "NORMAL";
 }
 function publishWeek(s: State, timestamp = time) {
   s.settings[0].weeklyCompetition = true;
@@ -2929,41 +2935,15 @@ test("existing current-week challenges retain their own roles and priority after
   const s = fixture();
   publishWeek(s);
   const c = create(s);
-  const next = "2026-10-19",
-    assignments = s.players.map((p) => ({
+  const next = "2026-10-19";
+  publishAssignments(
+    s,
+    s.players.map((p) => ({
       playerId: p._id,
-      role: (p.position === 8 ? "attack" : "defense") as "attack" | "defense",
-    }));
-  execute(
-    s,
-    actor(1, "admin"),
-    {
-      type: "admin.week.save",
-      weekStart: next,
-      expectedVersion: 0,
-      publish: false,
-      assignments,
-    },
+      role: p.position === 8 ? "attack" : "defense",
+    })),
     time,
-  );
-  const r = s.weeklyRounds.find((r) => r.weekStart === next)!;
-  execute(
-    s,
-    actor(1, "admin"),
-    { type: "admin.week.approve", weekStart: next, expectedVersion: r.version },
-    time,
-  );
-  execute(
-    s,
-    actor(1, "admin"),
-    {
-      type: "admin.week.save",
-      weekStart: next,
-      expectedVersion: r.version,
-      publish: true,
-      assignments,
-    },
-    time,
+    next,
   );
   assert.equal(weeklyChallengeWeek(s, time), next);
   execute(

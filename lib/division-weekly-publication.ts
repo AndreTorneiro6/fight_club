@@ -6,6 +6,7 @@ import { challengeSide } from "./team-competition";
 import { effectiveRoles } from "./effective-roles";
 import { rankingEntries } from "./ranking-groups";
 import { weeklyPositionReason } from "./weekly";
+import { weeklyRolesProblem } from "./weekly-roles-check";
 import { weeklyPublishedAt } from "./weekly-publication";
 import { divisionRankingPublished } from "./round-transition";
 import { challengeDistance } from "./challenge-distance";
@@ -97,6 +98,16 @@ export function publishDivisionPapers(
         !weeklyPositionReason(s.players, m._id, roles[0]!),
         "Papel incompatível com a posição da dupla.",
       );
+  }
+  // Automatic publications keep running; the rule applies to administrators.
+  if (!by.startsWith("system:")) {
+    const problem = weeklyRolesProblem(
+      s.players,
+      s.divisions.find((d) => d._id === divisionId)!,
+      r.assignments,
+      r.weekType,
+    );
+    ensure(!problem, problem ?? "");
   }
   const source = r.divisionTransitions?.[divisionId];
   if (source)
@@ -204,6 +215,8 @@ export function correctPublishedDivisionPapers(
   reason: string,
   by: string,
   timestamp: number,
+  /** False when only validating a draft, which releases nothing. */
+  releasing = true,
 ) {
   const r = s.weeklyRounds.find((r) => r.weekStart === weekStart);
   ensure(
@@ -301,6 +314,15 @@ export function correctPublishedDivisionPapers(
         !weeklyPositionReason(s.players, m._id, roles[0]!),
         "Papel incompatível com a posição da dupla.",
       );
+  }
+  if (releasing && !by.startsWith("system:")) {
+    const problem = weeklyRolesProblem(
+      s.players,
+      s.divisions.find((d) => d._id === divisionId)!,
+      nextRoles,
+      r.weekType,
+    );
+    ensure(!problem, problem ?? "");
   }
   r.assignments = r.assignments.map(
     (a) => actualChanges.find((c) => c.playerId === a.playerId) ?? a,

@@ -162,13 +162,6 @@ export default function WeeklyTeamInsight({
                   os restantes confrontos.
                 </small>
               )}
-              {options.plannerRole && (
-                <span className="error">
-                  O planeador mudaria esta dupla para{" "}
-                  {roleLabel(options.plannerRole)} para manter o máximo de
-                  jogos.
-                </span>
-              )}
             </>
           )}
         </div>

@@ -44,6 +44,7 @@ import {
   configureDivisionPapersPublicationDelay,
   divisionPaperSignature,
 } from "./division-weekly-publication";
+import { weeklyRolesProblem } from "./weekly-roles-check";
 import { challengeDistance } from "./challenge-distance";
 import {
   dynamicWeeklyEnabled,
@@ -82,6 +83,7 @@ import {
   autoWeeklyRoles,
   refreshGeneratedWeeklyDrafts,
   synchronizeWeeklyRoles,
+  notifyRoleChanges,
   weeklyApprovalSnapshot,
   weeklyTeamSnapshot,
 } from "./weekly-role-workflow";
@@ -1866,33 +1868,7 @@ function executeCommand(
     ) {
       round.dynamicAssignments = afterRoles;
       round.version = (round.version ?? 0) + 1;
-      const fixedPlayers = new Set(
-        finalPlan.fixed
-          .flatMap((p) => [p.attackerKey, p.defenderKey])
-          .flatMap(
-            (key) =>
-              finalPlan.teams
-                .find((t) => t.id === key)
-                ?.members.map((m) => m._id) ?? [],
-          ),
-      );
-      for (const r of divisionRoles)
-        if (
-          weeklyOpeningAt(round, divisionId) !== null &&
-          (!weeklyOpeningAt(round, divisionId) ||
-            Date.parse(weeklyOpeningAt(round, divisionId)!) <= timestamp) &&
-          !fixedPlayers.has(r.playerId) &&
-          beforeRoles.find((old) => old.playerId === r.playerId)?.role !==
-            r.role
-        )
-          notify(
-            r.playerId,
-            "Papel semanal atualizado",
-            `O teu papel na ${matchdayWeekLabel(s, weekStart, divisionId, timestamp)} passou para ${weeklyRoleName(r.role).toUpperCase()}, para permitir o máximo de jogos após os desafios prioritários.`,
-            undefined,
-            `dynamic-role:${weekStart}:${round.version}:${r.playerId}`,
-            { kind: "update", deliveryChannels: ["push"] },
-          );
+      notifyRoleChanges(s, round, beforeRoles, afterRoles, timestamp);
       log("week.dynamic-roles.changed", {
         weekStart: weekStart,
         divisionId: divisionId,
@@ -2612,6 +2588,7 @@ function executeCommand(
           "Validar rascunho de republicação.",
           actor.userId,
           timestamp,
+          false,
         );
         r.divisionRoleDrafts = {
           ...r.divisionRoleDrafts,
@@ -2760,6 +2737,15 @@ function executeCommand(
         eligible.every((p) => r.assignments.some((a) => a.playerId === p._id)),
         "Atribui papéis a todas as equipas antes de aprovar.",
       );
+      for (const division of s.divisions) {
+        const problem = weeklyRolesProblem(
+          s.players,
+          division,
+          r.assignments,
+          r.weekType,
+        );
+        ensure(!problem, problem ?? "");
+      }
       r.version = (r.version ?? 0) + 1;
       r.approvedAt = now;
       r.approvedBy = actor.userId;
@@ -2860,6 +2846,16 @@ function executeCommand(
         );
         ensure(!reason, reason ?? "Papel inválido para esta posição.");
       }
+      if (cmd.publish)
+        for (const division of s.divisions) {
+          const problem = weeklyRolesProblem(
+            s.players,
+            division,
+            cmd.assignments,
+            cmd.weekType ?? existing?.weekType,
+          );
+          ensure(!problem, problem ?? "");
+        }
       const candidate = {
         ...(existing ?? {}),
         _id: cmd.weekStart,

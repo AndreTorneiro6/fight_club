@@ -15,7 +15,7 @@ import { challengeSide, teamPosition } from "@/lib/team-competition";
 import { teamMembers } from "@/lib/ranking-groups";
 import { playerMandatoryMatchups } from "@/lib/mandatory-matchups";
 import { useEffect, useState } from "react";
-import { dynamicRoleChanges } from "@/lib/dynamic-weekly";
+import { weeklyRolesProblem } from "@/lib/weekly-roles-check";
 import { effectiveRoles } from "@/lib/effective-roles";
 import Link from "next/link";
 import { usesManagedCompetition } from "@/lib/competition-mode";
@@ -383,8 +383,8 @@ export function WeeklyRoles({
     players
       .filter((p) => roles[p._id] && p.divisionId === divisionId)
       .map((p) => ({ playerId: p._id, role: roles[p._id] }));
-  // Divisions this view can publish one at a time, with the roles the dynamic
-  // planner would change if they were published as they are on screen.
+  // Divisions this view can publish one at a time, with what still has to be
+  // corrected before the roles on screen can be released.
   const publishable =
     admin && round
       ? s.divisions
@@ -393,21 +393,15 @@ export function WeeklyRoles({
             division: d,
             published: !!weeklyPublishedAt(round, d._id),
             approved: !!round.divisionPublications?.[d._id]?.approvedAt,
-            changes:
+            problem:
               weeklyPublishedAt(round, d._id) &&
               !(correctable && d._id === division)
-                ? []
-                : dynamicRoleChanges(
-                    s,
-                    d._id,
-                    week,
-                    round.assignments
-                      .filter(
-                        (a) =>
-                          s.players.find((p) => p._id === a.playerId)
-                            ?.divisionId !== d._id,
-                      )
-                      .concat(divisionAssignments(d._id)),
+                ? null
+                : weeklyRolesProblem(
+                    s.players,
+                    d,
+                    divisionAssignments(d._id),
+                    weekType,
                   ),
           }))
       : [];
@@ -1312,7 +1306,7 @@ export function WeeklyRoles({
             )}
           </div>
           {week >= clubWeek().start &&
-            publishable.map(({ division: d, published, approved, changes }) => (
+            publishable.map(({ division: d, published, approved, problem }) => (
               <div
                 className="inset stack"
                 key={d._id}
@@ -1322,19 +1316,7 @@ export function WeeklyRoles({
                   {d.name} ·{" "}
                   {published ? "Publicado" : approved ? "Aprovado" : "Rascunho"}
                 </strong>
-                {!!changes.length && (
-                  <p role="alert">
-                    Com estes papéis a app vai alterar:{" "}
-                    {changes
-                      .map(
-                        (c) =>
-                          `${c.team} (${weeklyRoleName(c.from)} → ${weeklyRoleName(c.to)})`,
-                      )
-                      .join(", ")}
-                    . Os jogadores recebem o papel publicado; ajusta os papéis
-                    para evitar avisos contraditórios.
-                  </p>
-                )}
+                {problem && <p role="alert">{problem}</p>}
                 {published && correctable && (
                   <>
                     <small>
@@ -1375,13 +1357,7 @@ export function WeeklyRoles({
                           ))
                       }
                       onClick={() => {
-                        if (
-                          changes.length &&
-                          !window.confirm(
-                            `A app vai alterar ${changes.length} papel(éis) em ${d.name} depois da correção. Corrigir mesmo assim?`,
-                          )
-                        )
-                          return;
+                        if (problem) return window.alert(problem);
                         void correctDivisionNow(d._id, d.name);
                       }}
                     >
@@ -1394,13 +1370,7 @@ export function WeeklyRoles({
                     className="primary"
                     disabled={busy}
                     onClick={() => {
-                      if (
-                        changes.length &&
-                        !window.confirm(
-                          `A app vai alterar ${changes.length} papel(éis) em ${d.name} depois da publicação. Publicar mesmo assim?`,
-                        )
-                      )
-                        return;
+                      if (problem) return window.alert(problem);
                       void publishDivisionNow(d._id, d.name);
                     }}
                   >

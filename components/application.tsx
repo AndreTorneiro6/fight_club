@@ -1706,6 +1706,23 @@ function RankingTable({
     [target, setTarget] = useState<Player | null>(null),
     router = useRouter();
   const managed = usesManagedCompetition(s, p.divisionId);
+  // Why a team cannot be challenged only matters to who can attack this jornada.
+  const myRole = weeklyRole(s, p._id);
+  const showReasons =
+    !s.settings[0].weeklyCompetition || canChallenge(myRole);
+  const roleMessage =
+    !s.settings[0].weeklyCompetition ||
+    managed ||
+    p.spectator ||
+    divisionId !== p.divisionId
+      ? null
+      : myRole === "attack"
+        ? "Estás em Ataque nesta jornada: podes desafiar as duplas disponíveis."
+        : myRole === "defense"
+          ? "Estás em Defesa nesta jornada: aguarda um desafio."
+          : myRole === "super_attack"
+            ? "Estás em Combo nesta jornada: podes desafiar e ser desafiado."
+            : "O teu papel desta jornada ainda não foi publicado.";
   const previousPositions = new Map(
     rankingEntries(
       s.players.map((member) => ({
@@ -1717,6 +1734,11 @@ function RankingTable({
   );
   return (
     <>
+      {roleMessage && (
+        <p className="inset" role="status">
+          {roleMessage}
+        </p>
+      )}
       <div className="ranking-row ranking-header">
         <span>#</span>
         <span>Equipa / Jogador</span>
@@ -1863,7 +1885,9 @@ function RankingTable({
                     Desafiar
                   </button>
                 ) : (
-                  <small className="muted">{teamMessage}</small>
+                  (ownTeam || showReasons) && (
+                    <small className="muted">{teamMessage}</small>
+                  )
                 )}
               </div>
             </div>

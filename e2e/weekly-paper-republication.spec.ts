@@ -44,11 +44,16 @@ test("published papers can be saved, reloaded and republished while another game
       _id: week,
       weekStart: week,
       version: 1,
+      // Balanced once the target team moves from Defesa to Ataque.
       assignments: teams.flatMap((t, i) =>
         t.members.map((m) => ({
           playerId: m._id,
           role:
-            i === teams.length - 1 ? ("attack" as const) : ("defense" as const),
+            i > teams.length - Math.floor(teams.length / 2)
+              ? ("attack" as const)
+              : i === 1 && teams.length % 2
+                ? ("super_attack" as const)
+                : ("defense" as const),
         })),
       ),
       divisionPublications: {

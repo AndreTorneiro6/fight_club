@@ -1,3 +1,4 @@
+import { balancedRoles } from "./balanced-roles";
 import { openAdminSection } from "./workspace-helper";
 import { enterAdminWorkspace } from "./workspace-helper";
 import { test, expect, type Page } from "@playwright/test";
@@ -79,14 +80,19 @@ test("team weekly controls are admin-only, lock on selection and can be cleared 
     adminRow(admin, "João Silva").getByRole("button", { name: /^Ataque:/ }),
   ).toBeDisabled();
   await attack.click();
-  for (let i = 0; i < (await teams.count()); i++) {
-    const row = teams.nth(i);
-    if ((await row.getAttribute("data-weekly-team")) === "player-7:player-8")
-      continue;
-    const defenseChoice = row.getByRole("button", { name: /^Defesa:/ });
-    if (await defenseChoice.isEnabled()) await defenseChoice.click();
-    else await row.getByRole("button", { name: /^Ataque:/ }).click();
-  }
+  const current: View = await (await admin.request.get("/api/league")).json();
+  const labels = { attack: "Ataque", defense: "Defesa", super_attack: "Combo" };
+  for (const division of current.divisions)
+    for (const { team, role } of balancedRoles(current, division._id, {
+      "player-7:player-8": "attack",
+      "player-5:player-6": "defense",
+    })) {
+      if (team.id === "player-7:player-8") continue;
+      await admin
+        .locator(`[data-weekly-team="${team.id}"]`)
+        .getByRole("button", { name: new RegExp(`^${labels[role]}:`) })
+        .click();
+    }
   await admin
     .getByRole("button", { name: "Aprovar papéis da semana", exact: true })
     .click();
@@ -146,6 +152,25 @@ test("team weekly controls are admin-only, lock on selection and can be cleared 
     "Luís Costa + Bruno Martins",
   );
   await player.keyboard.press("Escape");
+  // The ranking message follows the player's own papel.
+  await player.goto("/ranking");
+  await expect(
+    player.getByText(/^Estás em Ataque nesta jornada/),
+  ).toBeVisible();
+  const other = await browser.newContext();
+  const defender = await other.newPage();
+  await login(defender, "adversario@fightclub.local");
+  await defender.goto("/ranking");
+  await expect(
+    defender.getByText("Estás em Defesa nesta jornada: aguarda um desafio.", {
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(
+    defender.getByText("Esta dupla está em defesa", { exact: false }),
+  ).toHaveCount(0);
+  await other.close();
+  await player.goto("/desafios");
   expect(
     await player.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,

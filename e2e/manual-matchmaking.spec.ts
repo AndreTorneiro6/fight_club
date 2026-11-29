@@ -104,9 +104,9 @@ test("admin chooses a division's matches without player challenges or forced ext
       exact: true,
     }),
   });
-  await page
-    .getByLabel("Divisão a gerir", { exact: true })
-    .selectOption("ouro");
+  await expect(page.getByLabel("Divisão a gerir", { exact: true })).toHaveValue(
+    "ouro",
+  );
   await expect(panel.getByLabel("Quem define os confrontos")).toHaveCount(0);
   await expect(
     panel.getByRole("button", {
@@ -284,11 +284,11 @@ test("admins can assign mandatory games several weeks ahead without a publicatio
     addClubDays(clubWeek().start, 21),
   ];
   for (const [i, week] of weeks.entries()) {
-    await page.getByLabel("Jornada a gerir", { exact: true }).selectOption(week);
+    await page
+      .getByLabel("Jornada a gerir", { exact: true })
+      .selectOption(week);
     await expect(page).toHaveURL(new RegExp(`week=${week}`));
-    await expect(
-      panel.getByText(/Jornada \d+ ·/),
-    ).toBeVisible();
+    await expect(panel.getByText(/Jornada \d+ ·/)).toBeVisible();
     await expect(panel.getByLabel("Quem define os confrontos")).toHaveCount(0);
     await panel
       .getByRole("button", { name: "Definir jogo obrigatório", exact: true })

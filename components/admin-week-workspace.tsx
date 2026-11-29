@@ -50,13 +50,18 @@ export default function AdminWeekWorkspace({
       ...s.weeklyRounds.map((r) => r.weekStart),
       ...s.challenges.map((c) => c.weekStart ?? clubWeek(c.createdAt).start),
       weeklyChallengeWeek(s),
+      clubWeek().start,
     ]),
   ]
     .filter((w) => !firstCompetitionWeek(s) || w >= firstCompetitionWeek(s)!)
     .sort();
+  // The week labelled "atual"; before the season starts, its first jornada.
+  const currentWeek = weeks.includes(clubWeek().start)
+    ? clubWeek().start
+    : weeklyChallengeWeek(s);
   const week = weeks.includes(params.get("week") ?? "")
     ? params.get("week")!
-    : weeklyChallengeWeek(s);
+    : currentWeek;
   const division =
     s.divisions.find((d) => d._id === params.get("division")) ?? s.divisions[0];
   const task = tasks.find(([id]) => id === params.get("task"))?.[0] ?? "roles";
@@ -133,7 +138,9 @@ export default function AdminWeekWorkspace({
               aria-label="Divisão a gerir"
               value={division._id}
               disabled={busy || navigating}
-              onChange={(e) => update({ division: e.target.value })}
+              onChange={(e) =>
+                update({ division: e.target.value, week: currentWeek })
+              }
             >
               {s.divisions.map((d) => (
                 <option key={d._id} value={d._id}>

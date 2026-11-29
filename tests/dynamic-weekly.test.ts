@@ -1,3 +1,4 @@
+import { notifyRoleChanges } from "../lib/weekly-role-workflow";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -1018,6 +1019,24 @@ test("published roles remain authoritative after commitments and disabling the h
   assert.equal(weeklyRole(s, "t5b", now), "super_attack");
 });
 
+test("every player whose published papel changes is notified, even before the opening", () => {
+  const s = fixture("ouro", 12);
+  s.weeklyRounds[0].divisionChallengeOpenings = { ouro: null };
+  const before = structuredClone(s.weeklyRounds[0].assignments);
+  const after = before.map((a) =>
+    a.playerId.startsWith("t5") ? { ...a, role: "defense" as const } : { ...a },
+  );
+  notifyRoleChanges(s, s.weeklyRounds[0], before, after, now);
+  notifyRoleChanges(s, s.weeklyRounds[0], before, after, now);
+  assert.deepEqual(
+    s.notifications
+      .filter((n) => n.title === "Papel semanal atualizado")
+      .map((n) => n.playerId)
+      .sort(),
+    ["t5a", "t5b"],
+  );
+});
+
 test("every initially eligible Bronze choice can finish with five disjoint valid games under distance three", () => {
   const base = fixture(),
     choices = dynamicWeeklyPlan(base, "bronze", week).eligible;
@@ -2002,6 +2021,19 @@ test("publishing papers after an explicit mandatory game preserves both the game
     now,
   );
   const game = structuredClone(s.challenges[0]);
+  // Equal Ataque and Defesa, keeping the mandatory pair's own roles.
+  const assigned = s.challenges[0];
+  const teams = rankingEntries(s.players, "ouro");
+  let attackers = 0;
+  for (const team of [...teams].reverse()) {
+    const ids = team.members.map((m) => m._id);
+    const attacking =
+      ids.includes(assigned.challengerId) ||
+      (!ids.includes(assigned.defenderId) && attackers < teams.length / 2 - 1);
+    if (attacking && !ids.includes(assigned.challengerId)) attackers++;
+    for (const a of round().assignments)
+      if (ids.includes(a.playerId)) a.role = attacking ? "attack" : "defense";
+  }
   const papers = structuredClone(round().assignments);
   execute(
     s,

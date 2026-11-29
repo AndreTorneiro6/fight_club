@@ -74,8 +74,7 @@ export default function AdminRoundTransition({
               )
             }
           >
-            {c.division.name} ·{" "}
-            {matchdayWeekLabel(s, c.week, c.division._id)}
+            {c.division.name} · {matchdayWeekLabel(s, c.week, c.division._id)}
           </button>
         ))}
       </section>
@@ -242,6 +241,14 @@ export default function AdminRoundTransition({
             >
               Aprovar papéis · {division.name}
             </button>
+            {!papersPublished && round && (
+              <Link
+                className="button"
+                href={`/admin?tab=week&task=roles&division=${divisionId}&week=${completion.nextWeek}`}
+              >
+                Corrigir papéis · {division.name}
+              </Link>
+            )}
             {!papersPublished && publication?.approvedAt && (
               <WeeklyPublicationControl
                 key={`pub:${round._id}:${round.version}`}

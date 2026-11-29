@@ -1,3 +1,4 @@
+import { balancedRoles } from "./balanced-roles";
 import { test, expect, type Page } from "@playwright/test";
 import { enterAdminWorkspace } from "./workspace-helper";
 async function login(page: Page, email: string) {
@@ -95,6 +96,30 @@ test("last result selects its division, guides ranking and private papers, then 
     await expect(
       flow.getByRole("heading", { name: "Papéis da próxima jornada" }),
     ).toBeVisible();
+    // Generated papéis may be unequal; the administrator corrects them first.
+    const correct = async (divisionId: string) => {
+      const state = await read();
+      const round = state.weeklyRounds.find(
+        (r: any) => r.divisionTransitions?.[game.divisionId],
+      );
+      const response = await page.request.post("/api/league", {
+        headers: { Origin: "http://localhost:3100" },
+        data: {
+          type: "admin.week.division.save",
+          divisionId,
+          weekStart: round.weekStart,
+          expectedVersion: round.version,
+          assignments: balancedRoles(state, divisionId).flatMap(
+            ({ team, role }) =>
+              team.members.map((m) => ({ playerId: m._id, role })),
+          ),
+        },
+      });
+      expect(response.ok(), await response.text()).toBe(true);
+    };
+    await correct(game.divisionId);
+    await page.reload();
+    await flow.getByRole("button", { name: /^2\. Papéis/ }).click();
     await flow
       .getByRole("button", {
         name: `Aprovar papéis · ${division.name}`,
@@ -116,11 +141,21 @@ test("last result selects its division, guides ranking and private papers, then 
       flow.getByRole("region", { name: "Publicação dos papéis", exact: true }),
     ).toBeVisible();
     // Use "after" mode with 0 minutes for immediate publication after approval
-    const pubControl = flow.getByRole("region", { name: "Publicação dos papéis", exact: true });
+    const pubControl = flow.getByRole("region", {
+      name: "Publicação dos papéis",
+      exact: true,
+    });
     await expect(pubControl.getByLabel("Quando publicar?")).toBeVisible();
     await pubControl.getByLabel("Quando publicar?").selectOption("after");
-    await pubControl.getByLabel("Minutos até publicar", { exact: true }).fill("0");
-    await pubControl.getByRole("button", { name: "Guardar contagem para após aprovação", exact: true }).click();
+    await pubControl
+      .getByLabel("Minutos até publicar", { exact: true })
+      .fill("0");
+    await pubControl
+      .getByRole("button", {
+        name: "Guardar contagem para após aprovação",
+        exact: true,
+      })
+      .click();
     // Wait for publication to be reflected in the API
     await expect(async () => {
       const state = await read();
@@ -131,7 +166,9 @@ test("last result selects its division, guides ranking and private papers, then 
       expect(pub?.publishedAt).toBeTruthy();
     }).toPass({ timeout: 30000 });
     // Click the "3. Abertura" button to show the opening section
-    await flow.getByRole("button", { name: "3. Abertura", exact: true }).click();
+    await flow
+      .getByRole("button", { name: "3. Abertura", exact: true })
+      .click();
     await expect(
       flow.getByRole("heading", { name: "Abertura e notificações" }),
     ).toBeVisible();
@@ -232,6 +269,11 @@ test("last result selects its division, guides ranking and private papers, then 
           exact: true,
         })
         .click();
+      await expect(
+        page.getByText("Proposta semanal gerada", { exact: true }),
+      ).toBeVisible();
+      await correct(other._id);
+      await page.reload();
       await page
         .getByRole("button", {
           name: `Publicar papéis · ${other.name}`,

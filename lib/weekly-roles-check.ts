@@ -1,35 +1,28 @@
-import { weeklyRoleName } from "./weekly-role-rules";
-import type { State } from "./types";
+import type { Division, Player, WeeklyRound } from "./types";
 import { rankingEntries } from "./ranking-groups";
-import { dynamicRoleChanges, dynamicWeeklyEnabled } from "./dynamic-weekly";
 
-/** Why a division's roles for `week` cannot be published as they are, or null.
- * Roles are valid when the dynamic planner would keep every one of them. */
-export function weeklyRolesProblem(s: State, divisionId: string, week: string) {
-  const round = s.weeklyRounds.find((r) => r.weekStart === week);
-  if (!round) return "Não existem papéis para esta semana.";
-  if (
-    round.weekType === "OPEN_ATTACK" ||
-    !dynamicWeeklyEnabled(s)
-  )
-    return null;
-  const ids = new Set(
-    rankingEntries(s.players, divisionId).flatMap((t) =>
-      t.members.map((m) => m._id),
-    ),
-  );
-  const changes = dynamicRoleChanges(
-    s,
-    divisionId,
-    week,
-    round.assignments.filter((a) => ids.has(a.playerId)),
-  );
-  return changes.length
-    ? `Os papéis não permitem o máximo de jogos sem trocas: ${changes
-        .map(
-          (c) =>
-            `${c.team} (${weeklyRoleName(c.from)} → ${weeklyRoleName(c.to)})`,
-        )
-        .join("; ")}.`
-    : null;
+/** The only role check before an administrator releases a division's papéis:
+ * as many teams in Ataque as in Defesa. Combo does both, so it counts for
+ * neither side, and open-attack weeks are all-attack by design. */
+export function weeklyRolesProblem(
+  players: Player[],
+  division: Division,
+  assignments: WeeklyRound["assignments"],
+  weekType?: WeeklyRound["weekType"],
+) {
+  if (weekType === "OPEN_ATTACK") return null;
+  const count = { attack: 0, defense: 0, super_attack: 0 };
+  for (const team of rankingEntries(players, division._id)) {
+    const member = team.members.find(
+      (m) =>
+        m.status === "active" &&
+        !m.awaitingApproval &&
+        !m.registrationRejectedAt,
+    );
+    const role = assignments.find((a) => a.playerId === member?._id)?.role;
+    if (role) count[role]++;
+  }
+  return count.attack === count.defense
+    ? null
+    : `Corrige os papéis de ${division.name} antes de publicar: ${count.attack} equipa(s) em Ataque e ${count.defense} em Defesa. O número tem de ser igual (as duplas em Combo não contam).`;
 }
