@@ -1,3 +1,4 @@
+import { lastRemainingGame, LAST_GAME_ASSIGNED } from "./last-game";
 import { runningWeek } from "./matchday";
 import { enforceJornadaOpenings, plannedOpenings } from "./jornada-gate";
 import { matchdayWeekLabel } from "./matchday";
@@ -1912,11 +1913,15 @@ function executeCommand(
     ).toISOString();
     const mandatoryPendingUntil = pair.mandatoryPendingUntil;
     const attackers = teamMembers(s.players, pair.challengerId);
+    const lastGame = actor.userId === LAST_GAME_ACTOR;
     for (const member of attackers) {
       notify(
         member._id,
         "🥊 Jogo obrigatório atribuído",
-        "Abre Desafios e usa «Desafiar» para enviar o desafio à dupla escolhida pelo administrador. Podes propor horários no formulário habitual. Tens 12 horas para enviar; depois, o jogo é criado automaticamente. O administrador também pode lançar o desafio imediatamente, sem definir o horário.",
+        (lastGame
+          ? "É o único jogo que falta nesta jornada. Abre Desafios e usa «Desafiar» para enviar o desafio a essa dupla."
+          : "Abre Desafios e usa «Desafiar» para enviar o desafio à dupla escolhida pelo administrador.") +
+          " Podes propor horários no formulário habitual. Tens 12 horas para enviar; depois, o jogo é criado automaticamente. O administrador também pode lançar o desafio imediatamente, sem definir o horário.",
         undefined,
         `mandatory-matchup:${pair.id}:${member._id}`,
         {
@@ -2123,7 +2128,7 @@ function executeCommand(
     case "admin.week.matchup.add":
     case "admin.week.matchup.remove":
     case "admin.week.matchups.publish": {
-      validateManualWeek(s, cmd.weekStart, timestamp);
+      validateManualWeek(s, cmd.weekStart, timestamp, cmd.divisionId);
       ensure(
         s.divisions.some((d) => d._id === cmd.divisionId) &&
           !usesManagedCompetition(s, cmd.divisionId),
@@ -2327,9 +2332,7 @@ function executeCommand(
         ...rules.divisionChallengeDistances,
         [cmd.divisionId]: cmd.distance,
       };
-      if (
-        dynamicWeeklyEnabled(s)
-      ) {
+      if (dynamicWeeklyEnabled(s)) {
         const week = weeklyChallengeWeek(s, timestamp, cmd.divisionId),
           round = s.weeklyRounds.find((r) => r.weekStart === week);
         if (weeklyPublishedAt(round, cmd.divisionId))
@@ -3027,6 +3030,7 @@ function executeCommand(
           s,
           requestedWeek,
           Date.parse(mandatoryPair!.publishedAt!),
+          p.divisionId,
         );
         const reason = manualPairingReason(
           s,
@@ -3521,11 +3525,7 @@ function executeCommand(
         before,
         after: { challengerId: c.challengerId, defenderId: c.defenderId },
       });
-      if (
-        mandatory &&
-        !c.competitionRoundId &&
-        dynamicWeeklyEnabled(s)
-      )
+      if (mandatory && !c.competitionRoundId && dynamicWeeklyEnabled(s))
         refreshDynamicRoles(c.divisionId, c.weekStart!, c._id);
       if (mandatory) {
         if (
@@ -5759,6 +5759,75 @@ export function lisbonDay(timestamp: number) {
   return `${p.find((x) => x.type === "year")!.value}-${p.find((x) => x.type === "month")!.value}-${p.find((x) => x.type === "day")!.value}`;
 }
 
+const LAST_GAME_ACTOR = "system:last-game";
+
+/** When one game is left in an open jornada, assigns it as mandatory, so it
+ * follows the usual twelve hours or an administrator's immediate launch. */
+function processLastRemainingGames(s: State, timestamp: number) {
+  const createdAt = new Date(timestamp).toISOString();
+  for (const division of s.divisions) {
+    const last = lastRemainingGame(s, division._id, timestamp);
+    if (!last) continue;
+    const { week, pair } = last;
+    const hold = (reason: string) => {
+      const dedupe = `last-game:${week}:${division._id}`;
+      if (s.notifications.some((n) => n.dedupe === dedupe)) return;
+      s.notifications.push({
+        _id: uid(),
+        playerId: "__admins__",
+        kind: "update",
+        title: "Último jogo da jornada por definir",
+        body: `${division.name}, ${matchdayWeekLabel(s, week, division._id, timestamp)}: falta um jogo. ${reason}`,
+        createdAt,
+        read: false,
+        dedupe,
+      });
+    };
+    if (!pair) {
+      hold(
+        "Há mais do que um confronto possível; escolhe em Jogos obrigatórios.",
+      );
+      continue;
+    }
+    try {
+      const draft = structuredClone(s);
+      const result = execute(
+        draft,
+        { role: "admin", userId: LAST_GAME_ACTOR, playerId: LAST_GAME_ACTOR },
+        {
+          type: "admin.week.matchup.assign",
+          weekStart: week,
+          divisionId: division._id,
+          challengerId: pair.attackerId,
+          defenderId: pair.defenderId,
+          expectedVersion:
+            s.weeklyRounds.find((r) => r.weekStart === week)?.manualMatchups?.[
+              division._id
+            ]?.version ?? 0,
+        },
+        timestamp,
+      ) as { pairId: string };
+      draft.audit.push({
+        _id: uid(),
+        userId: LAST_GAME_ACTOR,
+        action: LAST_GAME_ASSIGNED,
+        createdAt,
+        details: JSON.stringify({
+          pairId: result.pairId,
+          weekStart: week,
+          divisionId: division._id,
+          attackerKey: pair.attackerKey,
+          defenderKey: pair.defenderKey,
+        }),
+      });
+      Object.assign(s, draft);
+    } catch (error) {
+      if (!(error instanceof LeagueError)) throw error;
+      hold(error.message);
+    }
+  }
+}
+
 /** Creates expired published games through the same validated command as the administrator. */
 function processMandatoryMatchups(s: State, timestamp: number) {
   const SYSTEM = "system:auto-mandatory";
@@ -5873,6 +5942,7 @@ function processScheduledWork(
     autoWeeklyTurnover(s, timestamp);
     notifyWeeklyOpenings(s, timestamp);
     processScheduledPublications(s, timestamp);
+    processLastRemainingGames(s, timestamp);
   }
   processCompetitionDeadlines(s, timestamp, generateRoles);
   processMandatoryMatchups(s, timestamp);

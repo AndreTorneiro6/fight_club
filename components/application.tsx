@@ -4840,10 +4840,10 @@ function AdminDivisionMatchmaking(
   const divisions = s.divisions.filter(
     (d) => !usesManagedCompetition(s, d._id),
   );
-  const weeks = manualMatchmakingWeeks(s);
   const [division, setDivision] = useState(
     a.context?.division ?? divisions[0]?._id ?? "",
   );
+  const weeks = manualMatchmakingWeeks(s, Date.now(), division);
   const [week, setWeek] = useState(
     a.context?.week ?? weeks[1] ?? weeks[0] ?? "",
   );
@@ -7160,7 +7160,7 @@ function ChallengeComposer(
             {weeklyWindowValue.deferredUntil
               ? `Desafio adiado por férias: o jogo pode realizar-se a partir de ${weeklyWindowValue.deferredUntil}.`
               : a.weekStart
-                ? "Jogo obrigatório: o adversário foi escolhido pelo administrador. Envia o desafio e propõe horários como nos restantes jogos."
+                ? "Jogo obrigatório: o teu adversário já está definido. Envia o desafio e propõe horários como nos restantes jogos."
                 : "Um jogo por dupla nesta semana. Os adversários apresentados respeitam o tipo de semana e a distância configurada."}
           </p>
         )}

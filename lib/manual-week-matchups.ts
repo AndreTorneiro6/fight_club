@@ -4,9 +4,15 @@ import { firstCompetitionWeek } from "./competition-calendar";
 import { rankingEntries } from "./ranking-groups";
 import { weeklyPairAllowed } from "./weekly-pairing-rules";
 import { challengeSide } from "./team-competition";
+import { runningWeek } from "./matchday";
 import { ensure } from "./rules";
 
-export function manualMatchmakingWeeks(s: State, now = Date.now()) {
+export function manualMatchmakingWeeks(
+  s: State,
+  now = Date.now(),
+  /** Also offers this division's jornada while it runs into the current week. */
+  divisionId?: string,
+) {
   const season = s.seasons.find((e) => e.status === "active");
   if (!season) return [];
   let week = [
@@ -19,11 +25,19 @@ export function manualMatchmakingWeeks(s: State, now = Date.now()) {
   const weeks: string[] = [];
   for (; week <= season.end && weeks.length < 520; week = addClubDays(week, 7))
     weeks.push(week);
+  const running = divisionId && runningWeek(s, divisionId, now);
+  if (running && weeks.length && running < clubWeek(now).start)
+    weeks.unshift(running);
   return weeks;
 }
-export function validateManualWeek(s: State, week: string, now: number) {
+export function validateManualWeek(
+  s: State,
+  week: string,
+  now: number,
+  divisionId?: string,
+) {
   ensure(
-    manualMatchmakingWeeks(s, now).includes(week),
+    manualMatchmakingWeeks(s, now, divisionId).includes(week),
     "Escolhe uma segunda-feira atual ou futura dentro da época ativa.",
   );
 }

@@ -1,6 +1,16 @@
 /** Every release increments package.json and adds an immutable entry here. */
-export const applicationVersion = "2.4.2";
+export const applicationVersion = "2.5.0";
 export const releaseNotes = [
+  {
+    version: "2.5.0",
+    date: "2026-11-29",
+    title: "Último jogo da jornada atribuído automaticamente",
+    changes: [
+      "Quando falta um único jogo numa jornada com desafios abertos e só um confronto o permite, é atribuído como obrigatório: a dupla atacante tem 12 horas para usar Desafiar, depois o jogo é criado automaticamente, ou o administrador pode lançá-lo de imediato.",
+      "Não é atribuído enquanto houver um desafio por responder. Se houver vários confrontos possíveis, os administradores são avisados para escolher. Uma atribuição retirada pelo administrador não volta a ser criada.",
+      "Jogos obrigatórios podem ser atribuídos e lançados numa jornada que se prolonga para a semana seguinte.",
+    ],
+  },
   {
     version: "2.4.2",
     date: "2026-11-29",
