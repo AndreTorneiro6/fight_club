@@ -703,8 +703,27 @@ test("unscheduling rejects stale state, already unscheduled, live and completed 
         },
         now,
       ),
-    /já está por marcar/,
+    /não está marcado/,
   );
+  c.status = "schedule_pending";
+  c.scheduleProposal = {
+    _id: "proposal-1",
+    createdAt: new Date(now).toISOString(),
+    start: new Date(now + 86400000).toISOString(),
+    courtId: "court-1",
+    minutes: 90,
+    proposedBy: "p1",
+    challengerConfirmed: true,
+    defenderConfirmed: false,
+    clubConfirmed: false,
+    previousStatus: "accepted",
+  };
+  assert.throws(
+    () => execute(s, admin, command, now),
+    /não está marcado/,
+  );
+  c.status = "accepted";
+  delete c.scheduleProposal;
   assert.throws(
     () =>
       execute(
@@ -730,6 +749,28 @@ test("unscheduling rejects stale state, already unscheduled, live and completed 
       ),
     /alterado/,
   );
+  const liveTimestamp = Date.parse(scheduled.start) + 60000;
+  assert.throws(
+    () =>
+      execute(
+        s,
+        admin,
+        {
+          ...command,
+          expectedScheduleState: JSON.stringify([
+            "scheduled",
+            scheduled.start,
+            null,
+          ]),
+          postpone: true,
+          start: new Date(liveTimestamp + 86400000).toISOString(),
+          courtId: "court",
+          minutes: 90,
+        },
+        liveTimestamp,
+      ),
+    /em curso/,
+  );
   assert.throws(
     () =>
       execute(
@@ -743,7 +784,7 @@ test("unscheduling rejects stale state, already unscheduled, live and completed 
             null,
           ]),
         },
-        Date.parse(scheduled.start) + 60000,
+        liveTimestamp,
       ),
     /em curso/,
   );

@@ -12,7 +12,7 @@ Estado: implementação concluída e validada localmente; não publicado nem imp
   - **Deixar por marcar** — remove a marcação atual (data, hora, campo e reserva), devolve o jogo ao estado **A marcar** (`accepted`) e este volta a aparecer na secção **Jogos por marcar** do Resumo administrativo (`/admin`).
 - O jogo mantém a jornada original (`weekStart`) e o motivo do adiamento fica registado (`postponementReason`), com evento na auditoria (`admin.match.updated`, `postponed: true`, `unscheduled: true`).
 - As duas duplas são notificadas com o aviso **Jogo adiado** quando o jogo fica por marcar.
-- O comando `admin.match.update` aceita `unschedule: true` sem exigir data/campo/duração; nos restantes casos continua a exigir a marcação completa. Continua a validar permissões de administrador, controlo de estado concorrente (`expectedScheduleState`), motivo mínimo, jogo não concluído e jogo não em curso.
+- O comando `admin.match.update` aceita `unschedule: true` sem exigir data/campo/duração; nos restantes casos continua a exigir a marcação completa. Continua a validar permissões de administrador, controlo de estado concorrente (`expectedScheduleState`), motivo mínimo e que o jogo está realmente marcado, não concluído nem em curso.
 - O formulário de **Editar jogo** deixa de ter a checkbox antiga de adiamento; o adiamento passa a ser uma ação própria e explícita.
 
 ## Ficheiros alterados
@@ -32,6 +32,8 @@ Estado: implementação concluída e validada localmente; não publicado nem imp
   - `e2e/admin-direct-scheduling.spec.ts` — passou.
 
 Nota de ambiente local: o cache do Playwright local tinha revisões de Chromium diferentes da esperada pelo pacote instalado; os testes de browser foram executados com `PLAYWRIGHT_BROWSERS_PATH` a apontar para os browsers disponíveis. Em CI ou ambiente normal basta `npx playwright test <spec>`.
+
+Revisão antes da publicação: o domínio passou também a recusar `unschedule` para uma mera proposta de horário e a recusar as duas modalidades de adiamento enquanto o jogo está em curso.
 
 ## Como testar manualmente
 

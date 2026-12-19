@@ -5149,8 +5149,8 @@ function executeCommand(
       if (cmd.unschedule) {
         ensure(c.status !== "completed", "Não podes adiar um jogo concluído.");
         ensure(
-          !!(c.scheduledAt || c.scheduleProposal),
-          "O jogo já está por marcar.",
+          c.status === "scheduled" && !!c.scheduledAt,
+          "O jogo não está marcado.",
         );
         ensure(
           effectiveStatus(c, timestamp) !== "live",
@@ -5196,6 +5196,10 @@ function executeCommand(
       );
       if (cmd.postpone) {
         ensure(c.status !== "completed", "Não podes adiar um jogo concluído.");
+        ensure(
+          effectiveStatus(c, timestamp) !== "live",
+          "Não podes adiar um jogo em curso.",
+        );
         ensure(Date.parse(cmd.start) > timestamp, "Escolhe um horário futuro.");
         season();
         c.deferredUntil = clubDay(cmd.start);
