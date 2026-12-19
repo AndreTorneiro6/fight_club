@@ -1709,8 +1709,7 @@ function RankingTable({
   const managed = usesManagedCompetition(s, p.divisionId);
   // Why a team cannot be challenged only matters to who can attack this jornada.
   const myRole = weeklyRole(s, p._id);
-  const showReasons =
-    !s.settings[0].weeklyCompetition || canChallenge(myRole);
+  const showReasons = !s.settings[0].weeklyCompetition || canChallenge(myRole);
   const roleMessage =
     !s.settings[0].weeklyCompetition ||
     managed ||
@@ -2004,9 +2003,7 @@ function ChallengeCard({ s, c }: { s: View; c: Challenge }) {
           <DivisionBadge s={s} id={c.divisionId} />
           <small>
             <CalendarDays size={11} />{" "}
-            {when
-              ? `${fmtDate(when)} · ${fmtTime(when)}`
-              : "Por marcar"}
+            {when ? `${fmtDate(when)} · ${fmtTime(when)}` : "Por marcar"}
           </small>
         </div>
       </Link>
@@ -2643,8 +2640,8 @@ function ChallengeDetail(a: Actions & { id: string }) {
               <div className="stack">
                 <p style={{ fontSize: 12 }}>
                   Cada dupla propõe uma janela. Qualquer parceiro pode gerir os
-                  horários. O jogo dura {c.durationMinutes} minutos e não tem prazo
-                  para ser jogado.
+                  horários. O jogo dura {c.durationMinutes} minutos e não tem
+                  prazo para ser jogado.
                 </p>
                 <div>
                   <h3 style={{ marginBottom: 12 }}>A tua disponibilidade</h3>
@@ -4530,12 +4527,7 @@ function AdminMatchActions(a: Actions & { c: Challenge }) {
             )}
             <label>
               Motivo do adiamento
-              <textarea
-                name="note"
-                minLength={3}
-                maxLength={2000}
-                required
-              />
+              <textarea name="note" minLength={3} maxLength={2000} required />
             </label>
             <button className="primary" disabled={busy}>
               {leaveUnscheduled
@@ -5072,9 +5064,9 @@ function AdminDivisionMatchmaking(
           duplas continuam a desafiar normalmente.
         </p>
         <small>
-          {matchdayWeekLabel(s, week, division)} · {games.length} jogos criados · {draft.length}{" "}
-          pares por atribuir · {waiting.length} a aguardar desafio ·{" "}
-          {free.length} duplas sem jogo.
+          {matchdayWeekLabel(s, week, division)} · {games.length} jogos criados
+          · {draft.length} pares por atribuir · {waiting.length} a aguardar
+          desafio · {free.length} duplas sem jogo.
         </small>
         <>
           <p>
@@ -7748,9 +7740,7 @@ function LeagueInformation(a: Actions & { page: "regras" | "premios" }) {
                   {rules.rulesText}
                 </p>
               ) : (
-                <p>
-                  O clube ainda não publicou informação complementar.
-                </p>
+                <p>O clube ainda não publicou informação complementar.</p>
               )}
             </Section>
             <Link href="/premios" className="button">

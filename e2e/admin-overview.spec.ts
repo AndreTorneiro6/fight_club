@@ -290,9 +290,7 @@ test("admin postpones a scheduled game and can leave it por marcar so it returns
     })
     .click();
   await expect(scheduleDialog).not.toBeVisible();
-  await page
-    .getByRole("button", { name: "Adiar jogo", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Adiar jogo", exact: true }).click();
   const postponeDialog = page.getByRole("dialog", {
     name: /^Adiar jogo #/,
   });

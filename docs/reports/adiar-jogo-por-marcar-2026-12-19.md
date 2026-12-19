@@ -25,11 +25,12 @@ Estado: implementação concluída e validada localmente; não publicado nem imp
 ## Validação executada
 
 - `npm run typecheck` — passou.
-- `TMPDIR=/dev/shm npm test` — passou (735 testes, 0 falhas).
+- `TMPDIR=/dev/shm npm test` — passou na revisão integrada com as apostas (740 testes, 0 falhas).
 - `npm run build` — passou (Next.js 16.4.6, build de produção).
 - Playwright dirigido:
   - `e2e/admin-overview.spec.ts` — passou (inclui o novo fluxo de adiamento).
   - `e2e/admin-direct-scheduling.spec.ts` — passou.
+  - `e2e/apostas-options.spec.ts` — passou na revisão integrada.
 
 Nota de ambiente local: o cache do Playwright local tinha revisões de Chromium diferentes da esperada pelo pacote instalado; os testes de browser foram executados com `PLAYWRIGHT_BROWSERS_PATH` a apontar para os browsers disponíveis. Em CI ou ambiente normal basta `npx playwright test <spec>`.
 

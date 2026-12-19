@@ -677,7 +677,9 @@ test("admin can postpone a scheduled game and leave it por marcar without losing
       ).length,
       1,
     );
-  const audit = s.audit.filter((a) => a.action === "admin.match.updated").at(-1)!;
+  const audit = s.audit
+    .filter((a) => a.action === "admin.match.updated")
+    .at(-1)!;
   const details = JSON.parse(audit.details);
   assert.equal(details.unscheduled, true);
   assert.equal(details.postponed, true);
@@ -718,10 +720,7 @@ test("unscheduling rejects stale state, already unscheduled, live and completed 
     clubConfirmed: false,
     previousStatus: "accepted",
   };
-  assert.throws(
-    () => execute(s, admin, command, now),
-    /não está marcado/,
-  );
+  assert.throws(() => execute(s, admin, command, now), /não está marcado/);
   c.status = "accepted";
   delete c.scheduleProposal;
   assert.throws(
@@ -729,7 +728,12 @@ test("unscheduling rejects stale state, already unscheduled, live and completed 
       execute(
         s,
         admin,
-        { ...directCommand(s), start: undefined, courtId: undefined, minutes: undefined },
+        {
+          ...directCommand(s),
+          start: undefined,
+          courtId: undefined,
+          minutes: undefined,
+        },
         now,
       ),
     /Indica a data/,

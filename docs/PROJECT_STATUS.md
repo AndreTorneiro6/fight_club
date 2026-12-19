@@ -1,3 +1,9 @@
+## Version 2.7.0 — deployment authorized — 19 December 2026
+
+- Administrators can postpone a scheduled game either to a new date/time/court or back to the unscheduled state. An unscheduled postponed game keeps its original jornada, loses its current booking, returns to `Jogos por marcar`, notifies both teams and records the reason and audit event.
+- Review tightened the domain boundary: `unschedule` requires an actually scheduled game, and neither postponement mode can move a live or completed game. Proposed and stale schedules remain protected.
+- Validation on the integrated betting + postponement release: typecheck, 740 tests, production build, and fresh isolated runs of `e2e/admin-overview.spec.ts`, `e2e/admin-direct-scheduling.spec.ts` and `e2e/apostas-options.spec.ts` pass. The user authorized deployment only through the required `deploy`-branch GitHub Actions workflow; production completion is not yet verified.
+
 ## Version 2.6.0 — deployment authorized — 19 December 2026
 
 - On `feature/apostas-sets-public`, new and re-submitted legacy `winner_only` API requests are refused; existing legacy winner-only bets remain editable for compatibility. Configured `set_tally` / `set_winners` formats can no longer be bypassed.
