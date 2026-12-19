@@ -1,4 +1,4 @@
-import { normalizePlayerAttributes } from "./padel-attributes";
+import { competitiveCromoAssessment } from "./competitive-cromo";
 import type { State } from "./types";
 import type {
   StickerCatalogCard,
@@ -6,7 +6,10 @@ import type {
   StickerTradeItem,
 } from "./sticker-trade-types";
 
-export function stickerCatalogRoster(state: State): StickerCatalogCard[] {
+export function stickerCatalogRoster(
+  state: State,
+  seasonId?: string,
+): StickerCatalogCard[] {
   return state.players
     .filter(
       (p) =>
@@ -17,31 +20,41 @@ export function stickerCatalogRoster(state: State): StickerCatalogCard[] {
         state.divisions.some((d) => d._id === p.divisionId),
     )
     .map((p) => {
-      const d = state.divisions.find((d) => d._id === p.divisionId)!;
-      const saved = state.playerAttributes?.find((a) => a.playerId === p._id),
-        normalized = saved ? normalizePlayerAttributes(saved) : undefined;
+      const d = state.divisions.find((d) => d._id === p.divisionId)!,
+        assessment = competitiveCromoAssessment(state, p._id, seasonId);
       return {
         playerId: p._id,
         name: p.name,
         photo: p.photo,
         division: d.name,
         divisionCode: d.code,
-        ...(normalized
-          ? {
-              assessment: {
-                overall: normalized.overall,
-                attributes: normalized.attributes,
-              },
-            }
-          : {}),
+        assessment: {
+          overall: assessment.overall,
+          attributes: assessment.attributes,
+        },
       };
     });
 }
 export function catalogCards(state: State, seasonId: string) {
-  return (
+  const cards =
     state.stickerCatalogs?.find((c) => c.seasonId === seasonId)?.cards ??
-    stickerCatalogRoster(state)
-  );
+    stickerCatalogRoster(state, seasonId);
+  return cards.map((card) => {
+    if (!state.players.some((player) => player._id === card.playerId))
+      return card;
+    const assessment = competitiveCromoAssessment(
+      state,
+      card.playerId,
+      seasonId,
+    );
+    return {
+      ...card,
+      assessment: {
+        overall: assessment.overall,
+        attributes: assessment.attributes,
+      },
+    };
+  });
 }
 export function ensureStickerCatalog(
   state: State,
@@ -51,7 +64,7 @@ export function ensureStickerCatalog(
 ) {
   let catalog = state.stickerCatalogs?.find((c) => c.seasonId === seasonId);
   if (!catalog) {
-    const cards = stickerCatalogRoster(state),
+    const cards = stickerCatalogRoster(state, seasonId),
       known = new Set(cards.map((c) => c.playerId));
     // Historical pack contents cannot disappear from the migrated collection.
     for (const id of new Set(

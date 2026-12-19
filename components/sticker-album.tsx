@@ -71,7 +71,9 @@ export function StickerAlbum({
     [revealed, setRevealed] = useState<StickerPack | null>(null),
     [motion, setMotion] = useState(false),
     [code, setCode] = useState(""),
-    [reducedMotion, setReducedMotion] = useState(false);
+    [reducedMotion, setReducedMotion] = useState(false),
+    [bookPage, setBookPage] = useState(0),
+    [turnDirection, setTurnDirection] = useState<"next" | "previous">("next");
   const previewRef = useRef<HTMLDialogElement>(null);
   const [focused, setFocused] = useState("");
   const [focusedBack, setFocusedBack] = useState(false);
@@ -344,6 +346,37 @@ export function StickerAlbum({
     ) ?? [];
   const settings = data?.settings;
   const isAdmin = data?.isAdmin ?? data?.trading?.isAdmin ?? true;
+  const bookPages = [
+    { code: "", name: "Capa" },
+    ...Array.from(
+      new Map(
+        (data?.roster ?? []).map((player) => [
+          player.divisionCode,
+          player.division,
+        ]),
+      ).entries(),
+    ).map(([code, name]) => ({ code, name })),
+  ];
+  const activeBookPage = bookPages[Math.min(bookPage, bookPages.length - 1)];
+  const bookPlayers = activeBookPage?.code
+    ? (data?.roster ?? []).filter(
+        (player) =>
+          player.divisionCode === activeBookPage.code &&
+          (!query ||
+            player.name
+              .toLocaleLowerCase("pt-PT")
+              .includes(query.toLocaleLowerCase("pt-PT"))) &&
+          (ownership === "all" ||
+            (ownership === "owned" && player.count > 0) ||
+            (ownership === "missing" && !player.count)),
+      )
+    : [];
+  function turnBook(next: number) {
+    const page = Math.max(0, Math.min(bookPages.length - 1, next));
+    if (page === bookPage) return;
+    setTurnDirection(page > bookPage ? "next" : "previous");
+    setBookPage(page);
+  }
   const conflict =
     dirty &&
     ((settings?.version ?? 0) !== draft.version ||
@@ -355,7 +388,12 @@ export function StickerAlbum({
   const redemption = data?.redemptions.find(
     (r) => r.code.toUpperCase() === code.trim().toUpperCase(),
   );
-  function sticker(playerId: string, index: number, reveal = false) {
+  function sticker(
+    playerId: string,
+    index: number,
+    reveal = false,
+    numbered = false,
+  ) {
     const p = data?.roster.find((p) => p.playerId === playerId);
     if (!p) return null;
     const repeats =
@@ -371,6 +409,15 @@ export function StickerAlbum({
         data-owned={p.count > 0}
         key={`${playerId}-${index}`}
       >
+        {numbered && (
+          <span className={styles.slotNumber} aria-hidden="true">
+            {String(
+              (data?.roster.findIndex(
+                (player) => player.playerId === playerId,
+              ) ?? 0) + 1,
+            ).padStart(3, "0")}
+          </span>
+        )}
         <button
           type="button"
           className={styles.cromoButton}
@@ -392,6 +439,7 @@ export function StickerAlbum({
               }
               assessment={p.assessment}
               concealed={p.count < 1 && !reveal}
+              competitive
             />
           </div>
         </button>
@@ -432,15 +480,14 @@ export function StickerAlbum({
       <header className={styles.header}>
         <div>
           <span className={styles.badge}>
-            {data?.preview === false
-              ? "Caderneta da comunidade"
-              : "Prévia exclusiva dos administradores"}
+            {isAdmin
+              ? "Prévia Neivini exclusiva dos administradores"
+              : "Caderneta da comunidade"}
           </span>
-          <h2>Caderneta Fight Club</h2>
+          <h2>Caderneta Neivini</h2>
           <p className={styles.hint}>
-            {data?.preview === false
-              ? "Coleciona os jogadores da liga, descobre repetidos e combina trocas com a comunidade."
-              : "Os jogadores da nossa liga, numa coleção tua. Testem os dois antes de qualquer lançamento."}
+            Prévia administrativa do álbum Neivini, com páginas por divisão e
+            cromos que evoluem pelos resultados oficiais.
           </p>
         </div>
         {data?.seasons?.length ? (
@@ -523,11 +570,11 @@ export function StickerAlbum({
                 <div className={styles.pack} aria-hidden="true">
                   <small>NEIVA PADEL</small>
                   <strong>
-                    FIGHT
+                    NEI
                     <br />
-                    CLUB
+                    VINI
                   </strong>
-                  <small>COLEÇÃO DA LIGA</small>
+                  <small>ÁLBUM OFICIAL DA LIGA</small>
                 </div>
                 <div>
                   <h3>A tua saqueta diária</h3>
@@ -592,7 +639,8 @@ export function StickerAlbum({
               )}
             </>
           )}
-          {(albumTab === "collection" || albumTab === "duplicates") && (
+          {(albumTab === "duplicates" ||
+            (albumTab === "collection" && !isAdmin)) && (
             <section className={styles.panel}>
               <h3>
                 {albumTab === "duplicates" ? "Repetidos" : "A minha coleção"} ·{" "}
@@ -652,6 +700,122 @@ export function StickerAlbum({
                   {filtered.map((p, i) => sticker(p.playerId, i))}
                 </div>
               )}
+            </section>
+          )}
+          {isAdmin && albumTab === "collection" && (
+            <section className={styles.bookSection} aria-label="Álbum Neivini">
+              <div className={styles.bookToolbar}>
+                <div>
+                  <span className={styles.badge}>
+                    EDIÇÃO ADMIN · {data.season.name}
+                  </span>
+                  <h3>Neivini · A caderneta da liga</h3>
+                  <p className={styles.hint}>
+                    Folheia as divisões. Cada espaço é numerado e os valores dos
+                    cromos são recalculados pelos resultados confirmados.
+                  </p>
+                </div>
+                <div className={styles.filters}>
+                  <label>
+                    Procurar nesta divisão
+                    <input
+                      value={query}
+                      onChange={(event) => setQuery(event.target.value)}
+                      placeholder="Nome do jogador"
+                    />
+                  </label>
+                  <label>
+                    Mostrar cromos
+                    <select
+                      value={ownership}
+                      onChange={(event) => setOwnership(event.target.value)}
+                    >
+                      <option value="all">Todos</option>
+                      <option value="owned">Já tenho</option>
+                      <option value="missing">Em falta</option>
+                    </select>
+                  </label>
+                </div>
+              </div>
+              <div className={styles.bookScene}>
+                <article
+                  key={activeBookPage?.code || "cover"}
+                  className={`${styles.bookPage} ${turnDirection === "next" ? styles.turnNext : styles.turnPrevious} ${!activeBookPage?.code ? styles.bookCover : ""}`}
+                  aria-live="polite"
+                >
+                  {!activeBookPage?.code ? (
+                    <div className={styles.coverContent}>
+                      <small>NEIVA PADEL CLUB APRESENTA</small>
+                      <strong>NEIVINI</strong>
+                      <span>A CADERNETA FIGHT CLUB</span>
+                      <p>
+                        {data.progress.collected}/{data.progress.total} cromos
+                        colecionados
+                      </p>
+                      <button type="button" onClick={() => turnBook(1)}>
+                        Abrir caderneta →
+                      </button>
+                    </div>
+                  ) : (
+                    <>
+                      <header className={styles.pageHeader}>
+                        <div>
+                          <small>PÁGINA {bookPage}</small>
+                          <h4>{activeBookPage.name.toUpperCase()}</h4>
+                        </div>
+                        <span>
+                          Rating base{" "}
+                          {activeBookPage.code === "ouro"
+                            ? 80
+                            : activeBookPage.code === "prata"
+                              ? 70
+                              : 60}
+                        </span>
+                      </header>
+                      {!bookPlayers.length ? (
+                        <p className={styles.emptyPage}>
+                          Nenhum cromo corresponde aos filtros nesta página.
+                        </p>
+                      ) : (
+                        <div className={styles.albumGrid}>
+                          {bookPlayers.map((player, index) =>
+                            sticker(player.playerId, index, false, true),
+                          )}
+                        </div>
+                      )}
+                    </>
+                  )}
+                </article>
+              </div>
+              <nav className={styles.bookControls} aria-label="Páginas Neivini">
+                <button
+                  type="button"
+                  disabled={bookPage === 0}
+                  onClick={() => turnBook(bookPage - 1)}
+                >
+                  ← Página anterior
+                </button>
+                <div>
+                  {bookPages.map((page, index) => (
+                    <button
+                      type="button"
+                      key={page.code || "cover"}
+                      aria-label={`Ir para ${page.name}`}
+                      aria-current={bookPage === index ? "page" : undefined}
+                      onClick={() => turnBook(index)}
+                    >
+                      {index + 1}
+                    </button>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  disabled={bookPage === bookPages.length - 1}
+                  onClick={() => turnBook(bookPage + 1)}
+                >
+                  Página seguinte →
+                </button>
+              </nav>
             </section>
           )}
           {albumTab === "collection" && (
@@ -1051,6 +1215,7 @@ export function StickerAlbum({
                 }
                 assessment={focusedPlayer.assessment}
                 concealed={focusedPlayer.count < 1}
+                competitive
               />
             )}
           </div>

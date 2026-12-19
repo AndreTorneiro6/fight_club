@@ -59,6 +59,7 @@ export async function verifyOriginalCromoArt(
       layout.name,
       layout.photo,
       ...layout.values,
+      ...layout.competitiveFields,
     ];
     let different = 0;
     for (let y = 0; y < height; y++)

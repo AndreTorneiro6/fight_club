@@ -31,11 +31,25 @@ test("private album supports daily packs, concurrent settings and one-time club 
 }) => {
   await login(page);
   await expect(
-    page.getByRole("heading", { name: "Caderneta Fight Club", exact: true }),
+    page.getByRole("heading", { name: "Caderneta Neivini", exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByText("Prévia exclusiva dos administradores", { exact: true }),
+    page.getByText("Prévia Neivini exclusiva dos administradores", {
+      exact: true,
+    }),
   ).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Álbum Neivini" }),
+  ).toContainText("NEIVINI");
+  await page.getByRole("button", { name: "Abrir caderneta →" }).click();
+  await expect(page.getByText(/Rating base (80|70|60)/)).toBeVisible();
+  await expect(
+    page.locator("[aria-label='Álbum Neivini'] article[data-owned]"),
+  ).not.toHaveCount(0);
+  await page
+    .getByRole("region", { name: "Álbum Neivini" })
+    .screenshot({ path: "/var/tmp/neivini-desktop.png" });
+  await page.getByRole("button", { name: "← Página anterior" }).click();
   const before = await (await page.request.get("/api/album")).json();
   expect(before.preview).toBe(true);
   expect(before.roster.length).toBeGreaterThan(0);
@@ -175,6 +189,9 @@ test("private album supports daily packs, concurrent settings and one-time club 
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
+  await page
+    .getByRole("region", { name: "Álbum Neivini" })
+    .screenshot({ path: "/var/tmp/neivini-mobile.png" });
   await expect(
     page.getByRole("heading", {
       name: "Os teus vales anteriores",

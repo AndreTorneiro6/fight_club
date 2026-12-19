@@ -299,7 +299,7 @@ test("match milestones count genuine confirmed historical participation and reje
   assert.equal(stickerAlbumView(s, admin, now).progress.matches, 1);
 });
 
-test("album artwork uses stored personal attributes without manufacturing a rating or exposing profile metadata", () => {
+test("album artwork ignores legacy self-assessments and starts from competitive division values", () => {
   const s = fixture();
   s.playerAttributes = [
     {
@@ -320,14 +320,18 @@ test("album artwork uses stored personal attributes without manufacturing a rati
     },
   ];
   const view = stickerAlbumView(s, admin, now);
-  assert.deepEqual(view.roster.find((p) => p.playerId === "p1")?.assessment, {
-    overall: 91,
-    attributes: s.playerAttributes[0].attributes,
-  });
-  assert.equal(
-    view.roster.find((p) => p.playerId === "p2")?.assessment,
-    undefined,
-  );
+  for (const card of view.roster)
+    assert.deepEqual(card.assessment, {
+      overall: 80,
+      attributes: {
+        speed: 50,
+        smash: 50,
+        lob: 50,
+        volley: 50,
+        defense: 50,
+        physic: 50,
+      },
+    });
   assert.equal(JSON.stringify(view.roster).includes("private-created"), false);
   assert.throws(
     () => stickerAlbumView(s, { ...admin, role: "player" }, now),
