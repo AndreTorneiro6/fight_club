@@ -4206,6 +4206,8 @@ function AdminMatchActions(a: Actions & { c: Challenge }) {
   const { s, c, run, busy, notify } = a;
   const router = useRouter();
   const [editing, setEditing] = useState(false);
+  const [postponing, setPostponing] = useState(false);
+  const [leaveUnscheduled, setLeaveUnscheduled] = useState(false);
   const [expectedScheduleState, setExpectedScheduleState] = useState("");
   const [deleting, setDeleting] = useState(false);
   if (s.actor.role !== "admin") return null;
@@ -4241,6 +4243,25 @@ function AdminMatchActions(a: Actions & { c: Challenge }) {
           }}
         >
           {direct ? "Marcar e confirmar jogo" : "Editar jogo"}
+        </button>
+      )}
+      {c.status === "scheduled" && (
+        <button
+          className="secondary"
+          disabled={busy}
+          onClick={() => {
+            setExpectedScheduleState(
+              JSON.stringify([
+                c.status,
+                c.scheduledAt ?? null,
+                c.scheduleProposal?._id ?? null,
+              ]),
+            );
+            setLeaveUnscheduled(false);
+            setPostponing(true);
+          }}
+        >
+          Adiar jogo
         </button>
       )}
       <button
@@ -4325,7 +4346,6 @@ function AdminMatchActions(a: Actions & { c: Challenge }) {
                   type: "admin.match.update",
                   challengeId: c._id,
                   expectedScheduleState,
-                  postpone: data.has("postpone"),
                   start: new Date(String(data.get("start"))).toISOString(),
                   courtId: data.get("courtId"),
                   minutes: Number(data.get("minutes")),
@@ -4382,17 +4402,6 @@ function AdminMatchActions(a: Actions & { c: Challenge }) {
                 required
               />
             </label>
-            {c.status !== "completed" && (
-              <label className="check">
-                <input type="checkbox" name="postpone" />
-                Adiar por lesão ou outro impedimento
-                <small>
-                  Permite escolher outra semana, mantendo a jornada original. O
-                  jogo fica congelado até à data escolhida e o prazo é
-                  prolongado.
-                </small>
-              </label>
-            )}
             <label>
               {direct ? "Nota da marcação" : "Motivo da alteração"}
               <textarea
@@ -4407,6 +4416,131 @@ function AdminMatchActions(a: Actions & { c: Challenge }) {
               {direct
                 ? "Confirmar marcação e notificar duplas"
                 : "Guardar alterações"}
+            </button>
+          </form>
+        </Modal>
+      )}
+      {postponing && (
+        <Modal
+          title={`Adiar jogo #${c.number}`}
+          close={() => setPostponing(false)}
+        >
+          <form
+            onSubmit={async (event) => {
+              event.preventDefault();
+              const data = new FormData(event.currentTarget);
+              const result = await run(
+                {
+                  type: "admin.match.update",
+                  challengeId: c._id,
+                  expectedScheduleState,
+                  postpone: true,
+                  ...(leaveUnscheduled
+                    ? { unschedule: true }
+                    : {
+                        start: new Date(
+                          String(data.get("start")),
+                        ).toISOString(),
+                        courtId: data.get("courtId"),
+                        minutes: Number(data.get("minutes")),
+                      }),
+                  note: data.get("note"),
+                },
+                leaveUnscheduled
+                  ? "Jogo adiado e deixado por marcar. As duas duplas foram notificadas."
+                  : "Jogo adiado para um novo horário. As duas duplas foram notificadas.",
+              );
+              if (result) setPostponing(false);
+            }}
+          >
+            <p>
+              O jogo mantém a jornada original. Escolhe se queres adicionar um
+              novo horário ou deixá-lo por marcar.
+            </p>
+            <label className="check">
+              <input
+                type="radio"
+                name="postponeMode"
+                value="reschedule"
+                checked={!leaveUnscheduled}
+                onChange={() => setLeaveUnscheduled(false)}
+              />
+              Adicionar novo horário
+            </label>
+            <label className="check">
+              <input
+                type="radio"
+                name="postponeMode"
+                value="unscheduled"
+                checked={leaveUnscheduled}
+                onChange={() => setLeaveUnscheduled(true)}
+              />
+              Deixar por marcar
+            </label>
+            {leaveUnscheduled ? (
+              <p className="inset">
+                O jogo fica sem dia, hora ou campo e volta para Jogos por marcar
+                no Resumo. As duas duplas são notificadas.
+              </p>
+            ) : (
+              <>
+                <label>
+                  Data e hora
+                  <input
+                    name="start"
+                    type="datetime-local"
+                    defaultValue={localStart}
+                    required
+                  />
+                </label>
+                <small>
+                  Fuso horário:{" "}
+                  {Intl.DateTimeFormat().resolvedOptions().timeZone}
+                </small>
+                <label>
+                  Campo
+                  <select
+                    name="courtId"
+                    defaultValue={c.scheduleProposal?.courtId ?? c.courtId}
+                    required
+                  >
+                    {s.courts
+                      .filter((court) => court.active)
+                      .map((court) => (
+                        <option key={court._id} value={court._id}>
+                          {court.name}
+                        </option>
+                      ))}
+                  </select>
+                </label>
+                <label>
+                  Duração · minutos
+                  <input
+                    name="minutes"
+                    type="number"
+                    min={15}
+                    max={240}
+                    defaultValue={
+                      c.scheduleProposal?.minutes ?? c.durationMinutes
+                    }
+                    required
+                  />
+                </label>
+              </>
+            )}
+            <label>
+              Motivo do adiamento
+              <textarea
+                name="note"
+                minLength={3}
+                maxLength={2000}
+                required
+              />
+            </label>
+            <button className="primary" disabled={busy}>
+              {leaveUnscheduled
+                ? "Adiar e deixar por marcar"
+                : "Adiar e marcar novo horário"}
             </button>
           </form>
         </Modal>
