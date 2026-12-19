@@ -117,6 +117,7 @@ test("administrator projection preserves competition proposals for review", () =
   assert.deepEqual(state, {
     ...before,
     matchVoteSummaries: [],
+    matchPublicVotes: [],
     stickerAccess: { enabled: true, remainingPacks: 0 },
   });
 });

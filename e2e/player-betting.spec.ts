@@ -79,14 +79,14 @@ test("players predict and chat, receive targeted notices, and tap the launch ann
     const dialog = player.getByRole("dialog", {
       name: `O teu palpite · Jogo #${match.number}`,
     });
-    for (const set of [1, 2]) {
-      await dialog
-        .getByLabel(`Ataque · ${set}.º set`, { exact: true })
-        .fill("6");
-      await dialog
-        .getByLabel(`Defesa · ${set}.º set`, { exact: true })
-        .fill("4");
-    }
+    await dialog
+      .getByRole("group", { name: "Equipa vencedora", exact: true })
+      .getByRole("button", { name: /ATAQUE/ })
+      .click();
+    await dialog
+      .getByRole("group", { name: "Resultado em sets", exact: true })
+      .getByRole("button", { name: "2-0", exact: true })
+      .click();
     await dialog
       .getByRole("button", { name: "Guardar palpite", exact: true })
       .click();

@@ -220,10 +220,9 @@ test("spectators may predict and withdraw but cannot write competitive, chat, al
     {
       type: "match-vote.predict",
       challengeId: "c1",
-      setScores: [
-        { attacker: 6, defender: 2 },
-        { attacker: 6, defender: 3 },
-      ],
+      format: "set_tally",
+      winnerId: "p3",
+      setScore: "2-0",
     },
     at,
   );
@@ -372,7 +371,13 @@ test("spectator bettors receive official outcome notices after submission withou
   execute(
     s,
     spectator,
-    { type: "match-vote.predict", challengeId: "c1", setScores: sets },
+    {
+      type: "match-vote.predict",
+      challengeId: "c1",
+      format: "set_tally",
+      winnerId: "p3",
+      setScore: "2-0",
+    },
     at,
   );
   settleMatchVotes(s, at, "c1");

@@ -1,7 +1,10 @@
 import { filterTeamSpaceView } from "./team-space";
 import { stickerDay } from "./sticker-album";
 import { isVotingMatch } from "./match-voting-targets";
-import { anonymousMatchVotes } from "./anonymous-match-votes";
+import {
+  anonymousMatchVotes,
+  publicMatchVotes,
+} from "./anonymous-match-votes";
 import {
   competitionPriorities,
   challengeContext,
@@ -76,6 +79,7 @@ export function filterFeatureView(state: State, actor: Actor) {
   state.stickerPreferences = [];
   state.stickerReports = [];
   state.matchVoteSummaries = anonymousMatchVotes(state);
+  state.matchPublicVotes = publicMatchVotes(state, actor);
   state.matchVotes = (state.matchVotes ?? []).filter(
     (vote) => vote.userId === actor.userId,
   );
@@ -107,7 +111,25 @@ export function filterFeatureView(state: State, actor: Actor) {
     state.gamificationSettings = [];
     state.gamificationProfiles = [];
     state.matchVotingSettings = (state.matchVotingSettings ?? []).map(
-      ({ _id, version, lockMinutes }) => ({ _id, version, lockMinutes }),
+      ({
+        _id,
+        version,
+        lockMinutes,
+        predictionFormat,
+        allowPublicPredictions,
+        editPolicy,
+        winnerPoints,
+        exactScorePoints,
+      }) => ({
+        _id,
+        version,
+        lockMinutes,
+        predictionFormat,
+        allowPublicPredictions,
+        editPolicy,
+        winnerPoints,
+        exactScorePoints,
+      }),
     );
     state.clubPhotos = [];
     state.clubPhotoUnlocks = [];

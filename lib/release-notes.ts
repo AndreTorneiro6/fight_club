@@ -1,6 +1,16 @@
 /** Every release increments package.json and adds an immutable entry here. */
-export const applicationVersion = "2.5.0";
+export const applicationVersion = "2.6.0";
 export const releaseNotes = [
+  {
+    version: "2.6.0",
+    date: "2026-12-19",
+    title: "Apostas por sets e palpites públicos opcionais",
+    changes: [
+      "Os palpites usam vencedor e resultado em sets, ou o vencedor de cada set quando o administrador disponibiliza esse formato; pontuações antigas por jogo continuam legíveis sem serem aceites em novos palpites.",
+      "Cada jogador pode publicar opcionalmente o nome e a previsão no cartão do jogo. Nos restantes palpites, o nome não é apresentado e a previsão apenas entra nos totais agregados.",
+      "O administrador configura os formatos, a política de edição e os pontos. O servidor aplica essas regras também a chamadas diretas e uma nova submissão após remoção usa a pontuação atual.",
+    ],
+  },
   {
     version: "2.5.0",
     date: "2026-11-29",

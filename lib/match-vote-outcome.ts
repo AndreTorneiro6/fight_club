@@ -3,6 +3,12 @@ import {
   validateSetScores,
   type SetScore,
 } from "./set-scores";
+import { officialSetScore } from "./predictions";
+import {
+  setTallyFromSetScores,
+  setWinnersFromSetScores,
+  voteFormat,
+} from "./match-vote-format";
 import { challengeTeamName } from "./team-competition";
 import { matchVotingCutoff } from "./match-voting-targets";
 import type { Challenge, State } from "./types";
@@ -33,16 +39,37 @@ export function matchVoteOutcome(
   vote: MatchVote,
   winnerId: string,
   sets?: SetScore[],
+  officialScore?: string,
 ) {
   if (vote.winnerId !== winnerId) return "miss" as const;
-  if (!sets || !vote.setScores) return "winner_only" as const;
-  return JSON.stringify(vote.setScores) === JSON.stringify(sets)
-    ? ("exact" as const)
-    : ("winner" as const);
+  const format = voteFormat(vote);
+  if (format === "set_tally") {
+    const official =
+      setTallyFromSetScores(sets ?? []) ??
+      (officialScore ? officialSetScore(officialScore) : null);
+    if (!vote.setScore || !official) return "winner_only" as const;
+    return vote.setScore === official
+      ? ("exact" as const)
+      : ("winner" as const);
+  }
+  if (format === "set_winners") {
+    if (!sets || !vote.setWinners?.length) return "winner_only" as const;
+    return JSON.stringify(vote.setWinners) ===
+      JSON.stringify(setWinnersFromSetScores(sets))
+      ? ("exact" as const)
+      : ("winner" as const);
+  }
+  if (format === "set_scores") {
+    if (!sets || !vote.setScores) return "winner_only" as const;
+    return JSON.stringify(vote.setScores) === JSON.stringify(sets)
+      ? ("exact" as const)
+      : ("winner" as const);
+  }
+  return "winner_only" as const;
 }
 export const voteOutcomeLabel = {
   exact: "Acertaste no resultado exato!",
-  winner: "Acertaste no vencedor, mas não nos sets.",
+  winner: "Acertaste no vencedor, mas não no resultado dos sets.",
   winner_only: "Acertaste no vencedor. Resultado por sets indisponível.",
   miss: "Não acertaste no vencedor.",
 };

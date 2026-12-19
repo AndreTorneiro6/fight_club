@@ -18,9 +18,10 @@ import {
   votingPeriod,
   type VotingPeriod,
   matchVotingCutoff,
-  defaultMatchVotingSettings,
+  matchVotingSettings,
   votingCountdown,
 } from "@/lib/match-voting-targets";
+import { votePredictionText } from "@/lib/match-vote-format";
 import ChallengeChat from "./challenge-chat";
 import MatchScorePrediction from "./match-score-prediction";
 import styles from "./admin-match-voting.module.css";
@@ -42,7 +43,10 @@ export default function AdminMatchVoting({
       "open",
     ),
     [selected, setSelected] = useState<string>(),
-    [clock, setClock] = useState(Date.now());
+    [clock, setClock] = useState(Date.now()),
+    [rulesDraft, setRulesDraft] = useState<
+      ReturnType<typeof matchVotingSettings> | null
+    >(null);
   useEffect(() => {
     const selectedId =
       new URLSearchParams(window.location.search).get("jogo") ?? undefined;
@@ -88,7 +92,8 @@ export default function AdminMatchVoting({
     ),
     result: games.filter((c) => !!officialVotingResult(s, c)),
   };
-  const settings = s.matchVotingSettings?.[0] ?? defaultMatchVotingSettings;
+  const settings = matchVotingSettings(s);
+  const rules = rulesDraft ?? settings;
   return (
     <section className={`stack ${styles.root}`} aria-label="Central de Apostas">
       <header className="panel stack">
@@ -149,36 +154,180 @@ export default function AdminMatchVoting({
         </div>
         <p>
           {s.actor.role === "spectator"
-            ? "Prevê o resultado de cada set e acompanha a conversa sobre o jogo."
-            : "Prevê o resultado de cada set e conversa sobre o jogo."}
+            ? "Prevê o resultado dos jogos e acompanha a conversa sobre o jogo."
+            : "Prevê o resultado dos jogos e conversa sobre o jogo."}
         </p>
         <p className="muted">
-          Um palpite por pessoa e jogo. O terceiro set só é necessário com um
-          set ganho por cada dupla. As previsões não alteram resultados
+          Um palpite por pessoa e jogo.{" "}
+          {settings.predictionFormat === "set_tally"
+            ? "Escolhe a dupla vencedora e o resultado final em sets (2-0 ou 2-1), sem marcador por set."
+            : settings.predictionFormat === "set_winners"
+              ? "Escolhe o vencedor de cada set, sem marcador de jogos."
+              : "Podes escolher entre vencedor + resultado final em sets ou vencedor de cada set."}{" "}
+          {settings.editPolicy === "editable"
+            ? "Podes alterar o palpite até ao fecho."
+            : "Depois de guardar, só podes eliminar o palpite antes do fecho."}{" "}
+          {settings.allowPublicPredictions
+            ? "Podes tornar o teu palpite público; caso contrário, o teu nome não aparece e o palpite só entra nos totais agregados."
+            : "Os nomes não são apresentados; os palpites só entram nos totais agregados."}{" "}
+          Vencedor certo: {settings.winnerPoints} pontos · resultado exato: +
+          {settings.exactScorePoints}. As previsões não alteram resultados
           oficiais, moedas ou o ranking.
         </p>
         {s.actor.role === "admin" && (
-          <label className={styles.cutoffSetting}>
-            Fechar votação antes do jogo
-            <select
-              aria-label="Fechar votação antes do jogo"
-              value={settings.lockMinutes}
-              disabled={busy}
-              onChange={(event) =>
-                void run(
-                  {
-                    type: "admin.match-vote.settings",
-                    expectedVersion: settings.version,
-                    lockMinutes: Number(event.target.value),
-                  },
-                  "Prazo da votação atualizado.",
-                )
-              }
-            >
-              <option value={30}>30 minutos antes</option>
-              <option value={60}>1 hora antes</option>
-            </select>
-          </label>
+          <form
+            className={`inset stack ${styles.rulesForm}`}
+            aria-label="Regras das apostas"
+            onSubmit={async (event) => {
+              event.preventDefault();
+              const saved = await run(
+                {
+                  type: "admin.match-vote.settings",
+                  expectedVersion: settings.version,
+                  lockMinutes: rules.lockMinutes,
+                  predictionFormat: rules.predictionFormat,
+                  allowPublicPredictions: rules.allowPublicPredictions,
+                  editPolicy: rules.editPolicy,
+                  winnerPoints: rules.winnerPoints,
+                  exactScorePoints: rules.exactScorePoints,
+                },
+                "Regras das apostas atualizadas.",
+              );
+              if (saved) setRulesDraft(null);
+            }}
+          >
+            <h3>Regras das apostas</h3>
+            <div className={styles.rulesGrid}>
+              <label>
+                Fechar votação antes do jogo
+                <select
+                  aria-label="Fechar votação antes do jogo"
+                  value={rules.lockMinutes}
+                  disabled={busy}
+                  onChange={(event) =>
+                    setRulesDraft({
+                      ...rules,
+                      lockMinutes: Number(event.target.value) as 30 | 60,
+                    })
+                  }
+                >
+                  <option value={30}>30 minutos antes</option>
+                  <option value={60}>1 hora antes</option>
+                </select>
+              </label>
+              <label>
+                Formato dos palpites
+                <select
+                  aria-label="Formato dos palpites"
+                  value={rules.predictionFormat}
+                  disabled={busy}
+                  onChange={(event) =>
+                    setRulesDraft({
+                      ...rules,
+                      predictionFormat: event.target.value as
+                        | "set_tally"
+                        | "set_winners"
+                        | "both",
+                    })
+                  }
+                >
+                  <option value="set_tally">
+                    Vencedor + resultado em sets (2-0 / 2-1)
+                  </option>
+                  <option value="set_winners">Vencedor de cada set</option>
+                  <option value="both">Ambos (o jogador escolhe)</option>
+                </select>
+              </label>
+              <label>
+                Alteração de palpites
+                <select
+                  aria-label="Alteração de palpites"
+                  value={rules.editPolicy}
+                  disabled={busy}
+                  onChange={(event) =>
+                    setRulesDraft({
+                      ...rules,
+                      editPolicy: event.target.value as
+                        | "editable"
+                        | "single",
+                    })
+                  }
+                >
+                  <option value="editable">
+                    Permitir alterar até ao fecho
+                  </option>
+                  <option value="single">
+                    Escolha única (eliminar para trocar)
+                  </option>
+                </select>
+              </label>
+              <label>
+                Pontos pelo vencedor certo
+                <input
+                  aria-label="Pontos pelo vencedor certo"
+                  type="number"
+                  required
+                  min="0"
+                  max="100"
+                  value={rules.winnerPoints}
+                  disabled={busy}
+                  onChange={(event) =>
+                    setRulesDraft({
+                      ...rules,
+                      winnerPoints: Number(event.target.value),
+                    })
+                  }
+                />
+              </label>
+              <label>
+                Bónus pelo resultado exato
+                <input
+                  aria-label="Bónus pelo resultado exato"
+                  type="number"
+                  required
+                  min="0"
+                  max="100"
+                  value={rules.exactScorePoints}
+                  disabled={busy}
+                  onChange={(event) =>
+                    setRulesDraft({
+                      ...rules,
+                      exactScorePoints: Number(event.target.value),
+                    })
+                  }
+                />
+              </label>
+            </div>
+            <label className={styles.checkSetting}>
+              <input
+                type="checkbox"
+                aria-label="Permitir palpites públicos"
+                checked={rules.allowPublicPredictions}
+                disabled={busy}
+                onChange={(event) =>
+                  setRulesDraft({
+                    ...rules,
+                    allowPublicPredictions: event.target.checked,
+                  })
+                }
+              />
+              Permitir que os jogadores tornem os palpites públicos
+            </label>
+            <div className="row wrap">
+              <button className="primary" disabled={busy} type="submit">
+                {busy ? "A guardar…" : "Guardar regras das apostas"}
+              </button>
+              {rulesDraft && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => setRulesDraft(null)}
+                >
+                  Cancelar alterações
+                </button>
+              )}
+            </div>
+          </form>
         )}
         <div className="tabs" role="group" aria-label="Divisão da votação">
           {[["all", "Todos"], ...s.divisions.map((d) => [d._id, d.name])].map(
@@ -248,6 +397,17 @@ export default function AdminMatchVoting({
     const ranks = challengeTeamRanks(s, c);
     const titleFight = isTitleMatch(c, s);
     const knownRanks = !!ranks.attacker && !!ranks.defender;
+    const attackerName = challengeTeamName(c, c.challengerId, s.players);
+    const defenderName = challengeTeamName(c, c.defenderId, s.players);
+    const teams = {
+      attackerId: c.challengerId,
+      attackerName,
+      defenderId: c.defenderId,
+      defenderName,
+    };
+    const publicVotes = (s.matchPublicVotes ?? []).filter(
+      (vote) => vote.challengeId === c._id,
+    );
     return (
       <article
         key={c._id}
@@ -268,8 +428,7 @@ export default function AdminMatchVoting({
           </span>
         </div>
         <h3>
-          {challengeTeamName(c, c.challengerId, s.players)} ×{" "}
-          {challengeTeamName(c, c.defenderId, s.players)}
+          {attackerName} × {defenderName}
         </h3>
         {!official && <LiveMatchScore c={c} />}
         {!official && (
@@ -297,10 +456,17 @@ export default function AdminMatchVoting({
                         mine,
                         official.result.winnerId,
                         official.sets,
+                        official.result.score,
                       )
                     ]
                   }
                 </strong>
+                {mine.points !== undefined && (
+                  <>
+                    {" "}
+                    · {mine.points} {mine.points === 1 ? "ponto" : "pontos"}
+                  </>
+                )}
               </p>
             )}
           </section>
@@ -387,17 +553,21 @@ export default function AdminMatchVoting({
             <span className="badge">Anónimos</span>
           </div>
           <small className="muted">
-            Sets na ordem ATAQUE / DEFESA. Os autores não são apresentados.
+            Totais de todos os palpites, público e privado. Os autores dos
+            palpites privados não são apresentados.
           </small>
           {summary?.outcomes.length ? (
             <ul>
               {summary.outcomes.map((outcome) => (
-                <li key={JSON.stringify([outcome.winnerId, outcome.setScores])}>
-                  <strong>
-                    {outcome.setScores
-                      ? formatSetScores(outcome.setScores)
-                      : `Vitória de ${challengeTeamName(c, outcome.winnerId, s.players)} · sem sets`}
-                  </strong>
+                <li
+                  key={JSON.stringify([
+                    outcome.winnerId,
+                    outcome.setScore,
+                    outcome.setWinners,
+                    outcome.setScores,
+                  ])}
+                >
+                  <strong>{votePredictionText(outcome, teams)}</strong>
                   <span>
                     {outcome.count}{" "}
                     {outcome.count === 1 ? "palpite" : "palpites"}
@@ -409,13 +579,40 @@ export default function AdminMatchVoting({
             <p className="muted">Ainda não existem palpites.</p>
           )}
         </section>
+        {settings.allowPublicPredictions && (
+          <section
+            className={styles.anonymousResults}
+            aria-label={`Palpites públicos do jogo ${c.number}`}
+          >
+            <div className="row between wrap">
+              <h4>Palpites públicos</h4>
+              <span className="badge">Opcional</span>
+            </div>
+            {publicVotes.length ? (
+              <ul>
+                {publicVotes.map((vote, index) => (
+                  <li key={`${vote.playerName}-${index}`}>
+                    <strong>
+                      {vote.playerName}
+                      {vote.own ? " (tu)" : ""}
+                    </strong>
+                    <span>{votePredictionText(vote, teams)}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="muted">Ainda não existem palpites públicos.</p>
+            )}
+          </section>
+        )}
         <MatchScorePrediction
           game={c}
-          attacker={challengeTeamName(c, c.challengerId, s.players)}
-          defender={challengeTeamName(c, c.defenderId, s.players)}
+          attacker={attackerName}
+          defender={defenderName}
           own={stored}
           open={open}
           busy={busy}
+          settings={settings}
           run={run}
         />
         <small className="muted">
