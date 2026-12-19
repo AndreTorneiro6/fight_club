@@ -147,6 +147,11 @@ jobs:
         env:
           TMPDIR: ${{ runner.temp }}
 
+      - name: Check betting formats, public predictions and edit policies
+        run: npx playwright test e2e/apostas-options.spec.ts
+        env:
+          TMPDIR: ${{ runner.temp }}
+
       - name: Check challenge chat mentions
         run: npx playwright test e2e/chat-mentions.spec.ts
         env:

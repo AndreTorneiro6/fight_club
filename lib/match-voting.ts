@@ -1,5 +1,4 @@
-import { setScoresSchema, type SetScore } from "./set-scores";
-import { matchScorePrediction } from "./match-score-prediction";
+import type { SetScore } from "./set-scores";
 import { challengeParticipants } from "./team-competition";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
@@ -12,13 +11,18 @@ import {
 import { formatSetScores } from "./set-scores";
 import { editChatMessage } from "./edit-chat-message";
 import type { Actor, Challenge, Message, State } from "./types";
-import { ensure } from "./rules";
+import { ensure, LeagueError } from "./rules";
 import {
   discussionTargets,
   isVotingMatch,
   matchVotingCutoff,
-  defaultMatchVotingSettings,
+  matchVotingSettings,
 } from "./match-voting-targets";
+import {
+  validateSetWinners,
+  type MatchVoteFormat,
+  type SetWinner,
+} from "./match-vote-format";
 
 export interface MatchVote {
   settledFingerprint?: string;
@@ -28,7 +32,18 @@ export interface MatchVote {
   userId: string;
   playerId: string;
   winnerId: string;
+  /** New predictions use a supported format; legacy records may only carry setScores. */
+  format?: MatchVoteFormat;
+  setScore?: "2-0" | "2-1";
+  setWinners?: SetWinner[];
   setScores?: SetScore[];
+  isPublic?: boolean;
+  winnerPoints?: number;
+  exactScorePoints?: number;
+  points?: number;
+  settlement?: "settled" | "void";
+  resultFingerprint?: string;
+  settledAt?: string;
   createdAt: string;
   updatedAt: string;
   lockAt: string;
@@ -73,7 +88,15 @@ const schema = z.discriminatedUnion("type", [
     .object({
       type: z.literal("admin.match-vote.predict"),
       challengeId: z.string().min(1).max(100),
-      setScores: setScoresSchema,
+      format: z.enum(["set_tally", "set_winners"]),
+      winnerId: z.string().min(1).max(100).optional(),
+      setScore: z.enum(["2-0", "2-1"]).optional(),
+      setWinners: z
+        .array(z.enum(["attacker", "defender"]))
+        .min(2)
+        .max(3)
+        .optional(),
+      public: z.boolean().optional(),
       expectedUpdatedAt: z.string().datetime().nullable().optional(),
     })
     .strict(),
@@ -82,6 +105,13 @@ const schema = z.discriminatedUnion("type", [
       type: z.literal("admin.match-vote.settings"),
       expectedVersion: z.number().int().min(0),
       lockMinutes: z.union([z.literal(30), z.literal(60)]),
+      predictionFormat: z
+        .enum(["set_tally", "set_winners", "both"])
+        .optional(),
+      allowPublicPredictions: z.boolean().optional(),
+      editPolicy: z.enum(["editable", "single"]).optional(),
+      winnerPoints: z.number().int().min(0).max(100).optional(),
+      exactScorePoints: z.number().int().min(0).max(100).optional(),
     })
     .strict(),
   z
@@ -89,6 +119,8 @@ const schema = z.discriminatedUnion("type", [
       type: z.literal("admin.match-vote.save"),
       challengeId: z.string().min(1).max(100),
       winnerId: z.string().min(1).max(100),
+      public: z.boolean().optional(),
+      expectedUpdatedAt: z.string().datetime().nullable().optional(),
     })
     .strict(),
   z
@@ -189,8 +221,7 @@ export function executeMatchVoting(
     };
   }
   if (cmd.type === "admin.match-vote.announce") {
-    const previous =
-      state.matchVotingSettings?.[0] ?? defaultMatchVotingSettings;
+    const previous = matchVotingSettings(state);
     if (previous.announcement) {
       ensure(
         previous.announcement.sendAt === cmd.sendAt,
@@ -224,27 +255,32 @@ export function executeMatchVoting(
     return { ok: true, sendAt: cmd.sendAt };
   }
   if (cmd.type === "admin.match-vote.settings") {
-    const before = state.matchVotingSettings?.[0] ?? defaultMatchVotingSettings;
+    const before = matchVotingSettings(state);
     ensure(
       before.version === cmd.expectedVersion,
       "As regras mudaram. Atualiza antes de guardar.",
       409,
     );
-    state.matchVotingSettings = [
-      {
-        ...before,
-        _id: "match-voting",
-        version: before.version + 1,
-        lockMinutes: cmd.lockMinutes,
-        updatedAt: at,
-        updatedBy: actor.userId,
-      },
-    ];
+    const after = {
+      ...before,
+      _id: "match-voting",
+      version: before.version + 1,
+      lockMinutes: cmd.lockMinutes,
+      predictionFormat: cmd.predictionFormat ?? before.predictionFormat,
+      allowPublicPredictions:
+        cmd.allowPublicPredictions ?? before.allowPublicPredictions,
+      editPolicy: cmd.editPolicy ?? before.editPolicy,
+      winnerPoints: cmd.winnerPoints ?? before.winnerPoints,
+      exactScorePoints: cmd.exactScorePoints ?? before.exactScorePoints,
+      updatedAt: at,
+      updatedBy: actor.userId,
+    };
+    state.matchVotingSettings = [after];
     state.audit.push({
       _id: randomUUID(),
       userId: actor.userId,
       action: cmd.type,
-      details: JSON.stringify({ before, after: state.matchVotingSettings[0] }),
+      details: JSON.stringify({ before, after }),
       createdAt: at,
     });
     return { ok: true };
@@ -260,6 +296,7 @@ export function executeMatchVoting(
     cmd.type === "admin.match-vote.predict" ||
     cmd.type === "admin.match-vote.remove"
   ) {
+    const settings = matchVotingSettings(state);
     if (cmd.type === "admin.match-vote.save")
       ensure(
         [challenge.challengerId, challenge.defenderId].includes(cmd.winnerId),
@@ -298,44 +335,112 @@ export function executeMatchVoting(
       });
       return { ok: true };
     }
-    ensure(
-      !existing || !!existing.withdrawnAt,
-      "O palpite já foi guardado. Só podes eliminá-lo antes do fecho; não pode ser editado.",
-      409,
-    );
-    if (
-      cmd.type === "admin.match-vote.predict" &&
-      cmd.expectedUpdatedAt !== undefined
-    )
+    if (cmd.type === "admin.match-vote.predict")
+      ensure(
+        settings.predictionFormat === "both" ||
+          settings.predictionFormat === cmd.format,
+        cmd.format === "set_tally"
+          ? "O formato ativo é o vencedor de cada set."
+          : "O formato ativo é vencedor + resultado em sets.",
+        409,
+      );
+    if (cmd.expectedUpdatedAt !== undefined)
       ensure(
         (existing?.updatedAt ?? null) === cmd.expectedUpdatedAt,
         "O teu palpite mudou noutra sessão. Atualiza antes de guardar.",
         409,
       );
-    const prediction =
-      cmd.type === "admin.match-vote.predict"
-        ? matchScorePrediction(
-            cmd.setScores,
-            challenge.challengerId,
-            challenge.defenderId,
-          )
-        : { winnerId: cmd.winnerId, setScores: undefined };
-    if (existing) delete existing.withdrawnAt;
-    if (existing)
-      Object.assign(existing, {
-        winnerId: prediction.winnerId,
-        setScores: prediction.setScores,
-        updatedAt: at,
-        lockAt,
-      });
-    else
+    ensure(
+      !existing ||
+        !!existing.withdrawnAt ||
+        settings.editPolicy === "editable",
+      "O palpite já foi guardado. Só podes eliminá-lo antes do fecho; não pode ser editado.",
+      409,
+    );
+    let prediction: {
+      winnerId: string;
+      format: MatchVoteFormat;
+      setScore?: "2-0" | "2-1";
+      setWinners?: SetWinner[];
+    };
+    if (cmd.type === "admin.match-vote.predict") {
+      if (cmd.format === "set_tally") {
+        ensure(
+          cmd.winnerId &&
+            [challenge.challengerId, challenge.defenderId].includes(
+              cmd.winnerId,
+            ),
+          "Escolhe uma das duplas deste jogo.",
+        );
+        ensure(cmd.setScore, "Escolhe o resultado em sets (2-0 ou 2-1).");
+        ensure(
+          !cmd.setWinners,
+          "O resultado em sets não pode incluir vencedores por set.",
+        );
+        prediction = {
+          winnerId: cmd.winnerId,
+          format: "set_tally",
+          setScore: cmd.setScore,
+        };
+      } else {
+        ensure(
+          !cmd.winnerId && !cmd.setScore,
+          "O vencedor é calculado a partir dos sets.",
+        );
+        ensure(cmd.setWinners, "Indica o vencedor de cada set.");
+        const { winnerSide } = validateSetWinners(cmd.setWinners);
+        prediction = {
+          winnerId:
+            winnerSide === "attacker"
+              ? challenge.challengerId
+              : challenge.defenderId,
+          format: "set_winners",
+          setWinners: [...cmd.setWinners],
+        };
+      }
+    } else {
+      prediction = { winnerId: cmd.winnerId, format: "winner_only" };
+    }
+    if (cmd.public === true && !settings.allowPublicPredictions)
+      throw new LeagueError("Os palpites públicos estão desativados.", 403);
+    const isPublic = settings.allowPublicPredictions
+      ? (cmd.public ??
+        (existing && !existing.withdrawnAt ? !!existing.isPublic : false))
+      : false;
+    if (existing) {
+      delete existing.withdrawnAt;
+      existing.winnerId = prediction.winnerId;
+      existing.format = prediction.format;
+      if (prediction.setScore) existing.setScore = prediction.setScore;
+      else delete existing.setScore;
+      if (prediction.setWinners)
+        existing.setWinners = [...prediction.setWinners];
+      else delete existing.setWinners;
+      delete existing.setScores;
+      existing.isPublic = isPublic;
+      existing.updatedAt = at;
+      existing.lockAt = lockAt;
+      existing.winnerPoints ??= settings.winnerPoints;
+      existing.exactScorePoints ??= settings.exactScorePoints;
+      delete existing.points;
+      delete existing.settlement;
+      delete existing.resultFingerprint;
+      delete existing.settledAt;
+    } else
       (state.matchVotes ??= []).push({
         _id: randomUUID(),
         challengeId: challenge._id,
         userId: actor.userId,
         playerId: actor.playerId,
         winnerId: prediction.winnerId,
-        setScores: prediction.setScores,
+        format: prediction.format,
+        ...(prediction.setScore ? { setScore: prediction.setScore } : {}),
+        ...(prediction.setWinners
+          ? { setWinners: [...prediction.setWinners] }
+          : {}),
+        isPublic,
+        winnerPoints: settings.winnerPoints,
+        exactScorePoints: settings.exactScorePoints,
         createdAt: at,
         updatedAt: at,
         lockAt,
@@ -348,7 +453,10 @@ export function executeMatchVoting(
         before,
         challengeId: challenge._id,
         winnerId: prediction.winnerId,
-        setScores: prediction.setScores,
+        format: prediction.format,
+        setScore: prediction.setScore,
+        setWinners: prediction.setWinners,
+        isPublic,
       }),
       createdAt: at,
     });
@@ -537,19 +645,27 @@ export function settleMatchVotes(
   challengeId: string,
 ) {
   const at = new Date(timestamp).toISOString();
+  const settings = matchVotingSettings(state);
   for (const c of state.challenges.filter(
     (c) => c._id === challengeId && isVotingMatch(state, c),
   )) {
     const official = officialVotingResult(state, c);
-    if (!official?.sets) continue;
+    if (!official) continue;
     const fingerprint = createHash("sha256")
-      .update(JSON.stringify([official.result.winnerId, official.sets ?? null]))
+      .update(
+        JSON.stringify([
+          official.result.winnerId,
+          official.sets ?? null,
+          official.result.score ?? null,
+        ]),
+      )
       .digest("hex");
     for (const vote of state.matchVotes ?? []) {
       if (
         vote.challengeId !== c._id ||
         vote.withdrawnAt ||
-        vote.settledFingerprint === fingerprint
+        (vote.settledFingerprint === fingerprint &&
+          vote.settlement === "settled")
       )
         continue;
       const player = state.players.find(
@@ -564,6 +680,23 @@ export function settleMatchVotes(
         continue;
       const corrected = !!vote.settledFingerprint;
       vote.settlementVersion = (vote.settlementVersion ?? 0) + 1;
+      const outcome = matchVoteOutcome(
+        vote,
+        official.result.winnerId,
+        official.sets,
+        official.result.score,
+      );
+      const points =
+        outcome === "miss"
+          ? 0
+          : (vote.winnerPoints ?? settings.winnerPoints) +
+            (outcome === "exact"
+              ? (vote.exactScorePoints ?? settings.exactScorePoints)
+              : 0);
+      vote.points = points;
+      vote.settlement = "settled";
+      vote.resultFingerprint = fingerprint;
+      vote.settledAt = at;
       const notice = bettingNotice(
         state,
         undefined,
@@ -571,7 +704,7 @@ export function settleMatchVotes(
         corrected
           ? "Resultado do teu palpite atualizado"
           : "O resultado do teu palpite já está disponível",
-        `Jogo #${c.number}: ${voteOutcomeLabel[matchVoteOutcome(vote, official.result.winnerId, official.sets)]}${official.sets ? ` Resultado oficial (ataque / defesa): ${formatSetScores(official.sets)}.` : ""}`,
+        `Jogo #${c.number}: ${voteOutcomeLabel[outcome]} ${points} ${points === 1 ? "ponto" : "pontos"}.${official.sets ? ` Resultado oficial (ataque / defesa): ${formatSetScores(official.sets)}.` : official.result.score ? ` Resultado oficial: ${official.result.score}.` : ""}`,
         `bet-result:${c._id}:${vote.userId}:${vote.settlementVersion}`,
         at,
         c._id,

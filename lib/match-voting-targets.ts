@@ -3,6 +3,10 @@ import { matchStart } from "./match-order";
 import { predictionCutoff } from "./prediction-cutoff";
 import type { State } from "./types";
 import type { ChatMention } from "./chat-mentions";
+import type {
+  PredictionEditPolicy,
+  PredictionFormatSetting,
+} from "./match-vote-format";
 export function discussionTargets(state: State): ChatMention[] {
   return state.players
     .filter(
@@ -43,6 +47,11 @@ export interface MatchVotingSettings {
   _id: string;
   version: number;
   lockMinutes: 30 | 60;
+  predictionFormat: PredictionFormatSetting;
+  allowPublicPredictions: boolean;
+  editPolicy: PredictionEditPolicy;
+  winnerPoints: number;
+  exactScorePoints: number;
   updatedAt?: string;
   updatedBy?: string;
   announcement?: {
@@ -56,16 +65,24 @@ export const defaultMatchVotingSettings: MatchVotingSettings = {
   _id: "match-voting",
   version: 0,
   lockMinutes: 30,
+  predictionFormat: "set_tally",
+  allowPublicPredictions: true,
+  editPolicy: "editable",
+  winnerPoints: 3,
+  exactScorePoints: 2,
 };
+/** Older stored settings keep working with defaults for newly added options. */
+export function matchVotingSettings(state: State): MatchVotingSettings {
+  const stored = state.matchVotingSettings?.[0];
+  return stored
+    ? { ...defaultMatchVotingSettings, ...stored }
+    : structuredClone(defaultMatchVotingSettings);
+}
 export function matchVotingCutoff(
   state: State,
   challenge: State["challenges"][number],
 ) {
-  return predictionCutoff(
-    state,
-    challenge,
-    state.matchVotingSettings?.[0] ?? defaultMatchVotingSettings,
-  );
+  return predictionCutoff(state, challenge, matchVotingSettings(state));
 }
 export function votingCountdown(cutoff: string, now: number) {
   const seconds = Math.max(0, Math.ceil((Date.parse(cutoff) - now) / 1000));

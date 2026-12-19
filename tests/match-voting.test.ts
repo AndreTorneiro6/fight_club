@@ -50,16 +50,14 @@ const vote = {
   challengeId: "c1",
   winnerId: "p3",
 };
-test("account vote saves one per account, blocks editing and leaves competitive/coin/prediction state unchanged", () => {
+test("account vote saves one per account, edits in place by default and leaves competitive/coin/prediction state unchanged", () => {
   const s = fixture(),
     before = structuredClone(s);
   execute(s, admin, vote, at);
-  assert.throws(
-    () => execute(s, admin, { ...vote, winnerId: "p2" }, at + 1),
-    /não pode ser editado/,
-  );
+  execute(s, admin, { ...vote, winnerId: "p2" }, at + 1);
   assert.equal(s.matchVotes!.length, 1);
-  assert.equal(s.matchVotes![0].winnerId, "p3");
+  assert.equal(s.matchVotes![0].winnerId, "p2");
+  assert.equal(s.matchVotes![0].updatedAt, new Date(at + 1).toISOString());
   for (const key of [
     "players",
     "challenges",
@@ -71,7 +69,7 @@ test("account vote saves one per account, blocks editing and leaves competitive/
     "messages",
   ] as const)
     assert.deepEqual(s[key], before[key]);
-  assert.equal(s.audit.length, 1);
+  assert.equal(s.audit.length, 2);
 });
 test("player workspace can predict and chat, but cannot configure even for an admin account", () => {
   const s = fixture(),
@@ -92,7 +90,8 @@ test("player workspace can predict and chat, but cannot configure even for an ad
     },
     at,
   );
-  assert.throws(() => execute(s, admin, vote, at), /não pode ser editado/);
+  execute(s, admin, { ...vote, winnerId: "p2" }, at + 1);
+  assert.equal(s.matchVotes![0].winnerId, "p2");
   for (const command of [
     { type: "admin.match-vote.settings", expectedVersion: 0, lockMinutes: 60 },
     { type: "admin.match-vote.reset", confirmation: "RESET" },
@@ -322,7 +321,7 @@ test("default closure is 30 minutes before kickoff and countdown floors at zero"
   );
 });
 
-test("set prediction derives winner without writing official results/ranking/statistics/coins", () => {
+test("default set-tally prediction stores only winner and 2-0/2-1 without writing official state", () => {
   const s = fixture(),
     before = structuredClone(s);
   execute(
@@ -331,19 +330,18 @@ test("set prediction derives winner without writing official results/ranking/sta
     {
       type: "admin.match-vote.predict",
       challengeId: "c1",
-      setScores: [
-        { attacker: 6, defender: 4 },
-        { attacker: 7, defender: 6 },
-      ],
+      format: "set_tally",
+      winnerId: "p3",
+      setScore: "2-1",
       expectedUpdatedAt: null,
     },
     at,
   );
   assert.equal(s.matchVotes![0].winnerId, "p3");
-  assert.deepEqual(s.matchVotes![0].setScores, [
-    { attacker: 6, defender: 4 },
-    { attacker: 7, defender: 6 },
-  ]);
+  assert.equal(s.matchVotes![0].format, "set_tally");
+  assert.equal(s.matchVotes![0].setScore, "2-1");
+  assert.equal(s.matchVotes![0].setScores, undefined);
+  assert.equal(s.matchVotes![0].setWinners, undefined);
   for (const key of [
     "challenges",
     "results",
@@ -355,92 +353,267 @@ test("set prediction derives winner without writing official results/ranking/sta
   ] as const)
     assert.deepEqual(s[key], before[key]);
 });
-test("third predicted set required at 1–1, forbidden after 2–0 and ordinary third/super tie-break accepted", () => {
-  const cmd = {
-    type: "admin.match-vote.predict",
-    challengeId: "c1",
-    setScores: [
-      { attacker: 6, defender: 4 },
-      { attacker: 4, defender: 6 },
-    ],
-  };
-  assert.throws(() => execute(fixture(), admin, cmd, at), /dois sets/);
-  assert.throws(
-    () =>
-      execute(
-        fixture(),
-        admin,
-        {
-          ...cmd,
-          setScores: [
-            { attacker: 6, defender: 4 },
-            { attacker: 7, defender: 6 },
-            { attacker: 6, defender: 4 },
-          ],
-        },
-        at,
-      ),
-    /set adicional/,
+test("prediction format is enforced, per-set game scores are rejected, and missing tally/winners fail validation", () => {
+  const s = fixture();
+  assert.throws(() =>
+    execute(
+      s,
+      admin,
+      {
+        type: "admin.match-vote.predict",
+        challengeId: "c1",
+        format: "set_tally",
+        setScores: [
+          { attacker: 6, defender: 4 },
+          { attacker: 7, defender: 6 },
+        ],
+      },
+      at,
+    ),
   );
-  for (const final of [
-    { attacker: 6, defender: 4 },
-    { attacker: 10, defender: 8 },
-  ]) {
-    const s = fixture();
-    execute(s, admin, { ...cmd, setScores: [...cmd.setScores, final] }, at);
-    assert.equal(s.matchVotes![0].winnerId, "p3");
-  }
-});
-test("invalid scores and client-supplied winner are rejected and score predictions lock/validate actors server-side", () => {
-  const s = fixture(),
-    cmd = {
-      type: "admin.match-vote.predict",
-      challengeId: "c1",
-      setScores: [
-        { attacker: 6, defender: 4 },
-        { attacker: 7, defender: 6 },
-      ],
-    };
-  assert.throws(() => execute(s, admin, { ...cmd, winnerId: "p2" }, at));
   assert.throws(
     () =>
       execute(
         s,
         admin,
         {
-          ...cmd,
-          setScores: [
-            { attacker: 6, defender: 5 },
-            { attacker: 6, defender: 4 },
-          ],
+          type: "admin.match-vote.predict",
+          challengeId: "c1",
+          format: "set_winners",
+          setWinners: ["attacker", "attacker"],
         },
         at,
       ),
-    /Pontuação inválida/,
+    /formato ativo/,
   );
   assert.throws(
     () =>
-      execute(s, { ...admin, playerId: "missing", role: "player" }, cmd, at),
+      execute(
+        s,
+        admin,
+        {
+          type: "admin.match-vote.predict",
+          challengeId: "c1",
+          format: "set_tally",
+          winnerId: "p3",
+        },
+        at,
+      ),
+    /resultado em sets/,
+  );
+  assert.throws(
+    () =>
+      execute(
+        s,
+        admin,
+        {
+          type: "admin.match-vote.predict",
+          challengeId: "c1",
+          format: "set_tally",
+          winnerId: "p4",
+          setScore: "2-0",
+        },
+        at,
+      ),
+    /duplas/,
+  );
+  assert.throws(
+    () =>
+      execute(
+        s,
+        { ...admin, playerId: "missing", role: "player" },
+        {
+          type: "admin.match-vote.predict",
+          challengeId: "c1",
+          format: "set_tally",
+          winnerId: "p3",
+          setScore: "2-0",
+        },
+        at,
+      ),
     /Perfil indisponível/,
   );
   assert.throws(
-    () => execute(s, admin, cmd, Date.parse("2026-11-03T18:30:00Z")),
+    () =>
+      execute(
+        s,
+        admin,
+        {
+          type: "admin.match-vote.predict",
+          challengeId: "c1",
+          format: "set_tally",
+          winnerId: "p3",
+          setScore: "2-0",
+        },
+        Date.parse("2026-11-03T18:30:00Z"),
+      ),
     /encerrada/,
   );
   assert.deepEqual(s.matchVotes, []);
 });
-test("saved predictions cannot be edited by either endpoint; deletion and fresh submission remain available", () => {
+test("admin can activate both formats and per-set winners derive the match winner with no game scores", () => {
+  const s = fixture(),
+    player = (n: number) => ({
+      userId: `u${n}`,
+      playerId: `p${n}`,
+      role: "player" as const,
+    });
+  execute(
+    s,
+    admin,
+    {
+      type: "admin.match-vote.settings",
+      expectedVersion: 0,
+      lockMinutes: 30,
+      predictionFormat: "both",
+    },
+    at,
+  );
+  execute(
+    s,
+    player(2),
+    {
+      type: "admin.match-vote.predict",
+      challengeId: "c1",
+      format: "set_winners",
+      setWinners: ["attacker", "attacker"],
+      expectedUpdatedAt: null,
+    },
+    at + 1,
+  );
+  const first = s.matchVotes!.find((v) => v.userId === "u2")!;
+  assert.equal(first.winnerId, "p3");
+  assert.equal(first.format, "set_winners");
+  assert.deepEqual(first.setWinners, ["attacker", "attacker"]);
+  assert.equal(first.setScore, undefined);
+  assert.equal(first.setScores, undefined);
+  assert.throws(
+    () =>
+      execute(
+        s,
+        player(3),
+        {
+          type: "admin.match-vote.predict",
+          challengeId: "c1",
+          format: "set_winners",
+          setWinners: ["attacker", "defender"],
+        },
+        at + 2,
+      ),
+    /terceiro set/,
+  );
+  assert.throws(
+    () =>
+      execute(
+        s,
+        player(3),
+        {
+          type: "admin.match-vote.predict",
+          challengeId: "c1",
+          format: "set_winners",
+          setWinners: ["attacker", "attacker", "attacker"],
+        },
+        at + 2,
+      ),
+    /set adicional/,
+  );
+  assert.throws(
+    () =>
+      execute(
+        s,
+        player(3),
+        {
+          type: "admin.match-vote.predict",
+          challengeId: "c1",
+          format: "set_winners",
+          winnerId: "p2",
+          setWinners: ["attacker", "defender", "defender"],
+        },
+        at + 2,
+      ),
+    /calculado a partir dos sets/,
+  );
+  execute(
+    s,
+    player(3),
+    {
+      type: "admin.match-vote.predict",
+      challengeId: "c1",
+      format: "set_winners",
+      setWinners: ["attacker", "defender", "defender"],
+      expectedUpdatedAt: null,
+    },
+    at + 3,
+  );
+  const split = s.matchVotes!.find((v) => v.userId === "u3")!;
+  assert.equal(split.winnerId, "p2");
+  assert.deepEqual(split.setWinners, ["attacker", "defender", "defender"]);
+  execute(
+    s,
+    admin,
+    {
+      type: "admin.match-vote.settings",
+      expectedVersion: 1,
+      lockMinutes: 30,
+      predictionFormat: "set_winners",
+    },
+    at + 4,
+  );
+  assert.throws(
+    () =>
+      execute(
+        s,
+        player(4),
+        {
+          type: "admin.match-vote.predict",
+          challengeId: "c1",
+          format: "set_tally",
+          winnerId: "p3",
+          setScore: "2-0",
+        },
+        at + 5,
+      ),
+    /formato ativo/,
+  );
+  execute(
+    s,
+    player(4),
+    {
+      type: "admin.match-vote.predict",
+      challengeId: "c1",
+      format: "set_winners",
+      setWinners: ["defender", "defender"],
+    },
+    at + 5,
+  );
+  assert.equal(
+    s.matchVotes!.find((v) => v.userId === "u4")!.winnerId,
+    "p2",
+  );
+});
+test("single-choice policy rejects edits until removal; editable policy edits in place with concurrency protection and format switches", () => {
   const s = fixture();
-  const cmd = {
+  execute(
+    s,
+    admin,
+    {
+      type: "admin.match-vote.settings",
+      expectedVersion: 0,
+      lockMinutes: 30,
+      predictionFormat: "both",
+      editPolicy: "single",
+    },
+    at,
+  );
+  const tally = {
     type: "admin.match-vote.predict",
     challengeId: "c1",
-    setScores: [
-      { attacker: 6, defender: 4 },
-      { attacker: 7, defender: 6 },
-    ],
+    format: "set_tally",
+    winnerId: "p3",
+    setScore: "2-0",
     expectedUpdatedAt: null,
   };
-  execute(s, admin, cmd, at);
+  execute(s, admin, tally, at + 1);
   const own = structuredClone(s.matchVotes![0]);
   const auditCount = s.audit.length;
   assert.throws(
@@ -448,20 +621,13 @@ test("saved predictions cannot be edited by either endpoint; deletion and fresh 
       execute(
         s,
         admin,
-        {
-          ...cmd,
-          expectedUpdatedAt: own.updatedAt,
-          setScores: [
-            { attacker: 4, defender: 6 },
-            { attacker: 6, defender: 7 },
-          ],
-        },
-        at + 1,
+        { ...tally, winnerId: "p2", expectedUpdatedAt: own.updatedAt },
+        at + 2,
       ),
     /não pode ser editado/,
   );
   assert.throws(
-    () => execute(s, admin, { ...vote, winnerId: "p2" }, at + 1),
+    () => execute(s, admin, { ...vote, winnerId: "p2" }, at + 2),
     /não pode ser editado/,
   );
   assert.deepEqual(s.matchVotes![0], own);
@@ -475,18 +641,336 @@ test("saved predictions cannot be edited by either endpoint; deletion and fresh 
       expectedWinnerId: own.winnerId,
       expectedUpdatedAt: own.updatedAt,
     },
-    at + 2,
+    at + 3,
   );
   execute(
     s,
     admin,
-    { ...cmd, expectedUpdatedAt: new Date(at + 2).toISOString() },
-    at + 3,
+    {
+      type: "admin.match-vote.predict",
+      challengeId: "c1",
+      format: "set_winners",
+      setWinners: ["attacker", "defender", "defender"],
+      expectedUpdatedAt: new Date(at + 3).toISOString(),
+    },
+    at + 4,
+  );
+  const recast = s.matchVotes![0];
+  assert.equal(s.matchVotes!.length, 1);
+  assert.equal(recast._id, own._id);
+  assert.equal(recast.withdrawnAt, undefined);
+  assert.equal(recast.winnerId, "p2");
+  assert.equal(recast.format, "set_winners");
+  assert.equal(recast.lockAt, own.lockAt);
+  execute(
+    s,
+    admin,
+    {
+      type: "admin.match-vote.settings",
+      expectedVersion: 1,
+      lockMinutes: 30,
+      editPolicy: "editable",
+    },
+    at + 5,
+  );
+  assert.throws(
+    () =>
+      execute(
+        s,
+        admin,
+        {
+          ...tally,
+          winnerId: "p3",
+          expectedUpdatedAt: own.updatedAt,
+        },
+        at + 6,
+      ),
+    /noutra sessão/,
+  );
+  execute(
+    s,
+    admin,
+    {
+      ...tally,
+      winnerId: "p3",
+      expectedUpdatedAt: recast.updatedAt,
+    },
+    at + 6,
   );
   assert.equal(s.matchVotes!.length, 1);
-  assert.equal(s.matchVotes![0].withdrawnAt, undefined);
-  assert.equal(s.matchVotes![0].lockAt, own.lockAt);
+  assert.equal(s.matchVotes![0].winnerId, "p3");
+  assert.equal(s.matchVotes![0].format, "set_tally");
+  assert.equal(s.matchVotes![0].setScore, "2-0");
+  assert.equal(s.matchVotes![0].setWinners, undefined);
 });
+
+test("public bets show author and prediction while private bets stay anonymous and admin can disable the option", () => {
+  const s = fixture(),
+    second = { userId: "u4", playerId: "p4", role: "player" as const };
+  execute(
+    s,
+    admin,
+    {
+      type: "admin.match-vote.predict",
+      challengeId: "c1",
+      format: "set_tally",
+      winnerId: "p3",
+      setScore: "2-0",
+    },
+    at,
+  );
+  execute(
+    s,
+    second,
+    {
+      type: "admin.match-vote.predict",
+      challengeId: "c1",
+      format: "set_tally",
+      winnerId: "p2",
+      setScore: "2-1",
+      public: true,
+      expectedUpdatedAt: null,
+    },
+    at + 1,
+  );
+  const view = structuredClone(s);
+  filterFeatureView(view, admin);
+  assert.deepEqual(view.matchPublicVotes, [
+    {
+      challengeId: "c1",
+      playerName: "Pessoa 4",
+      winnerId: "p2",
+      format: "set_tally",
+      setScore: "2-1",
+      own: false,
+    },
+  ]);
+  assert.equal(JSON.stringify(view.matchPublicVotes).includes("Pessoa 1"), false);
+  assert.equal(JSON.stringify(view.matchPublicVotes).includes("u1"), false);
+  assert.equal(JSON.stringify(view.matchPublicVotes).includes("u4"), false);
+  assert.equal(view.matchVoteSummaries![0].total, 2);
+  const ownView = structuredClone(s);
+  filterFeatureView(ownView, second);
+  assert.equal(ownView.matchPublicVotes![0].own, true);
+  assert.equal(ownView.matchVotes!.length, 1);
+  assert.equal(ownView.matchVotes![0].userId, "u4");
+  execute(
+    s,
+    admin,
+    {
+      type: "admin.match-vote.settings",
+      expectedVersion: 0,
+      lockMinutes: 30,
+      allowPublicPredictions: false,
+    },
+    at + 2,
+  );
+  const hidden = structuredClone(s);
+  filterFeatureView(hidden, admin);
+  assert.deepEqual(hidden.matchPublicVotes, []);
+  assert.throws(
+    () =>
+      execute(
+        s,
+        { userId: "u2", playerId: "p2", role: "player" },
+        {
+          type: "admin.match-vote.predict",
+          challengeId: "c1",
+          format: "set_tally",
+          winnerId: "p2",
+          setScore: "2-0",
+          public: true,
+        },
+        at + 3,
+      ),
+    /públicos estão desativados/,
+  );
+});
+
+test("admin tunes public option, edit policy, formats and scoring; players receive only player-facing settings", () => {
+  const s = fixture();
+  execute(
+    s,
+    admin,
+    {
+      type: "admin.match-vote.settings",
+      expectedVersion: 0,
+      lockMinutes: 60,
+      predictionFormat: "both",
+      allowPublicPredictions: false,
+      editPolicy: "single",
+      winnerPoints: 5,
+      exactScorePoints: 3,
+    },
+    at,
+  );
+  assert.deepEqual(
+    {
+      version: s.matchVotingSettings![0].version,
+      lockMinutes: s.matchVotingSettings![0].lockMinutes,
+      predictionFormat: s.matchVotingSettings![0].predictionFormat,
+      allowPublicPredictions: s.matchVotingSettings![0].allowPublicPredictions,
+      editPolicy: s.matchVotingSettings![0].editPolicy,
+      winnerPoints: s.matchVotingSettings![0].winnerPoints,
+      exactScorePoints: s.matchVotingSettings![0].exactScorePoints,
+    },
+    {
+      version: 1,
+      lockMinutes: 60,
+      predictionFormat: "both",
+      allowPublicPredictions: false,
+      editPolicy: "single",
+      winnerPoints: 5,
+      exactScorePoints: 3,
+    },
+  );
+  const audit = s.audit.at(-1)!;
+  assert.equal(audit.action, "admin.match-vote.settings");
+  assert.equal(JSON.parse(audit.details).after.predictionFormat, "both");
+  const view = structuredClone(s);
+  filterFeatureView(view, { ...admin, role: "player" });
+  assert.deepEqual(view.matchVotingSettings![0], {
+    _id: "match-voting",
+    version: 1,
+    lockMinutes: 60,
+    predictionFormat: "both",
+    allowPublicPredictions: false,
+    editPolicy: "single",
+    winnerPoints: 5,
+    exactScorePoints: 3,
+  });
+  assert.throws(
+    () =>
+      execute(
+        s,
+        admin,
+        {
+          type: "admin.match-vote.settings",
+          expectedVersion: 1,
+          lockMinutes: 30,
+          winnerPoints: -1,
+        },
+        at + 1,
+      ),
+  );
+});
+
+test("set settlement scores tally and per-set-winner predictions using admin scoring values", async () => {
+  const { settleMatchVotes } = await import("../lib/match-voting");
+  const { matchVoteOutcome } = await import("../lib/match-vote-outcome");
+  const s = fixture();
+  s.players.push({ ...s.players[0], _id: "p5", userId: "u5", name: "Pessoa 5", position: 5 });
+  execute(
+    s,
+    admin,
+    {
+      type: "admin.match-vote.settings",
+      expectedVersion: 0,
+      lockMinutes: 30,
+      predictionFormat: "both",
+      winnerPoints: 4,
+      exactScorePoints: 2,
+    },
+    at,
+  );
+  const voter = (n: number) => ({
+    userId: `u${n}`,
+    playerId: `p${n}`,
+    role: "player" as const,
+  });
+  execute(
+    s,
+    voter(1),
+    {
+      type: "admin.match-vote.predict",
+      challengeId: "c1",
+      format: "set_tally",
+      winnerId: "p2",
+      setScore: "2-0",
+    },
+    at + 1,
+  );
+  execute(
+    s,
+    voter(2),
+    {
+      type: "admin.match-vote.predict",
+      challengeId: "c1",
+      format: "set_tally",
+      winnerId: "p2",
+      setScore: "2-1",
+    },
+    at + 1,
+  );
+  execute(
+    s,
+    voter(3),
+    {
+      type: "admin.match-vote.predict",
+      challengeId: "c1",
+      format: "set_winners",
+      setWinners: ["defender", "defender"],
+    },
+    at + 1,
+  );
+  execute(
+    s,
+    voter(4),
+    {
+      type: "admin.match-vote.predict",
+      challengeId: "c1",
+      format: "set_winners",
+      setWinners: ["defender", "attacker", "defender"],
+    },
+    at + 1,
+  );
+  execute(
+    s,
+    voter(5),
+    {
+      type: "admin.match-vote.predict",
+      challengeId: "c1",
+      format: "set_winners",
+      setWinners: ["attacker", "attacker"],
+    },
+    at + 1,
+  );
+  const c = s.challenges[0],
+    sets = [
+      { attacker: 1, defender: 6 },
+      { attacker: 4, defender: 6 },
+    ];
+  c.status = "completed";
+  s.results = [
+    {
+      _id: "r",
+      challengeId: c._id,
+      winnerId: c.defenderId,
+      loserId: c.challengerId,
+      score: "1-6, 4-6",
+      setScores: sets,
+      confirmedAt: new Date(at + 2).toISOString(),
+      seasonId: "season",
+    },
+  ];
+  const byUser = (n: number) => s.matchVotes!.find((v) => v.userId === `u${n}`)!;
+  assert.equal(matchVoteOutcome(byUser(1), c.defenderId, sets), "exact");
+  assert.equal(matchVoteOutcome(byUser(2), c.defenderId, sets), "winner");
+  assert.equal(matchVoteOutcome(byUser(3), c.defenderId, sets), "exact");
+  assert.equal(matchVoteOutcome(byUser(4), c.defenderId, sets), "winner");
+  assert.equal(matchVoteOutcome(byUser(5), c.defenderId, sets), "miss");
+  settleMatchVotes(s, at + 2, c._id);
+  assert.deepEqual(
+    [1, 2, 3, 4, 5].map((n) => byUser(n).points),
+    [6, 4, 6, 4, 0],
+  );
+  assert(
+    s.notifications
+      .filter((n) => n.bettingResult)
+      .every((n) => n.bettingNotice),
+  );
+});
+
 test("third-set visibility follows complete first two sets, not incomplete or invalid scores", async () => {
   const { requiredPredictionSets } =
     await import("../lib/match-score-prediction");
@@ -525,10 +1009,9 @@ test("shared predictions expose grouped results without authors, only the actor'
   const cmd = {
     type: "admin.match-vote.predict",
     challengeId: "c1",
-    setScores: [
-      { attacker: 6, defender: 4 },
-      { attacker: 7, defender: 6 },
-    ],
+    format: "set_tally",
+    winnerId: "p3",
+    setScore: "2-0",
   };
   execute(s, admin, cmd, at);
   execute(s, { userId: "u4", playerId: "p4", role: "admin" }, cmd, at + 1);
@@ -540,9 +1023,10 @@ test("shared predictions expose grouped results without authors, only the actor'
     {
       challengeId: "c1",
       total: 2,
-      outcomes: [{ winnerId: "p3", setScores: cmd.setScores, count: 2 }],
+      outcomes: [{ winnerId: "p3", setScore: "2-0", count: 2 }],
     },
   ]);
+  assert.deepEqual(view.matchPublicVotes, []);
   assert.equal(
     view.audit.some((e) => e.action === cmd.type),
     false,

@@ -55,6 +55,9 @@ test("central shares one prediction across workspaces and keeps configuration ad
   await central
     .getByLabel("Fechar votação antes do jogo", { exact: true })
     .selectOption("60");
+  await central
+    .getByRole("button", { name: "Guardar regras das apostas", exact: true })
+    .click();
   await expect(
     central.getByLabel("Fechar votação antes do jogo", { exact: true }),
   ).toHaveValue("60");
@@ -95,36 +98,18 @@ test("central shares one prediction across workspaces and keeps configuration ad
     name: `O teu palpite · Jogo #${challenge.number}`,
   });
   await expect(editor).toContainText("Não altera o resultado oficial do jogo.");
-  const fillSet = async (index: number, attack: string, defense: string) => {
-    await editor
-      .getByLabel(`Ataque · ${index}.º set`, { exact: true })
-      .fill(attack);
-    await editor
-      .getByLabel(`Defesa · ${index}.º set`, { exact: true })
-      .fill(defense);
-  };
-  await fillSet(1, "6", "4");
-  await fillSet(2, "7", "6");
-  await expect(
-    editor.getByLabel("Ataque · 3.º set", { exact: true }),
-  ).toHaveCount(0);
-  await expect(editor).toContainText("não há terceiro set");
-  await fillSet(2, "4", "6");
-  await expect(
-    editor.getByLabel("Ataque · 3.º set", { exact: true }),
-  ).toBeVisible();
-  await fillSet(3, "6", "4");
-  await fillSet(2, "7", "6");
-  await expect(
-    editor.getByLabel("Ataque · 3.º set", { exact: true }),
-  ).toHaveCount(0);
-  await fillSet(2, "4", "6");
-  await expect(
-    editor.getByLabel("Ataque · 3.º set", { exact: true }),
-  ).toHaveValue("");
-  await fillSet(3, "6", "4");
+  await editor
+    .getByRole("group", { name: "Equipa vencedora", exact: true })
+    .getByRole("button", { name: /ATAQUE/ })
+    .click();
+  await editor
+    .getByRole("group", { name: "Resultado em sets", exact: true })
+    .getByRole("button", { name: "2-1", exact: true })
+    .click();
+  await editor
+    .getByRole("checkbox", { name: /Tornar este palpite público/ })
+    .check();
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.screenshot({ path: "/var/tmp/score-prediction-mobile.png" });
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
@@ -134,18 +119,22 @@ test("central shares one prediction across workspaces and keeps configuration ad
     .getByRole("button", { name: "Guardar palpite", exact: true })
     .click();
   const ownPrediction = card.getByRole("button", {
-    name: /O teu palpite: 6-4, 4-6, 6-4/,
+    name: /O teu palpite: .* vence · 2-1/,
   });
   await expect(ownPrediction).toBeVisible();
+  await expect(ownPrediction).toContainText("Público");
   await expect(mineGroup).toContainText("1");
   await mineGroup.click();
   await expect(ownPrediction).toBeVisible();
   await expect(
     card.getByRole("button", { name: "Editar palpite", exact: true }),
-  ).toHaveCount(0);
+  ).toBeVisible();
   await expect(
     card.getByRole("region", { name: /Palpites por resultado/ }),
-  ).toContainText("6-4, 4-6, 6-4");
+  ).toContainText("vence · 2-1");
+  await expect(
+    card.getByRole("region", { name: /Palpites públicos/ }),
+  ).toContainText("vence · 2-1");
   await ownPrediction.click();
   await expect(mineGroup).toContainText("0");
   await expect(card).toHaveCount(0);
@@ -155,9 +144,14 @@ test("central shares one prediction across workspaces and keeps configuration ad
   await card
     .getByRole("button", { name: "Prever resultado", exact: true })
     .click();
-  await fillSet(1, "6", "4");
-  await fillSet(2, "4", "6");
-  await fillSet(3, "6", "4");
+  await editor
+    .getByRole("group", { name: "Equipa vencedora", exact: true })
+    .getByRole("button", { name: /ATAQUE/ })
+    .click();
+  await editor
+    .getByRole("group", { name: "Resultado em sets", exact: true })
+    .getByRole("button", { name: "2-1", exact: true })
+    .click();
   await editor
     .getByRole("button", { name: "Guardar palpite", exact: true })
     .click();
@@ -283,26 +277,26 @@ test("central shares one prediction across workspaces and keeps configuration ad
   expect(
     updated.matchVotes.find((v: any) => v.challengeId === game.id).lockAt,
   ).toBe(new Date(start.getTime() - 60 * 60000).toISOString());
-  expect(
-    updated.matchVotes.find((v: any) => v.challengeId === game.id).setScores,
-  ).toEqual([
-    { attacker: 6, defender: 4 },
-    { attacker: 4, defender: 6 },
-    { attacker: 6, defender: 4 },
-  ]);
+  const ownVote = updated.matchVotes.find(
+    (v: any) => v.challengeId === game.id,
+  );
+  expect(ownVote.format).toBe("set_tally");
+  expect(ownVote.setScore).toBe("2-1");
+  expect(ownVote.winnerId).toBe(challenge.challengerId);
+  expect(ownVote.setScores).toBeUndefined();
   const blockedEdit = await page.request.post("/api/league", {
     headers: { Origin: new URL(page.url()).origin },
     data: {
       type: "admin.match-vote.predict",
       challengeId: game.id,
-      setScores: [
-        { attacker: 4, defender: 6 },
-        { attacker: 6, defender: 7 },
-      ],
+      format: "set_tally",
+      winnerId: challenge.defenderId,
+      setScore: "2-0",
+      expectedUpdatedAt: new Date(0).toISOString(),
     },
   });
   expect(blockedEdit.status()).toBe(409);
-  expect(await blockedEdit.text()).toContain("não pode ser editado");
+  expect(await blockedEdit.text()).toContain("noutra sessão");
   expect(updated.results).toEqual(state.results);
   expect(updated.history).toEqual(state.history);
   expect(updated.players).toEqual(state.players);
@@ -365,18 +359,22 @@ test("central shares one prediction across workspaces and keeps configuration ad
   ).toHaveCount(0);
   await mineGroup.click();
   await expect(card).toContainText("O teu palpite");
-  const duplicateVote = await page.request.post("/api/league", {
+  const editedVote = await page.request.post("/api/league", {
     headers: { Origin: new URL(page.url()).origin },
     data: {
       type: "match-vote.predict",
       challengeId: game.id,
-      setScores: [
-        { attacker: 6, defender: 4 },
-        { attacker: 6, defender: 4 },
-      ],
+      format: "set_tally",
+      winnerId: challenge.defenderId,
+      setScore: "2-0",
+      expectedUpdatedAt: ownVote.updatedAt,
     },
   });
-  expect(duplicateVote.status()).toBe(409);
+  expect(editedVote.ok(), await editedVote.text()).toBeTruthy();
+  const afterEdit = await (await page.request.get("/api/league")).json();
+  expect(afterEdit.matchVotes).toHaveLength(1);
+  expect(afterEdit.matchVotes[0].winnerId).toBe(challenge.defenderId);
+  expect(afterEdit.matchVotes[0].setScore).toBe("2-0");
   const forbidden = await page.request.post("/api/league", {
     headers: { Origin: new URL(page.url()).origin },
     data: {

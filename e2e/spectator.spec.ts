@@ -62,7 +62,7 @@ test("both admins preview spectator; only admin assignment enables spectators, w
   ).toEqual(initial.players.map((p: any) => [p._id, p.divisionId, p.position]));
   const colleagueContext = await browser.newContext();
   const colleague = await colleagueContext.newPage();
-  await login(colleague, "adversario@fightclub.local");
+  await login(colleague, "admin@fightclub.local");
   await expect(
     colleague.getByRole("button", { name: /^Entrar como espetador/ }),
   ).toBeVisible();
@@ -161,10 +161,15 @@ test("both admins preview spectator; only admin assignment enables spectators, w
     .getByRole("button", { name: "Prever resultado", exact: true })
     .click();
   const dialog = user.getByRole("dialog");
-  for (const set of [1, 2]) {
-    await dialog.getByLabel(`Ataque · ${set}.º set`, { exact: true }).fill("6");
-    await dialog.getByLabel(`Defesa · ${set}.º set`, { exact: true }).fill("4");
-  }
+  await dialog
+    .getByRole("group", { name: "Equipa vencedora", exact: true })
+    .getByRole("button")
+    .first()
+    .click();
+  await dialog
+    .getByRole("group", { name: "Resultado em sets", exact: true })
+    .getByRole("button", { name: "2-0", exact: true })
+    .click();
   await dialog
     .getByRole("button", { name: "Guardar palpite", exact: true })
     .click();

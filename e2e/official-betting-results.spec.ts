@@ -57,10 +57,9 @@ test("admin records sets; waiting bets show official outcome and correction noti
       data: {
         type: "match-vote.predict",
         challengeId: id,
-        setScores: [
-          { attacker: 1, defender: 6 },
-          { attacker: 4, defender: 6 },
-        ],
+        format: "set_tally",
+        winnerId: "player-1",
+        setScore: "2-0",
         expectedUpdatedAt: null,
       },
     });
