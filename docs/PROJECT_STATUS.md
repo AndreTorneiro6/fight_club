@@ -1,3 +1,10 @@
+## Version 2.8.0 — deployment authorized — 19 December 2026
+
+- Neivini adds an administrator-only 3D album with cover, numbered division pages and reduced-motion support, following the supplied dark pink/orange design while retaining the original Ouro/Prata/Bronze artwork.
+- Competitive cromo attributes start at 50 and move deterministically from confirmed wins/losses; overall starts at 80/70/60 by division. Forfeits and unconfirmed results do not count. Existing player self-assessment remains unchanged outside the administrator workspace.
+- Community access remains closed in production; existing private administrator trading stays intact. No migration or destructive data rewrite is required because the values are calculated from historical results on read.
+- Local release validation before push: typecheck, 742 tests, production build, personal cromo, gamification and admin album browser specs, plus all 3 disposable trading pilot specs. Screenshots reviewed at desktop and mobile widths. Deployment must run only from `deploy` through GitHub Actions, then exact revision/version and public health must be verified.
+
 ## Version 2.7.0 LIVE verified — 19 December 2026
 
 - GitHub Actions run 50511801022 passed typecheck, all 740 tests, the production build, every required browser group and the protected deployment for exact revision `5925efe02898e1f3c966cc5799ae02ae4ebedb90`.
