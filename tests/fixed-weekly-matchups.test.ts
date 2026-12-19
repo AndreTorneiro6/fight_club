@@ -633,3 +633,161 @@ test("failed postponement leaves the existing schedule and deadlines unchanged",
   assert.deepEqual(c, before);
   assert.equal(s.matches.length, 0);
 });
+
+test("admin can postpone a scheduled game and leave it por marcar without losing the original jornada", () => {
+  const s = assignedFixture();
+  const c = s.challenges[0];
+  const week = c.weekStart;
+  const scheduled = directCommand(s);
+  execute(s, admin, scheduled, now + 1000);
+  assert.equal(c.status, "scheduled");
+  assert.equal(s.matches.filter((m) => m.challengeId === c._id).length, 1);
+  execute(
+    s,
+    admin,
+    {
+      type: "admin.match.update",
+      challengeId: c._id,
+      expectedScheduleState: JSON.stringify([
+        "scheduled",
+        scheduled.start,
+        null,
+      ]),
+      postpone: true,
+      unschedule: true,
+      note: "Jogo adiado sem nova data",
+    },
+    now + 2000,
+  );
+  assert.equal(c.status, "accepted");
+  assert.equal(c.weekStart, week);
+  assert.equal(c.scheduledAt, undefined);
+  assert.equal(c.courtId, undefined);
+  assert.equal(c.scheduleProposal, undefined);
+  assert.equal(c.deferredUntil, undefined);
+  assert.equal(c.postponementReason, "Jogo adiado sem nova data");
+  assert.equal(s.matches.filter((m) => m.challengeId === c._id).length, 0);
+  for (const id of ["p1", "p2", "p3", "p4"])
+    assert.equal(
+      s.notifications.filter(
+        (n) =>
+          n.playerId === id &&
+          n.challengeId === c._id &&
+          n.title === "Jogo adiado",
+      ).length,
+      1,
+    );
+  const audit = s.audit.filter((a) => a.action === "admin.match.updated").at(-1)!;
+  const details = JSON.parse(audit.details);
+  assert.equal(details.unscheduled, true);
+  assert.equal(details.postponed, true);
+});
+
+test("unscheduling rejects stale state, already unscheduled, live and completed games", () => {
+  const s = assignedFixture();
+  const c = s.challenges[0];
+  const command = {
+    type: "admin.match.update",
+    challengeId: c._id,
+    unschedule: true,
+    note: "Jogo adiado",
+  };
+  assert.throws(
+    () =>
+      execute(
+        s,
+        admin,
+        {
+          ...command,
+          expectedScheduleState: JSON.stringify(["accepted", null, null]),
+        },
+        now,
+      ),
+    /não está marcado/,
+  );
+  c.status = "schedule_pending";
+  c.scheduleProposal = {
+    _id: "proposal-1",
+    createdAt: new Date(now).toISOString(),
+    start: new Date(now + 86400000).toISOString(),
+    courtId: "court-1",
+    minutes: 90,
+    proposedBy: "p1",
+    challengerConfirmed: true,
+    defenderConfirmed: false,
+    clubConfirmed: false,
+    previousStatus: "accepted",
+  };
+  assert.throws(
+    () => execute(s, admin, command, now),
+    /não está marcado/,
+  );
+  c.status = "accepted";
+  delete c.scheduleProposal;
+  assert.throws(
+    () =>
+      execute(
+        s,
+        admin,
+        { ...directCommand(s), start: undefined, courtId: undefined, minutes: undefined },
+        now,
+      ),
+    /Indica a data/,
+  );
+  const scheduled = directCommand(s);
+  execute(s, admin, scheduled, now + 1000);
+  assert.throws(
+    () =>
+      execute(
+        s,
+        admin,
+        {
+          ...command,
+          expectedScheduleState: JSON.stringify(["accepted", null, null]),
+        },
+        now + 2000,
+      ),
+    /alterado/,
+  );
+  const liveTimestamp = Date.parse(scheduled.start) + 60000;
+  assert.throws(
+    () =>
+      execute(
+        s,
+        admin,
+        {
+          ...command,
+          expectedScheduleState: JSON.stringify([
+            "scheduled",
+            scheduled.start,
+            null,
+          ]),
+          postpone: true,
+          start: new Date(liveTimestamp + 86400000).toISOString(),
+          courtId: "court",
+          minutes: 90,
+        },
+        liveTimestamp,
+      ),
+    /em curso/,
+  );
+  assert.throws(
+    () =>
+      execute(
+        s,
+        admin,
+        {
+          ...command,
+          expectedScheduleState: JSON.stringify([
+            "scheduled",
+            scheduled.start,
+            null,
+          ]),
+        },
+        liveTimestamp,
+      ),
+    /em curso/,
+  );
+  c.status = "completed";
+  assert.throws(() => execute(s, admin, command, now + 2000), /concluído/);
+});

@@ -576,10 +576,11 @@ export const commandSchema = z.discriminatedUnion("type", [
     type: z.literal("admin.match.update"),
     challengeId: id,
     postpone: z.boolean().optional(),
+    unschedule: z.boolean().optional(),
     expectedScheduleState: z.string().max(2000).optional(),
-    start: date,
-    courtId: id,
-    minutes: z.number().int().min(15).max(240),
+    start: date.optional(),
+    courtId: id.optional(),
+    minutes: z.number().int().min(15).max(240).optional(),
     note: text.min(3),
   }),
   z.object({
@@ -5145,8 +5146,60 @@ function executeCommand(
         409,
       );
       const before = structuredClone(c);
+      if (cmd.unschedule) {
+        ensure(c.status !== "completed", "Não podes adiar um jogo concluído.");
+        ensure(
+          c.status === "scheduled" && !!c.scheduledAt,
+          "O jogo não está marcado.",
+        );
+        ensure(
+          effectiveStatus(c, timestamp) !== "live",
+          "Não podes adiar um jogo em curso.",
+        );
+        season();
+        c.status = "accepted";
+        delete c.scheduledAt;
+        delete c.courtId;
+        delete c.scheduleProposal;
+        delete c.deferredUntil;
+        delete c.liveScore;
+        c.postponementReason = cmd.note;
+        c.playBy = c.scheduleBy = new Date(playLimit(s, c)).toISOString();
+        s.matches = s.matches.filter((x) => x.challengeId !== c._id);
+        Object.assign(stored, c);
+        delete stored.scheduleProposal;
+        delete stored.scheduledAt;
+        delete stored.courtId;
+        delete stored.deferredUntil;
+        delete stored.liveScore;
+        for (const pid of challengeParticipants(c, s.players))
+          notify(
+            pid,
+            "Jogo adiado",
+            `O jogo #${c.number} ficou por marcar. ${cmd.note}`,
+            c._id,
+          );
+        log("admin.match.updated", {
+          challengeId: c._id,
+          before,
+          after: { ...c },
+          note: cmd.note,
+          directScheduling: false,
+          postponed: true,
+          unscheduled: true,
+        });
+        break;
+      }
+      ensure(
+        cmd.start && cmd.courtId && cmd.minutes !== undefined,
+        "Indica a data, o campo e a duração do jogo.",
+      );
       if (cmd.postpone) {
         ensure(c.status !== "completed", "Não podes adiar um jogo concluído.");
+        ensure(
+          effectiveStatus(c, timestamp) !== "live",
+          "Não podes adiar um jogo em curso.",
+        );
         ensure(Date.parse(cmd.start) > timestamp, "Escolhe um horário futuro.");
         season();
         c.deferredUntil = clubDay(cmd.start);
@@ -5186,6 +5239,7 @@ function executeCommand(
         note: cmd.note,
         directScheduling: direct,
         postponed: cmd.postpone ?? false,
+        unscheduled: false,
         playerTimeConfirmationRequired: direct ? false : undefined,
       });
       break;
