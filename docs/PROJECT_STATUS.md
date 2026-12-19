@@ -1,3 +1,10 @@
+## Version 2.6.0 LIVE verified — 19 December 2026
+
+- GitHub Actions run 50488083756 passed typecheck, all 738 tests, the production build, every required browser group and the protected deployment for exact revision `6d3f3db3d07256bd3285f0939ba388b82e01c830`.
+- Deployment logs confirm the cached production build and release on `trading-bot-vm`; the workflow health check and an independent request to `https://fight-club.wbglabs.io/api/health` returned `{"ok":true}`.
+- Apostas now supports configured winner/set-result or per-set-winner formats, optional named public predictions, configurable edit/scoring rules and settlement. New or re-submitted legacy winner-only API requests cannot bypass the configured format; existing legacy records remain compatible.
+- Not checked with real production player accounts; browser validation used isolated demonstration data. No live league, result or prediction records were rewritten during deployment.
+
 ## Version 2.6.0 — deployment authorized — 19 December 2026
 
 - On `feature/apostas-sets-public`, new and re-submitted legacy `winner_only` API requests are refused; existing legacy winner-only bets remain editable for compatibility. Configured `set_tally` / `set_winners` formats can no longer be bypassed.
