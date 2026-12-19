@@ -20,6 +20,7 @@ import {
 } from "./match-voting-targets";
 import {
   validateSetWinners,
+  voteFormat,
   type MatchVoteFormat,
   type SetWinner,
 } from "./match-vote-format";
@@ -311,6 +312,14 @@ export function executeMatchVoting(
       existing = state.matchVotes?.find(
         (v) => v.userId === actor.userId && v.challengeId === challenge._id,
       );
+    if (cmd.type === "admin.match-vote.save")
+      ensure(
+        existing &&
+          !existing.withdrawnAt &&
+          voteFormat(existing) === "winner_only",
+        "Este formato antigo já não aceita novos palpites. Atualiza a aplicação.",
+        409,
+      );
     ensure(cutoff, "O jogo ainda não tem horário confirmado.");
     const lockAt =
       existing && existing.lockAt < cutoff ? existing.lockAt : cutoff;
@@ -408,6 +417,7 @@ export function executeMatchVoting(
         (existing && !existing.withdrawnAt ? !!existing.isPublic : false))
       : false;
     if (existing) {
+      const resubmitting = !!existing.withdrawnAt;
       delete existing.withdrawnAt;
       existing.winnerId = prediction.winnerId;
       existing.format = prediction.format;
@@ -420,8 +430,13 @@ export function executeMatchVoting(
       existing.isPublic = isPublic;
       existing.updatedAt = at;
       existing.lockAt = lockAt;
-      existing.winnerPoints ??= settings.winnerPoints;
-      existing.exactScorePoints ??= settings.exactScorePoints;
+      if (resubmitting) {
+        existing.winnerPoints = settings.winnerPoints;
+        existing.exactScorePoints = settings.exactScorePoints;
+      } else {
+        existing.winnerPoints ??= settings.winnerPoints;
+        existing.exactScorePoints ??= settings.exactScorePoints;
+      }
       delete existing.points;
       delete existing.settlement;
       delete existing.resultFingerprint;

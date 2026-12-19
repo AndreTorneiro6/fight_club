@@ -16,7 +16,7 @@ As conquistas de participação e vitórias usam jogos com resultado oficialment
 
 O separador **Palpites dos jogos** permite escolher a equipa vencedora e o resultado em sets (2–0 ou 2–1), ou o vencedor de cada set quando o administrador ativa esse formato. Cada utilizador autenticado pode guardar um palpite por jogo oficialmente publicado. No formato por sets, a equipa adversária é implicitamente a perdedora; os palpites não incluem pontuação de jogos por set.
 
-O jogador pode opcionalmente tornar o palpite público para aparecer com nome e previsão no cartão do jogo; caso contrário fica privado e apenas contabilizado nos totais. O administrador define no separador **Central de Apostas** os formatos disponíveis, se aceita palpites públicos, a política de edição (editar até ao encerramento ou remover e voltar a submeter) e os pontos atribuídos.
+O jogador pode opcionalmente tornar o palpite público para aparecer com nome e previsão no cartão do jogo; caso contrário, o nome não é apresentado e o palpite apenas entra nos totais agregados. O administrador define no separador **Central de Apostas** os formatos disponíveis, se aceita palpites públicos, a política de edição (editar até ao encerramento ou remover e voltar a submeter) e os pontos atribuídos.
 
 Os palpites fecham antes do início do jogo, segundo o horário e as definições existentes. Um adiamento não reabre um palpite cujo prazo já terminou. Sem horário confirmado não é possível submeter palpites. Só os resultados oficialmente validados atribuem pontos.
 

@@ -46,9 +46,11 @@ function fixture() {
   return s;
 }
 const vote = {
-  type: "admin.match-vote.save",
+  type: "admin.match-vote.predict",
   challengeId: "c1",
   winnerId: "p3",
+  format: "set_tally",
+  setScore: "2-0",
 };
 test("account vote saves one per account, edits in place by default and leaves competitive/coin/prediction state unchanged", () => {
   const s = fixture(),
@@ -451,6 +453,41 @@ test("prediction format is enforced, per-set game scores are rejected, and missi
   );
   assert.deepEqual(s.matchVotes, []);
 });
+test("legacy winner-only command edits existing legacy bets but cannot create or recast them", () => {
+  const s = fixture();
+  const legacy = {
+    type: "admin.match-vote.save",
+    challengeId: "c1",
+    winnerId: "p2",
+  };
+  assert.throws(() => execute(s, admin, legacy, at), /formato antigo/);
+  s.matchVotes = [
+    {
+      _id: "legacy",
+      challengeId: "c1",
+      userId: admin.userId,
+      playerId: admin.playerId,
+      winnerId: "p3",
+      createdAt: new Date(at - 1000).toISOString(),
+      updatedAt: new Date(at - 1000).toISOString(),
+      lockAt: "2026-11-03T18:30:00.000Z",
+    },
+  ];
+  execute(s, admin, legacy, at);
+  assert.equal(s.matchVotes[0].winnerId, "p2");
+  execute(
+    s,
+    admin,
+    {
+      type: "admin.match-vote.remove",
+      challengeId: "c1",
+      expectedWinnerId: "p2",
+      expectedUpdatedAt: s.matchVotes[0].updatedAt,
+    },
+    at + 1,
+  );
+  assert.throws(() => execute(s, admin, legacy, at + 2), /formato antigo/);
+});
 test("admin can activate both formats and per-set winners derive the match winner with no game scores", () => {
   const s = fixture(),
     player = (n: number) => ({
@@ -702,6 +739,43 @@ test("single-choice policy rejects edits until removal; editable policy edits in
   assert.equal(s.matchVotes![0].format, "set_tally");
   assert.equal(s.matchVotes![0].setScore, "2-0");
   assert.equal(s.matchVotes![0].setWinners, undefined);
+});
+
+test("re-submitting after removal snapshots the current scoring rules", () => {
+  const s = fixture();
+  execute(s, admin, vote, at);
+  const own = s.matchVotes![0];
+  execute(
+    s,
+    admin,
+    {
+      type: "admin.match-vote.remove",
+      challengeId: "c1",
+      expectedWinnerId: own.winnerId,
+      expectedUpdatedAt: own.updatedAt,
+    },
+    at + 1,
+  );
+  execute(
+    s,
+    admin,
+    {
+      type: "admin.match-vote.settings",
+      expectedVersion: 0,
+      lockMinutes: 30,
+      winnerPoints: 8,
+      exactScorePoints: 5,
+    },
+    at + 2,
+  );
+  execute(
+    s,
+    admin,
+    { ...vote, expectedUpdatedAt: new Date(at + 1).toISOString() },
+    at + 3,
+  );
+  assert.equal(s.matchVotes![0].winnerPoints, 8);
+  assert.equal(s.matchVotes![0].exactScorePoints, 5);
 });
 
 test("public bets show author and prediction while private bets stay anonymous and admin can disable the option", () => {

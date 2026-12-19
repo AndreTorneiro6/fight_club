@@ -384,7 +384,8 @@ export default function MatchScorePrediction({
                 Tornar este palpite público
                 <small>
                   Os outros jogadores veem o teu nome e a previsão. Por defeito
-                  fica privado e só entram nos totais anónimos.
+                  o teu nome não aparece e o palpite só entra nos totais
+                  agregados.
                 </small>
               </span>
             </label>

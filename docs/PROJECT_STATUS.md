@@ -1,3 +1,10 @@
+## Version 2.6.0 — deployment authorized — 19 December 2026
+
+- On `feature/apostas-sets-public`, new and re-submitted legacy `winner_only` API requests are refused; existing legacy winner-only bets remain editable for compatibility. Configured `set_tally` / `set_winners` formats can no longer be bypassed.
+- Removing and re-submitting a prediction now snapshots the current winner/exact-score point rules. Ordinary in-place edits still preserve the original scoring terms.
+- Player copy and feature documentation now state the precise privacy behavior: non-public predictions omit the author's name but remain in aggregate totals.
+- Validation: typecheck, 738 tests, production build and `e2e/apostas-options.spec.ts` pass. The user authorized deployment through the required `deploy`-branch GitHub Actions workflow; production completion is not yet verified.
+
 ## Live check: attack distance already 3 — 29 November 2026
 
 - User asked to open challenges 3 positions in every division without affecting openings further above. Read-only run 46280830403 (15:52Z, live 2.3.1) shows Ouro, Prata and Bronze at distance 3, so nothing was applied or changed. Blocked-team openings above reach and administrator pairings are untouched. User also said to keep the existing work and not to take rules from the regulation.

@@ -1,8 +1,8 @@
 # Apostas — vencedor por sets, palpites públicos e políticas configuráveis
 
 Data: 19 de dezembro de 2026
-Ramo: `feature/apostas-sets-public` (a partir de `main` `d22f9ff`, v2.5.0)
-Estado: implementação concluída e validada localmente; não publicado nem implantado.
+Ramo: `feature/apostas-sets-public` (a partir de `main` `d22f9ff`, versão preparada 2.6.0)
+Estado: implementação concluída, validada localmente e autorizada para implantação pelo fluxo obrigatório do ramo `deploy`; conclusão em produção ainda não verificada.
 
 ## Resumo das alterações
 
@@ -15,7 +15,7 @@ Estado: implementação concluída e validada localmente; não publicado nem imp
 - **Palpites públicos opcionais**
   - Cada jogador pode marcar/desmarcar **Tornar este palpite público**.
   - Palpites públicos mostram nome do autor e previsão no cartão do jogo para todas as contas autenticadas, sem expor email, telefone ou identificadores de conta.
-  - Palpites privados continuam anónimos e apenas contabilizados nos totais agregados.
+  - Nos palpites não públicos, o nome do autor não é apresentado; o palpite continua contabilizado nos totais agregados.
   - O administrador pode desativar globalmente a opção de palpites públicos.
 
 - **Política de edição configurável**
@@ -29,7 +29,7 @@ Estado: implementação concluída e validada localmente; não publicado nem imp
   - A projeção para jogadores inclui as regras necessárias à interface, mas continua a excluir o anúncio administrativo e dados sensíveis.
 
 - **Pontuação e liquidação**
-  - Pontos guardados em cada novo palpite no momento da criação (editar conserva os pontos originais).
+  - Pontos guardados em cada novo palpite no momento da criação; editar conserva os pontos originais e remover/voltar a submeter usa as regras atuais.
   - Liquidação idempotente para `set_tally`, `set_winners`, `winner_only` e palpites legados `set_scores`, usando os valores configurados.
   - Notificações de resultado continuam a indicar o resultado oficial e a pontuação obtida; correções e cancelamentos mantêm o comportamento transacional existente.
 

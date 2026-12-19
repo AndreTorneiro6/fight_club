@@ -168,8 +168,8 @@ export default function AdminMatchVoting({
             ? "Podes alterar o palpite até ao fecho."
             : "Depois de guardar, só podes eliminar o palpite antes do fecho."}{" "}
           {settings.allowPublicPredictions
-            ? "Podes tornar o teu palpite público; por defeito fica privado e só entra nos totais anónimos."
-            : "Os palpites são privados e só entram nos totais anónimos."}{" "}
+            ? "Podes tornar o teu palpite público; caso contrário, o teu nome não aparece e o palpite só entra nos totais agregados."
+            : "Os nomes não são apresentados; os palpites só entram nos totais agregados."}{" "}
           Vencedor certo: {settings.winnerPoints} pontos · resultado exato: +
           {settings.exactScorePoints}. As previsões não alteram resultados
           oficiais, moedas ou o ranking.
