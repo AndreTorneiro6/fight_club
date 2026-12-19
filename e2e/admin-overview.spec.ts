@@ -233,3 +233,101 @@ test("admin sees decisions before tools; secondary navigation and mobile layout 
     page.getByRole("heading", { name: "Versões e alterações", exact: true }),
   ).toHaveCount(0);
 });
+
+test("admin postpones a scheduled game and can leave it por marcar so it returns to the summary", async ({
+  page,
+}) => {
+  await page.goto("/auth");
+  await page.getByLabel("Email", { exact: true }).fill("admin@fightclub.local");
+  await page
+    .getByLabel("Palavra-passe", { exact: true })
+    .fill("FightClub2026!");
+  await page.getByRole("button", { name: "Entrar na arena" }).click();
+  await expect(page).toHaveURL(/\/inicio/);
+  await enterAdminWorkspace(page);
+  await page
+    .getByRole("button", { name: "Saltar visita", exact: true })
+    .click();
+  const post = async (data: unknown) => {
+    const response = await page.request.post("/api/league", {
+      headers: { Origin: "http://localhost:3100" },
+      data,
+    });
+    expect(response.ok(), await response.text()).toBeTruthy();
+    return response.json();
+  };
+  const assignment = await post({
+    type: "admin.challenge.create",
+    challengerId: "player-4",
+    defenderId: "player-3",
+  });
+  await post({
+    type: "challenge.respond",
+    challengeId: assignment.id,
+    accept: true,
+  });
+  await page.goto(`/desafios/${assignment.id}`);
+  await page
+    .getByRole("button", { name: "Marcar e confirmar jogo", exact: true })
+    .click();
+  const scheduleDialog = page.getByRole("dialog");
+  const date = new Date(Date.now() + 2 * 86400000);
+  date.setHours(19, 30, 0, 0);
+  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000)
+    .toISOString()
+    .slice(0, 16);
+  await scheduleDialog.getByLabel("Data e hora", { exact: true }).fill(local);
+  await scheduleDialog
+    .getByRole("combobox", { name: /^Campo/ })
+    .selectOption("campo-1");
+  await scheduleDialog
+    .getByLabel("Duração · minutos", { exact: true })
+    .fill("90");
+  await scheduleDialog
+    .getByRole("button", {
+      name: "Confirmar marcação e notificar duplas",
+      exact: true,
+    })
+    .click();
+  await expect(scheduleDialog).not.toBeVisible();
+  await page.getByRole("button", { name: "Adiar jogo", exact: true }).click();
+  const postponeDialog = page.getByRole("dialog", {
+    name: /^Adiar jogo #/,
+  });
+  await expect(postponeDialog).toBeVisible();
+  await postponeDialog
+    .getByRole("radio", { name: "Deixar por marcar", exact: true })
+    .check();
+  await expect(
+    postponeDialog.getByLabel("Data e hora", { exact: true }),
+  ).toHaveCount(0);
+  await postponeDialog
+    .getByLabel("Motivo do adiamento", { exact: true })
+    .fill("Jogo adiado por lesão de um jogador");
+  await postponeDialog
+    .getByRole("button", { name: "Adiar e deixar por marcar", exact: true })
+    .click();
+  await expect(postponeDialog).not.toBeVisible();
+  const state = await (await page.request.get("/api/league")).json();
+  const game = state.challenges.find(
+    (entry: { _id: string }) => entry._id === assignment.id,
+  );
+  expect(game.status).toBe("accepted");
+  expect(game.scheduledAt).toBeUndefined();
+  expect(game.courtId).toBeUndefined();
+  expect(game.postponementReason).toBe("Jogo adiado por lesão de um jogador");
+  expect(
+    state.matches.filter(
+      (match: { challengeId: string }) => match.challengeId === assignment.id,
+    ),
+  ).toHaveLength(0);
+  await page
+    .getByRole("link", { name: "Voltar ao resumo", exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/admin$/);
+  await expect(
+    page
+      .getByRole("region", { name: "Jogos por marcar", exact: true })
+      .getByRole("link", { name: `Marcar jogo #${game.number}`, exact: true }),
+  ).toBeVisible();
+});

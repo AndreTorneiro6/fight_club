@@ -1,3 +1,10 @@
+## Version 2.7.0 LIVE verified — 19 December 2026
+
+- GitHub Actions run 50511801022 passed typecheck, all 740 tests, the production build, every required browser group and the protected deployment for exact revision `5925efe02898e1f3c966cc5799ae02ae4ebedb90`.
+- The workflow deployed through the authorized `deploy` branch and passed its public health step; an independent request to `https://fight-club.wbglabs.io/api/health` returned `{"ok":true}`.
+- Administrators can now postpone a scheduled game either to a new date/time/court or back to `Jogos por marcar`, preserving its jornada, notifying both teams and auditing the reason. The domain refuses proposed, live, completed and stale games.
+- Not checked with real production administrator/player accounts; browser validation used isolated demonstration data. No live game, booking, prediction or ranking record was rewritten during deployment.
+
 ## Version 2.6.0 LIVE verified — 19 December 2026
 
 - GitHub Actions run 50488083756 passed typecheck, all 738 tests, the production build, every required browser group and the protected deployment for exact revision `6d3f3db3d07256bd3285f0939ba388b82e01c830`.

@@ -1,6 +1,16 @@
 /** Every release increments package.json and adds an immutable entry here. */
-export const applicationVersion = "2.6.0";
+export const applicationVersion = "2.7.0";
 export const releaseNotes = [
+  {
+    version: "2.7.0",
+    date: "2026-12-19",
+    title: "Adiar jogos para outro horário ou deixar por marcar",
+    changes: [
+      "Num jogo marcado, o administrador pode escolher Adiar jogo e indicar um novo horário ou deixá-lo por marcar.",
+      "Quando fica por marcar, o jogo mantém a jornada original, perde a reserva atual e volta a Jogos por marcar no Resumo; as duas duplas são notificadas.",
+      "O servidor impede o adiamento de jogos não marcados, em curso ou concluídos e regista o motivo e a alteração na auditoria.",
+    ],
+  },
   {
     version: "2.6.0",
     date: "2026-12-19",
