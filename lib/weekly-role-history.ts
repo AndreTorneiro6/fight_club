@@ -1,3 +1,4 @@
+import { isDraftMatchup, waitingMandatoryMatchups } from "./mandatory-matchups";
 import type { Challenge, Player, State, WeeklyRound } from "./types";
 import { clubWeek } from "./calendar";
 import { firstCompetitionWeek } from "./competition-calendar";
@@ -117,7 +118,14 @@ export type TeamWeekOptions = {
   /** Opponents that could attack this team (attackers under the current roles). */
   defense: { rank: number; name: string }[];
   /** Game already committed this week, if any. */
-  committed?: { rank: number; name: string; side: Role };
+  committed?: {
+    rank: number;
+    name: string;
+    side: Role;
+    mandatoryPendingUntil?: string;
+  };
+  /** Legacy saved pair that has not yet been activated; it does not reserve teams. */
+  mandatoryDraft?: { rank: number; name: string; side: Role };
   /** Game in one maximum schedule; recalculated after each challenge. */
   planned?: { rank: number; name: string; side: Role };
   /** Role the planner would give, when it differs from the one on screen. */
@@ -146,7 +154,12 @@ export function divisionWeekOptions(
       weekOf(c) === week &&
       !ended.has(c.status),
   );
-  const commitment = (t: RankingEntry) => {
+  const waiting = waitingMandatoryMatchups(s, week, divisionId);
+  const drafts =
+    s.weeklyRounds
+      .find((r) => r.weekStart === week)
+      ?.manualMatchups?.[divisionId]?.pairs.filter(isDraftMatchup) ?? [];
+  const commitment = (t: RankingEntry): TeamWeekOptions["committed"] => {
     for (const c of live)
       for (const side of ["attack", "defense"] as const)
         if (
@@ -166,6 +179,23 @@ export function divisionWeekOptions(
             ? { rank: rank(other), name: name(other), side }
             : undefined;
         }
+    const pair = waiting.find(
+      (p) => p.challengerTeamKey === t.id || p.defenderTeamKey === t.id,
+    );
+    if (pair) {
+      const attacking = pair.challengerTeamKey === t.id;
+      const other = entries.find(
+        (e) =>
+          e.id === (attacking ? pair.defenderTeamKey : pair.challengerTeamKey),
+      );
+      if (other)
+        return {
+          rank: rank(other),
+          name: name(other),
+          side: attacking ? "attack" : "defense",
+          mandatoryPendingUntil: pair.mandatoryPendingUntil,
+        };
+    }
   };
   const committed = new Map(entries.map((t) => [t.id, commitment(t)]));
   const free = (t: RankingEntry) =>
@@ -174,8 +204,8 @@ export function divisionWeekOptions(
   // Planner schedule for the roles on screen.
   const planned = new Map<string, TeamWeekOptions["planned"]>();
   const plannerRoles = new Map<string, Role>();
-  let ouroEligible: { attackerKey: string; defenderKey: string }[] | undefined;
-  if (dynamicWeeklyEnabled(s, divisionId, week)) {
+  let plannerEligible: { attackerKey: string; defenderKey: string }[] | undefined;
+  if (dynamicWeeklyEnabled(s)) {
     const ids = new Set(entries.flatMap((t) => t.members.map((m) => m._id)));
     const existing = s.weeklyRounds.find((r) => r.weekStart === week);
     const assignments = [
@@ -197,8 +227,7 @@ export function divisionWeekOptions(
       ],
     };
     const plan = dynamicWeeklyPlan(preview, divisionId, week);
-    if (s.divisions.find((d) => d._id === divisionId)?.code === "ouro")
-      ouroEligible = plan.eligible;
+    plannerEligible = plan.eligible;
     for (const p of plan.fixed.length
       ? [...plan.fixed, ...plan.canonical]
       : []) {
@@ -217,37 +246,51 @@ export function divisionWeekOptions(
     }
   }
 
+  const freeWeek =
+    s.weeklyRounds.find((r) => r.weekStart === week)?.weekType ===
+    "OPEN_ATTACK";
   return new Map(
     entries.map((t): [string, TeamWeekOptions] => {
       const mine = roleOf(t),
         open = free(t);
       const attack =
-        open && mine !== "defense"
+        open && (freeWeek || mine !== "defense")
           ? entries.filter(
               (d) =>
                 free(d) &&
-                roleOf(d) !== "attack" &&
-                (ouroEligible
-                  ? ouroEligible.some(
+                (freeWeek || roleOf(d) !== "attack") &&
+                (plannerEligible
+                  ? plannerEligible.some(
                       (p) => p.attackerKey === t.id && p.defenderKey === d.id,
                     )
                   : weeklyPairAllowed(s, divisionId, entries, t, d, week)),
             )
           : [];
       const defense =
-        open && mine !== "attack"
+        open && (freeWeek || mine !== "attack")
           ? entries.filter(
               (a) =>
                 free(a) &&
-                roleOf(a) !== "defense" &&
-                (ouroEligible
-                  ? ouroEligible.some(
+                (freeWeek || roleOf(a) !== "defense") &&
+                (plannerEligible
+                  ? plannerEligible.some(
                       (p) => p.attackerKey === a.id && p.defenderKey === t.id,
                     )
                   : weeklyPairAllowed(s, divisionId, entries, a, t, week)),
             )
           : [];
       const plannerRole = plannerRoles.get(t.id);
+      const draft = drafts.find(
+        (p) => p.challengerTeamKey === t.id || p.defenderTeamKey === t.id,
+      );
+      const draftAttacker = draft?.challengerTeamKey === t.id;
+      const draftOpponent =
+        draft &&
+        entries.find(
+          (e) =>
+            e.id ===
+            (draftAttacker ? draft.defenderTeamKey : draft.challengerTeamKey),
+        );
       return [
         t.id,
         {
@@ -259,6 +302,13 @@ export function divisionWeekOptions(
           attack: attack.map((d) => ({ rank: rank(d), name: name(d) })),
           defense: defense.map((a) => ({ rank: rank(a), name: name(a) })),
           committed: committed.get(t.id),
+          mandatoryDraft: draftOpponent
+            ? {
+                rank: rank(draftOpponent),
+                name: name(draftOpponent),
+                side: draftAttacker ? "attack" : "defense",
+              }
+            : undefined,
           planned: planned.get(t.id),
           plannerRole:
             plannerRole && mine && plannerRole !== mine

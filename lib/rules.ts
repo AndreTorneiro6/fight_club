@@ -1,8 +1,5 @@
+import { assignedMandatoryMatchup } from "./mandatory-matchups";
 import { dynamicWeeklyEnabled } from "./dynamic-weekly";
-import {
-  adminMatchmakingEnabled,
-  ADMIN_MATCHMAKING_MESSAGE,
-} from "./weekly-matchmaking-mode";
 import { challengeDistance } from "./challenge-distance";
 import {
   challengeSide,
@@ -38,9 +35,22 @@ export const terminal = new Set([
 ]);
 export const involves = (c: Challenge, id: string, players?: Player[]) =>
   !!challengeSide(c, id, players);
+/** The last moment a game may end: the end of its season. Dates saved on
+ * ordinary games by earlier versions are no longer deadlines. */
+export function playLimit(
+  s: Pick<State, "seasons">,
+  c: Pick<Challenge, "seasonId" | "playBy" | "competitionRoundId">,
+) {
+  if (c.competitionRoundId) return Date.parse(c.playBy);
+  const end = s.seasons.find((season) => season._id === c.seasonId)?.end;
+  return Date.parse(`${end ?? "9999-12-31"}T23:59:59Z`);
+}
 export function effectiveStatus(c: Challenge, now = Date.now()) {
   if (c.status === "pending" && Date.parse(c.respondBy) < now) return "expired";
+  // Ordinary games have no deadline to be scheduled or played; only managed
+  // competition rounds do.
   if (
+    c.competitionRoundId &&
     ["accepted", "schedule_pending"].includes(c.status) &&
     Math.min(Date.parse(c.scheduleBy), Date.parse(c.playBy)) < now
   )
@@ -99,17 +109,16 @@ export function challengeReason(
     return "Os espetadores não participam em desafios.";
   const rules = s.settings[0];
   const week = requestedWeek ?? weeklyChallengeWeek(s, now, me.divisionId);
-  const manual = adminMatchmakingEnabled(s, me.divisionId, week);
-  if (!administrative && manual) return ADMIN_MATCHMAKING_MESSAGE;
+  const assigned = assignedMandatoryMatchup(s, week, me._id, defender._id);
   const weekly = weeklyReason(
     s,
     me,
     defender,
     now,
     undefined,
-    false,
+    administrative,
     week,
-    administrative && manual,
+    !!assigned,
   );
   if (weekly) return weekly;
   if (teamMembers(s.players, me._id).some((m) => m._id === defender._id))
@@ -122,16 +131,19 @@ export function challengeReason(
     aRank = teams.findIndex((t) => t.members.some((m) => m._id === me._id)) + 1,
     dRank =
       teams.findIndex((t) => t.members.some((m) => m._id === defender._id)) + 1;
-  const adaptive =
-    dynamicWeeklyEnabled(s, me.divisionId, week) &&
-    s.divisions.find((d) => d._id === me.divisionId)?.code === "ouro" &&
-    !manual;
+  const adaptive = dynamicWeeklyEnabled(s) && !assigned;
   if (
-    dRank >= aRank ||
-    (!adaptive && aRank - dRank > challengeDistance(s, me.divisionId))
+    !assigned &&
+    (dRank >= aRank ||
+      (!adaptive && aRank - dRank > challengeDistance(s, me.divisionId)))
   )
     return "Adversário fora do limite de posições.";
-  if (!adaptive && (dRank === 1 || title) && aRank > rules.titleMaxPosition)
+  if (
+    !assigned &&
+    !adaptive &&
+    (dRank === 1 || title) &&
+    aRank > rules.titleMaxPosition
+  )
     return "Posição fora das regras do jogo do título.";
   if (
     !rules.weeklyCompetition &&
@@ -148,6 +160,7 @@ export function challengeReason(
     )
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
   if (
+    !assigned &&
     previous &&
     Date.parse(previous.createdAt) + rules.minDaysBetween * 86400000 > now
   )

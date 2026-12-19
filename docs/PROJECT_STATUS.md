@@ -1,3 +1,160 @@
+## Live check: attack distance already 3 — 29 November 2026
+
+- User asked to open challenges 3 positions in every division without affecting openings further above. Read-only run 46280830403 (15:52Z, live 2.3.1) shows Ouro, Prata and Bronze at distance 3, so nothing was applied or changed. Blocked-team openings above reach and administrator pairings are untouched. User also said to keep the existing work and not to take rules from the regulation.
+- Jornada 6 (week 30 Nov): Bronze published with 4 games. Ouro held by #92/#94/#96/#97; Prata by #78/#83 (state at check time). Title position limit was not read.
+
+## Version 2.5.0 — deployment authorized — 29 November 2026
+
+- User: when only one game is left in a jornada, assign it as mandatory (12h auto-creation or admin immediate launch), same in every division. lib/last-game.ts, run by the deadline worker: published and open current jornada, at least one game, none pending, exactly one possible pairing; several pairings only notify admins. Removed assignments are not recreated.
+- Mandatory assignment/launch now also accepted for a jornada running into the current week.
+- Validation: typecheck, 733 tests, production build and related browser specs pass.
+
+## Version 2.4.2 LIVE verified — 29 November 2026
+
+- Actions run 46291417320 passed checks and deploy for b4b904b71736367c0ac9f956f73ca66c9fbea5e5; public /api/health returned {"ok":true}.
+
+## Version 2.4.1 LIVE verified — 29 November 2026
+
+- Actions run 46289299049 passed checks and deploy for b2131c9e855aa2a9856a756a65edae3898e8a95c; public /api/health returned {"ok":true}.
+- User: Ouro J5 appeared twice (atual and continuação). Fixed in 2.4.2 (now live): one entry under its own week with the full dates; stored weeks unchanged.
+- Not checked on a real iPhone or with real accounts.
+
+## Version 2.4.1 — committed locally, not deployed — 29 November 2026
+
+- User: each division's current jornada and the Gerir jornada filter must follow that division. A jornada opened before its Monday is now "atual" once its challenges open (jornadaSpan).
+
+- iPhone report (29 Nov): Desafiar unreliable/too small. Measured: the floating theme button overlapped the action column and the 72px button was crammed. Phones now get a wider button and hide the theme button on ranking pages. Checked in Chromium phone viewports only, not on iOS Safari.
+
+- Validation: typecheck, 715 tests, production build and related browser specs pass.
+- Missing-notice report, read-only inspect run 46288827314: latest change (Ouro week 23 Nov, 29 Nov 10:07:58Z, Defesa to Ataque) was an administrator republication, which in the then-live code creates an in-app and push notice. Notification records and push subscriptions were not inspected; ask whether it appears in the app and whether it is installed on the iPhone Home Screen.
+
+## Version 2.4.0 LIVE verified — 29 November 2026
+
+- Actions run 46286441501 passed checks and deploy for f116f6e18faadd2e34e34ea42fd3acd92f0373b9; public /api/health returned {"ok":true}.
+- Read-only check run 46287593274 (17:05Z, live 2.4.0): week 30 Nov previews Ouro J5, Prata J6, Bronze J6 (published); 7 Dec Ouro J6. All distances 3. Prata blocked only by #78 (#83 postponed); Ouro by #92/#94/#96/#97.
+- Not checked live: regulation page, Gerir jornada and player screens with real accounts; titleMaxPosition (user to set 4 in Regras).
+
+## Version 2.4.0 — deployment authorized — 29 November 2026
+
+- Regras page shows the club regulation (lib/club-regulation.ts, transcribed from the PDF in templates/) and offers the PDF as a download through the signed-in /api/regulation route. Update text and PDF together.
+- Validation on the release tree: typecheck, 712 tests, production build and 25 browser spec files pass.
+- User: 4th place should also be able to challenge the champion. That is the live titleMaxPosition setting (Regras field); not read or changed by the assistant. Do not derive other rules from the regulation.
+- User: weeks (Monday-Sunday) rule; Prata/Bronze are on Jornada 6 in week 30 Nov, Ouro stays on 5 because its week 23 jornada opened late. Added continuationWeek (lib/matchday.ts): an unopened week after a late-opened jornada with games still being played keeps that number. Gerir jornada keeps the calendar-week default and shows current/next week jornadas.
+- User: Ouro J5 is published and runs 28 Nov to Sunday 6 Dec. runningWeek/jornadaSpan: during the carried week player screens, challenge sending and paper corrections stay on the 23 Nov round; Gerir jornada shows the span and next jornada (7 Dec).
+- The guided turnover now skips the carried week (next is 7 Dec for Ouro). Manually publishing/opening Ouro papers for week 30 would still make it Jornada 6. The rule applies to every division with a late opening. User then chose: a game booked after its jornada ends (jornadaEnd) counts as postponed until played; no "Adiar" needed.
+- User (29 Nov): never remove games; Ouro plays Jornada 5 in week 30 Nov. Posters now number games by their own jornada. 
+- Live 15:52Z: Prata #78 needs its result; #83 (booked 30 Nov) counts as postponed from 2.4.0. Ouro stays held until its games finish or are postponed.
+
+## Version 2.3.1 LIVE verified — 29 November 2026
+
+- Actions run 46264808611 passed checks and deploy for eb36b9cb9fbe79a1d863f38edeaf6c36750f0118; public /api/health returned {"ok":true}.
+- Not verified on live data: the new ranking message/week default with real accounts, and the cause of the reported missing role-change notice. Past changes were not re-notified.
+
+## Version 2.3.1 — deployment authorized — 29 November 2026
+
+- Ranking: one message above the viewer's own division follows their role (Ataque, Defesa, Combo, unpublished); per-row refusal reasons show only to Ataque/Combo. Fixes the defender message repeated on every row.
+- Gerir jornada defaults to, and returns on division switch to, the calendar week labelled "atual".
+- Administrator release/republication of papéis requires only equal Ataque and Defesa team counts per division (Combo ignored, open attack exempt; lib/weekly-roles-check.ts, enforced in the engine). Automatic/system publications are not checked. Planner role-change warnings removed; the assistant can still change roles after publication.
+- Known: generated proposals can be unequal (odd team counts need a Combo), so the administrator must correct them before approving. Generator unchanged.
+- A player was reported without a role-change notice. Code gap fixed (assistant changes before opening or for teams in the triggering game sent nothing; recording sides from existing games still sends nothing); the live cause is NOT verified and past changes are not re-notified. Notices are push + in-app only.
+- Guided turnover has a "Corrigir papéis" link to Gerir jornada.
+- Validation: typecheck, tests, production build, browser specs. A local test run failed only with leftover /tmp/mongo-mem-* data filling /tmp; passed with TMPDIR on /dev/shm.
+
+## Version 2.3.0 LIVE verified — 28 November 2026
+
+- Actions run 46088262764 passed checks and deploy for 1a071dfc300af17776e041499ebdb970a6b732a1; public /api/health returned {"ok":true}.
+- Read-only check run 46089352834 (workflow on main, aec08c7), 00:42Z: Ouro has no blocker for its next jornada (#75/#76 scheduled 30 Nov count as postponed/frozen). Prata blocked by #78 (scheduled 29 Nov), #83 (scheduled 28 Nov), #86 (accepted, unscheduled). Bronze blocked by #88 (scheduled 28 Nov).
+
+## Version 2.3.0 — deployment authorized — 28 November 2026
+
+- User rule: a division's next jornada opens only when its games are finished; frozen games must not block it.
+- lib/jornada-gate.ts is applied after commands and the deadline worker. Explicit opening requests are refused with the blocking game numbers; other publications keep papers, hold the opening and alert admins once. Judged against the last launched jornada; frozen/postponed/cancelled/expired games never block; all-frozen weeks now count as complete. Already open jornadas and mandatory launches are unaffected.
+- User then asked to remove the playing deadline completely: ordinary accepted games never expire (stored scheduleBy/playBy ignored; season end is the only limit), same-week booking rules removed, late mandatory confirmations no longer marked postponed, scheduling reminders removed. Acceptance deadline for pending challenges is unchanged. User said they fixed the obligated-game flow themselves: no auto-accept was built. Already expired games are not revived.
+- Check before/after deployment: game #72 (Ouro, week 16 Nov, extended to about 30 Nov) would block Gold's next jornada if still unplayed. Not verified against live data.
+
+## Version 2.2.0 LIVE verified; distances set to 3; jornadas checked — 28 November 2026
+
+- Actions run 46084375795 passed checks and deploy for ea75540255c485c051ca5904d6f84c2ae32ac175; public /api/health returned {"ok":true}.
+- User asked to keep the remaining "semana" wording, set every division's attack distance to 3 and check Ouro ("do it for me"). Added main-only division-maintenance.yml (c34906f; check/preview/apply, encrypted reports without player data). Runs: check 46085789025, preview 46085823283, apply 46085868129, post-check 46085898563.
+- Applied through admin.challenge.distance.set in the league transaction: Ouro 4 → 3; Prata and Bronze already 3. Changed settings, unpublished weekly drafts and audit only; published papers/openings preserved, no new notifications, games untouched.
+- Jornadas at check time: for week 23 Nov, Prata and Bronze launched Jornada 5; Ouro has launched 4 (week 23 Nov unpublished/held), so Ouro is one behind. The UI previews "Jornada 5" for Ouro's unopened week; if it stays unopened after 29 Nov that week becomes "Sem jornada" and 30 Nov previews Ouro 5 / others 6.
+- Reports are in ~/.local/share/fight-club-recovery/2026-11-28 (private; never commit).
+
+## Version 2.2.0 — deployment submitted — 27 November 2026
+
+- User chose: assistant always on in every division, admin has full control, and "option A": a team with no free opponent within reach may challenge the nearest free team above even if no game is added.
+- dynamicWeeklyEnabled now depends only on weeklyCompetition; the Regras toggles are removed and the stored flags ignored. Blocked-team options are added only to the planner's eligible list (suggested schedule/maximum unchanged) and exclude #1 beyond the title limit. Existing optimiser extensions are unchanged. Admin challenge create/reassign is no longer vetoed by the planner or reach; publication, opening, role, one-game and consecutive-rematch checks remain.
+- Validation: typecheck, 654 tests, production build and every required browser group pass (a first run failed only because leftover local test databases filled /dev/shm). User authorized deployment; completion not yet verified.
+- Open: remaining "semanal" wording to "jornada" (not answered); playing windows remain Monday-Sunday.
+
+## Version 2.1.0 LIVE verified — 27 November 2026
+
+- Actions run 46082154139 passed the checks and deploy jobs for revision 0b6ce55b46e0d9e8690e4f57c70b32ce4707e172; public /api/health returned {"ok":true}. Still to be confirmed by the user: live jornada numbers show Ouro one behind Prata/Bronze.
+
+## Version 2.1.0 — deployment submitted: equal division rules and per-division jornadas — 27 November 2026
+
+- User requested that Ouro follow exactly what Prata/Bronze follow (reach, admin control, Ataque/Defesa suggestions, history) and that the competition be named by jornada, launched when challenges open, noting Ouro is one jornada behind.
+- Removed the Ouro-only opponent exclusions/simulator (stored exclusions are ignored; the old command is refused). Distance now has one admin path. The saved ouroNormalReach stays effective until an admin changes Ouro's distance, then becomes null. Suggestions, history and planner already shared one code path.
+- Jornada numbers are per division: season weeks whose challenges opened (finished weeks with games also count); unopened later weeks preview the next number; skipped weeks show "Sem jornada (dates)". Internal weekStart keys, Monday-Sunday playing windows, deadlines and stored data are unchanged. Date calendars (agenda, courts, payments) keep dates.
+- Outstanding: confirm with the user that live numbers show Ouro one behind Prata/Bronze (not verified against production data), and whether playing windows should also follow jornada openings instead of calendar weeks. Division settings (helper scope, distances, openings) are admin data and were not changed.
+- Validation: typecheck, all 639 tests, production build and every required browser group pass locally (admin-overview and dynamic-weekly after a rebuild and spec updates). User authorized deployment through the deploy-branch workflow; completion is not yet verified.
+
+## Version 2.0.6 LIVE verified — final mandatory-game flow — 24 November 2026
+
+- Actions run 45471215707 passed every required check and deployment for exact revision bcac606686c79d0057cc2998184324776a74d6df. Deployment logs confirm that revision on the existing trading-bot-vm production target, cached Docker layers and successful public health. Independent post-deployment /api/health returned {"ok":true}.
+- Final user-confirmed behavior: the attacker uses Desafiar → the ordinary Enviar desafio form, with only the administrator-selected opponent available and optional time proposals. Normal league response rules apply. There is no separate player confirmation step. Explicit assignments retain their week and rank/role exceptions during submission and the defender's normal response.
+- Admin Lançar desafio agora immediately creates the actual accepted mandatory challenge and notifies both teams, without asking for or assigning date, time or court. The teams arrange the schedule afterward. The previous dedicated scheduling form has been removed from this release action. Arbitrary-rank pairings, including last versus first, remain supported; saving an assignment still gives the attacker twelve hours to send before the automatic fallback. Launch retries and the worker cannot duplicate the game.
+- Local validation: typecheck, all 634 tests, production build and all seven relevant browser scenarios passed. Required CI includes the actual attacker/defender UI flow and immediate admin launch with no booking. Intermediate runs 45468423461 (v2.0.4) and 45469065219 (v2.0.5) also completed their full checks/deployments while the user refined the flows; v2.0.6 is the final current behavior.
+- No manual production deployment, check bypass/cancellation, infrastructure reconfiguration or live league-data rewrite occurred. No real game was launched or scheduled during implementation. This documentation-only handoff is retained locally without triggering another deployment.
+
+## Version 2.0.6 — launch the mandatory challenge now, without scheduling — 24 November 2026
+
+- User clarified the admin shortcut while the prior release was validating: release means confirm the opponent pairing, open the actual challenge immediately and notify both teams, without requesting a date, time or court. Implemented Lançar desafio agora on each waiting assignment and removed the dedicated immediate-scheduling form from that flow. Ordinary scheduling remains available after the challenge is created.
+- New admin.week.matchup.launch checks the selected published assignment/version and creates the challenge through the validated admin command. The matchup is accepted and participants can arrange the schedule later; no booking, time proposal, court, result or ranking is created or changed. Both teams receive the actual challenge notifications. The command is admin-only, audited, atomic and idempotent; the twelve-hour worker cannot duplicate a launched game. The older scheduling API is retained solely for already-loaded clients.
+- The player's clarified flow remains Desafiar → the existing Enviar desafio form with the fixed opponent and optional time proposals. Ordinary league response rules apply, including defender acceptance where configured. Captions now consistently say the attacker is expected to send the challenge, not confirm a separate pairing. The administrator can launch it immediately instead of waiting for that action or the twelve-hour fallback.
+- Local validation passes: typecheck, all 634 tests, production build, seven affected browser checks on isolated demo data (mandatory controls 2, legacy/direct mandatory assignment 3, papéis republication/admin workspace 2), and git diff --check. New launch tests cover Ouro/Prata/Bronze last-versus-first, notifications for all teammates, no scheduling records, stale version rejection, player authorization, retries and worker idempotency. Browser admin action requires no dialog and creates an accepted challenge with no time/court or booking. No real game was launched, scheduled or otherwise changed by this work. Submitting through the required deploy workflow; final completion is not yet verified.
+
+## Version 2.0.5 — complete defender UI for the ordinary mandatory-opponent flow — 24 November 2026
+
+- Final browser review found that ChallengeDetail still disabled Aceitar based on published roles even though the server correctly accepted the administrator's fixed pairing. The interface now recognises the explicit mandatory assignment while retaining queue priority. This completes the user's ordinary Desafiar/Enviar desafio flow with only the opponent fixed.
+- Extended the browser test to use actual attacker and defender accounts: the attacker uses the usual composer and four optional time proposals, then the defender opens the challenge and clicks Aceitar. The pairing exceeds the configured normal distance and its week has unpublished roles. Both this scenario and immediate admin scheduling pass locally. Final validation passes: all 631 domain/database tests, typecheck, production build and git diff --check. Submitting the final correction through the authorized deployment workflow.
+- v2.0.4 run 45468423461 for a257207eb35158764e89097ea578bca9d2782c8d was already executing its required checks when this remaining UI gate was found. Do not cancel or bypass required checks. Submit this final correction as a separate patch through the same workflow and verify the final production revision. No real game or booking was changed by these tests.
+
+## Version 2.0.4 — ordinary challenge form for the mandatory opponent — 24 November 2026
+
+- During the v2.0.3 deployment, the user clarified that mandatory games must use the same Desafiar/Enviar desafio flow as ordinary games, with only the opponent fixed by the administrator. Implemented the clarification as a follow-up patch; submitting through the same required deploy-branch workflow. Completion is not yet verified.
+- Removed the separate confirmation action from the player interface. Desafiar on an assignment opens the existing ChallengeComposer with its fixed opponent and original assignment week, including optional time proposals; successful submission opens the resulting challenge normally. Closing the composer resets its week so other challenges retain their own context. Carried assignments keep a viable proposal window across Sunday/Monday.
+- Player submission follows the ordinary weeklyMandatoryChallenges setting: optional challenges wait for the defender's ordinary response, while leagues configured for immediate assignment keep that behavior. Linked explicit assignments retain their ranking/role/opening exceptions during response and scheduling, without allowing arbitrary opponents. The older confirmation API remains compatible for already-loaded clients; it is not a separate step in the new interface.
+- The admin's immediate atomic booking, arbitrary-rank mandatory pairings and twelve-hour automatic fallback remain intact. Assignment notices now instruct players to use Desafiar and the usual form.
+- Local typecheck, all 631 tests and production build pass. Both updated mandatory-control browser tests and all three existing manual-matchmaking tests pass on isolated demo data. The new scenario verifies no confirmation button, fixed opponent, no opponent selector, four optional time proposals, the correct future week, ordinary pending/acceptance flow and navigation into the created game. No live league records were changed.
+
+## Version 2.0.3 LIVE verified — 24 November 2026
+
+- Actions run 45465180292 passed all required checks and deployed exact revision 8acae777692642e2fe15233d52abef7f7ef3de02. Independent public /api/health returned {"ok":true}. No workflow bypass or manual deployment occurred. The subsequent player-flow clarification is addressed in v2.0.4 above; the arbitrary-rank and immediate admin-booking changes are retained.
+
+## Version 2.0.3 — mandatory-game authority, confirmation and immediate booking — 24 November 2026
+
+- Follow-up to the released papéis changes: user requested mandatory pairings without ranking-distance restrictions, usable player confirmation for Horácio, and immediate admin scheduling without waiting twelve hours. Implemented and locally validated; submitting through the authorized deploy-branch workflow. Deployment completion is not yet verified.
+- Admin-selected mandatory pairings bypass rank direction, distance, title eligibility, weekly-role and ordinary challenge cooldown restrictions. Players cannot select arbitrary unrestricted opponents: the exception requires the exact published assignment. Active/approved teams, composition, duplicate commitments, unfinished rematches and consecutive-week repeat guards remain enforced; ordinary player challenges keep their existing rules.
+- New mandatory.matchup.confirm validates ownership by either attacker teammate, respects the assignment's original week and is idempotent after creation. Desafios explains confirmation and links directly to the created game to arrange the time. Waiting assignments hide contradictory ordinary-challenge guidance. Assignment notifications now link directly to confirmation, including already-sent notices through their legacy event identifier.
+- New admin.week.matchup.schedule atomically creates and books a published waiting assignment through the existing domain commands. Marcar e confirmar agora collects date/time/court/duration/note; no player confirmation or twelve-hour wait is required. Stale assignment versions, court/player conflicts, availability and deadlines remain validated. Failed booking rolls back creation, assignment linkage and notifications; successful booking sends only final scheduling notices. Confirmation increments plan versions to reject stale administrative actions. The twelve-hour worker fallback remains and accepts distant mandatory pairings too.
+- Local validation: typecheck, all 628 tests and production build pass. Seven relevant browser checks pass with fresh demo data for each file: new mandatory controls (2), existing manual matchmaking (3), republication and weekly workspace (2). New browser controls are included in required CI. An initial combined-file invocation mixed demo state; files pass with the same isolation used by CI. git diff --check passes. No real game was scheduled or rescheduled during implementation; no times/courts were invented for Horácio.
+
+## Version 2.0.2 LIVE verified — 24 November 2026
+
+- User authorized deployment of the published-paper editing/republication and mandatory-publication fixes. Actions run 45403730800 passed all required checks and the deploy job for exact revision f0198eee0bc8bd78a466b13a0c9cf3138a959d6c. The added republication browser scenario is included in the required workflow; no checks were removed, cancelled or bypassed.
+- Deployment logs confirm the validated revision on trading-bot-vm, reuse of cached Docker build layers, and successful public health verification. Independent post-deployment public /api/health returned {"ok":true}.
+- Published papéis can be edited, saved privately and republished for teams without existing commitments while other games are scheduled. Only changed players receive republication notifications. Existing games, schedules, rankings, deadlines and opening settings are preserved. Mandatory saved drafts can be published together while unrelated games await scheduling; direct individual assignment still needs no second publication.
+- No manual deployment, infrastructure reconfiguration or live league-data rewrite was performed. This follow-up records the release only; retain it locally without triggering another production deployment for documentation.
+
+## Version 2.0.2 — published-paper revisions and mandatory publication, deployment submitted — 24 November 2026
+
+- User requested editing, saving and republishing already-published papéis despite other games being scheduled, plus mandatory-game publication while some teams still lack a challenge or schedule. Implemented and locally validated; the user subsequently authorized deployment. Submitting through the existing deploy-branch Actions workflow with every required check retained, including the new republication browser scenario. Deployment completion is not yet verified. Existing deploy branch was already one documentation commit ahead of origin; that work is preserved.
+- Published divisions now save private divisionRoleDrafts through admin.week.division.save without replacing live assignments or notifying players. Admin cards offer Guardar alterações and Republicar papéis; saved revisions survive reload. admin.week.division.publish revalidates and applies only actual role changes, audits before/after and notifies only changed players. Original publication/opening configuration and untouched base/dynamic roles stay intact.
+- The old division-wide challenge block now protects only teams with existing non-cancelled/refused/expired challenges or waiting mandatory assignments. Scheduled/completed games, bookings, results, rankings, unrelated divisions and deadlines are not rewritten. A team committing after a draft was saved is revalidated at publication; the UI reloads its current protected role. Previous weeks cannot be edited. Private revision data and revision-save audit details are removed from player views.
+- Legacy saved mandatory pairs have an optional Publicar jogos obrigatórios action, enabled even with other games awaiting schedules or other teams without challenges. Individual/direct assignment still assigns immediately without a second publication. The existing twelve-hour attacker window remains unchanged.
+- Validation: npm run typecheck, all 614 tests and npm run build pass. Browser checks pass for the new saved/reloaded/republication and mandatory-publication scenario, the existing admin weekly workspace scenario, and all three existing manual-matchmaking scenarios. Updated the legacy browser assertion to recognise the newly requested optional bulk-publication action while still verifying individual assignment needs no extra step. git diff --check passes. Public /api/health read returned {"ok":true}; production still runs the previous release and no live league data was changed.
+
 ## Version 2.0.1 LIVE and missing games restored — 23 November 2026
 
 - Repaired final weekly-teams browser assertion: v2.0.1 deliberately displays Jornada 2, while the test still expected Semana 2. Latest failed run 45097916592 had already passed every preceding required check. Local typecheck, all 611 tests, production build and weekly-teams browser scenario pass.

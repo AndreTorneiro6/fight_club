@@ -1,4 +1,10 @@
 "use client";
+import { matchdayWeekLabel } from "@/lib/matchday";
+import {
+  isDraftMatchup,
+  isWaitingMatchup,
+  playerMandatoryMatchups,
+} from "@/lib/mandatory-matchups";
 import { canBeChallenged, canChallenge } from "@/lib/weekly-role-rules";
 import {
   adminMatchmakingEnabled,
@@ -166,6 +172,7 @@ import {
   fmtTime,
   involves,
   terminal,
+  playLimit,
 } from "@/lib/rules";
 import {
   defaultSettings,
@@ -182,6 +189,7 @@ import {
   WeekNavigation,
   WeeklyQueueNotice,
 } from "./weekly-controls";
+import { ClubRegulation } from "./club-regulation";
 import {
   weeklyWindow,
   weeklyRole,
@@ -1699,6 +1707,23 @@ function RankingTable({
     [target, setTarget] = useState<Player | null>(null),
     router = useRouter();
   const managed = usesManagedCompetition(s, p.divisionId);
+  // Why a team cannot be challenged only matters to who can attack this jornada.
+  const myRole = weeklyRole(s, p._id);
+  const showReasons =
+    !s.settings[0].weeklyCompetition || canChallenge(myRole);
+  const roleMessage =
+    !s.settings[0].weeklyCompetition ||
+    managed ||
+    p.spectator ||
+    divisionId !== p.divisionId
+      ? null
+      : myRole === "attack"
+        ? "Estás em Ataque nesta jornada: podes desafiar as duplas disponíveis."
+        : myRole === "defense"
+          ? "Estás em Defesa nesta jornada: aguarda um desafio."
+          : myRole === "super_attack"
+            ? "Estás em Combo nesta jornada: podes desafiar e ser desafiado."
+            : "O teu papel desta jornada ainda não foi publicado.";
   const previousPositions = new Map(
     rankingEntries(
       s.players.map((member) => ({
@@ -1710,6 +1735,11 @@ function RankingTable({
   );
   return (
     <>
+      {roleMessage && (
+        <p className="inset" role="status">
+          {roleMessage}
+        </p>
+      )}
       <div className="ranking-row ranking-header">
         <span>#</span>
         <span>Equipa / Jogador</span>
@@ -1781,6 +1811,7 @@ function RankingTable({
                   s={s}
                   player={entry.members[0]}
                   team={entry.members}
+                  showPreviousWeek={false}
                 />
                 {targetMember &&
                   s.settings[0].weeklyCompetition &&
@@ -1855,7 +1886,9 @@ function RankingTable({
                     Desafiar
                   </button>
                 ) : (
-                  <small className="muted">{teamMessage}</small>
+                  (ownTeam || showReasons) && (
+                    <small className="muted">{teamMessage}</small>
+                  )
                 )}
               </div>
             </div>
@@ -1973,7 +2006,7 @@ function ChallengeCard({ s, c }: { s: View; c: Challenge }) {
             <CalendarDays size={11} />{" "}
             {when
               ? `${fmtDate(when)} · ${fmtTime(when)}`
-              : `Até ${fmtDate(c.playBy)}`}
+              : "Por marcar"}
           </small>
         </div>
       </Link>
@@ -1987,6 +2020,7 @@ function Challenges(a: Actions) {
     [filter, setFilter] = useState(s.actor.role === "admin" ? "all" : "active"),
     [scope, setScope] = useState(s.actor.role === "admin" ? "league" : "mine"),
     [target, setTarget] = useState<Player | null>(null),
+    [targetWeek, setTargetWeek] = useState<string>(),
     [assign, setAssign] = useState(false),
     [division, setDivision] = useState("all"),
     [state, setState] = useState("all");
@@ -2038,6 +2072,7 @@ function Challenges(a: Actions) {
           : ""
       : "";
   const ownTeamCommitment = weeklyTeamCommitment(s, p._id);
+  const hasMandatoryAssignment = playerMandatoryMatchups(s, p._id).length > 0;
   const blockedReason =
     (adminMatchmakingEnabled(s, p.divisionId)
       ? ADMIN_MATCHMAKING_MESSAGE
@@ -2080,7 +2115,8 @@ function Challenges(a: Actions) {
               <Swords size={15} />
               Atribuir ataque / defesa
             </button>
-          ) : adminMatchmakingEnabled(s, p.divisionId) ||
+          ) : hasMandatoryAssignment ||
+            adminMatchmakingEnabled(s, p.divisionId) ||
             ownTeamCommitment ||
             (s.settings[0].weeklyCompetition &&
               (!canChallenge(weeklyRole(s, p._id)) ||
@@ -2112,7 +2148,15 @@ function Challenges(a: Actions) {
           </Link>
         </section>
       ) : (
-        <WeeklyRoles s={s} run={a.run} busy={a.busy} onChallenge={setTarget} />
+        <WeeklyRoles
+          s={s}
+          run={a.run}
+          busy={a.busy}
+          onChallenge={(player, weekStart) => {
+            setTargetWeek(weekStart);
+            setTarget(player);
+          }}
+        />
       )}
       {admin && !managed && !s.settings[0].weeklyCompetition ? (
         <div className="inset space-top" style={{ marginBottom: 20 }}>
@@ -2125,6 +2169,7 @@ function Challenges(a: Actions) {
         </div>
       ) : (
         !managed &&
+        !hasMandatoryAssignment &&
         !openingBlock &&
         blockedReason && (
           <div
@@ -2366,7 +2411,11 @@ function Challenges(a: Actions) {
         <ChallengeComposer
           {...a}
           target={target}
-          close={() => setTarget(null)}
+          weekStart={targetWeek}
+          close={() => {
+            setTarget(null);
+            setTargetWeek(undefined);
+          }}
         />
       )}
       {assign && <AssignmentDialog {...a} close={() => setAssign(false)} />}
@@ -2391,12 +2440,13 @@ function ChallengeDetail(a: Actions & { id: string }) {
     : undefined;
   const canRespondByRole =
     !s.settings[0].weeklyCompetition ||
-    ((s.weeklyRounds.find(
-      (r) =>
-        r.weekStart ===
-        (c.weekStart ??
-          weeklyWindow(s, [c.challengerId, c.defenderId]).weekStart),
-    )?.weekType === "OPEN_ATTACK" ||
+    ((c.mandatoryAssignment ||
+      s.weeklyRounds.find(
+        (r) =>
+          r.weekStart ===
+          (c.weekStart ??
+            weeklyWindow(s, [c.challengerId, c.defenderId]).weekStart),
+      )?.weekType === "OPEN_ATTACK" ||
       canBeChallenged(weeklyRole(s, c.defenderId, Date.now(), c.weekStart))) &&
       weeklyResponsePriority?.eligible);
   const mySlots = s.slots.filter(
@@ -2415,7 +2465,7 @@ function ChallengeDetail(a: Actions & { id: string }) {
     c.durationMinutes,
     s.settings[0].slotStepMinutes,
     Date.now(),
-    Date.parse(c.playBy),
+    playLimit(s, c),
   );
   const name = (id: string) => challengeTeamName(c, id, s.players);
   return (
@@ -2593,8 +2643,8 @@ function ChallengeDetail(a: Actions & { id: string }) {
               <div className="stack">
                 <p style={{ fontSize: 12 }}>
                   Cada dupla propõe uma janela. Qualquer parceiro pode gerir os
-                  horários. O jogo dura {c.durationMinutes} minutos e tem de
-                  terminar até {fmtDate(c.playBy)}.
+                  horários. O jogo dura {c.durationMinutes} minutos e não tem prazo
+                  para ser jogado.
                 </p>
                 <div>
                   <h3 style={{ marginBottom: 12 }}>A tua disponibilidade</h3>
@@ -2736,12 +2786,13 @@ function ChallengeDetail(a: Actions & { id: string }) {
           )}
         </div>
         <div className="stack" style={{ alignContent: "start" }}>
-          <Section title="Prazos do desafio">
+          <Section title="Datas do desafio">
             <div className="stack">
               {[
                 ["Criado em", c.createdAt],
-                ["Marcar até", c.scheduleBy],
-                ["Jogar até", c.playBy],
+                ...(c.status === "pending"
+                  ? [["Aceitar até", c.respondBy]]
+                  : []),
               ].map(([label, value]) => (
                 <div className="row between" key={label}>
                   <small>{label}</small>
@@ -2835,7 +2886,7 @@ function WeeklySuggestions({ s, run, c, busy }: Actions & { c: Challenge }) {
       start.setHours(h, m, 0, 0);
       end.setHours(eh, em, 0, 0);
       if (
-        end.getTime() <= Date.parse(c.playBy) &&
+        end.getTime() <= playLimit(s, c) &&
         !s.exceptions.some(
           (x) =>
             x.playerId === s.actor.playerId &&
@@ -4789,10 +4840,10 @@ function AdminDivisionMatchmaking(
   const divisions = s.divisions.filter(
     (d) => !usesManagedCompetition(s, d._id),
   );
-  const weeks = manualMatchmakingWeeks(s);
   const [division, setDivision] = useState(
     a.context?.division ?? divisions[0]?._id ?? "",
   );
+  const weeks = manualMatchmakingWeeks(s, Date.now(), division);
   const [week, setWeek] = useState(
     a.context?.week ?? weeks[1] ?? weeks[0] ?? "",
   );
@@ -4809,10 +4860,10 @@ function AdminDivisionMatchmaking(
     );
   if (!s.settings[0].weeklyCompetition || !divisions.length || !weeks.length)
     return null;
-  const manual = adminMatchmakingEnabled(s, division, week);
   const plan = s.weeklyRounds.find((r) => r.weekStart === week)
     ?.manualMatchups?.[division] ?? { version: 0, pairs: [] };
-  const draft = plan.pairs.filter((p) => !p.challengeId);
+  const draft = plan.pairs.filter(isDraftMatchup);
+  const waiting = plan.pairs.filter(isWaitingMatchup);
   const games = s.challenges.filter(
     (c) =>
       c.divisionId === division &&
@@ -4831,7 +4882,7 @@ function AdminDivisionMatchmaking(
   const free = teams.filter(
     (t) =>
       !games.some((c) => involves(c, t.members[0]._id, s.players)) &&
-      !draft.some((p) =>
+      ![...draft, ...waiting].some((p) =>
         t.members.some(
           (m) => m._id === p.challengerId || m._id === p.defenderId,
         ),
@@ -4844,7 +4895,7 @@ function AdminDivisionMatchmaking(
         {!a.context && (
           <>
             <label>
-              Semana dos jogos a definir
+              Jornada a definir
               <select
                 value={week}
                 disabled={busy}
@@ -4855,7 +4906,7 @@ function AdminDivisionMatchmaking(
               >
                 {weeks.map((w) => (
                   <option key={w} value={w}>
-                    Semana de {w}
+                    {matchdayWeekLabel(s, w, division)}
                     {w === weeks[0] ? " · atual" : ""}
                   </option>
                 ))}
@@ -4880,111 +4931,159 @@ function AdminDivisionMatchmaking(
             </label>
           </>
         )}
-        <label>
-          Quem define os confrontos
-          <select
-            value={manual ? "admin" : "standard"}
-            disabled={busy}
-            onChange={(e) =>
-              void run(
-                {
-                  type: "admin.division.matchmaking.set",
-                  divisionId: division,
-                  weekStart: week,
-                  manual: e.target.value === "admin",
-                },
-                "Modo atualizado apenas para a divisão e semana escolhidas.",
-              )
-            }
-          >
-            <option value="standard">
-              Jogadores e algoritmo · regras atuais
-            </option>
-            <option value="admin">Administração define os jogos</option>
-          </select>
-        </label>
         <p>
-          {manual
-            ? "Prepara os pares em rascunho e publica quando estiverem prontos. Só a publicação cria os desafios e avisa as duplas para combinar o horário."
-            : "Os jogadores e o algoritmo seguem as regras atuais nesta divisão e semana. Podes preparar qualquer semana futura da época em modo de administração."}
+          Define apenas os jogos obrigatórios necessários. Ao guardar, o
+          adversário fica atribuído e a dupla atacante tem 12 horas para enviar
+          o desafio; depois, o jogo é criado automaticamente. As restantes
+          duplas continuam a desafiar normalmente.
         </p>
         <small>
-          Jornada de {week} · {games.length} jogos publicados · {draft.length}{" "}
-          pares em rascunho · {free.length} duplas sem jogo.
+          {matchdayWeekLabel(s, week, division)} · {games.length} jogos criados · {draft.length}{" "}
+          pares por atribuir · {waiting.length} a aguardar desafio ·{" "}
+          {free.length} duplas sem jogo.
         </small>
-        {manual && (
-          <>
-            <p>
-              As regras de ranking, título e repetição mantêm-se. Os limites
-              ativos e a composição das duplas são novamente validados ao
-              publicar. Outras semanas não são alteradas.
-            </p>
+        <>
+          <p>
+            O administrador pode escolher quaisquer duas duplas disponíveis,
+            independentemente da posição, alcance, título ou papel semanal.
+            Mantêm-se as verificações de repetição, composição e jogos já
+            atribuídos. Podes lançar o desafio imediatamente e avisar as duas
+            duplas, sem esperar as 12 horas. O horário é combinado depois.
+          </p>
+          <button
+            className="primary"
+            disabled={busy || free.length < 2}
+            onClick={() => setAssigning(true)}
+          >
+            Definir jogo obrigatório
+          </button>
+          {!!draft.length && (
             <button
               className="primary"
-              disabled={busy || free.length < 2}
-              onClick={() => setAssigning(true)}
+              disabled={busy}
+              onClick={() =>
+                void run(
+                  {
+                    type: "admin.week.matchups.publish",
+                    weekStart: week,
+                    divisionId: division,
+                    expectedVersion: plan.version,
+                  },
+                  "Jogos obrigatórios atribuídos. As duplas atacantes têm 12 horas para enviar o desafio.",
+                )
+              }
             >
-              {a.context ? "Adicionar par ao rascunho" : "Definir jogo"}
+              Publicar jogos obrigatórios
             </button>
-            {draft.map((pair) => (
-              <div key={pair.id} className="inset row between wrap">
-                <span>
-                  {name(pair.challengerId)} × {name(pair.defenderId)} · Rascunho
-                </span>
-                <button
-                  disabled={busy}
-                  onClick={() =>
-                    void run(
-                      {
-                        type: "admin.week.matchup.remove",
-                        weekStart: week,
-                        divisionId: division,
-                        pairId: pair.id,
-                        expectedVersion: plan.version,
-                      },
-                      "Par removido do rascunho.",
-                    )
-                  }
-                >
-                  Remover par
-                </button>
-              </div>
-            ))}
-            {draft.length > 0 && (
+          )}
+          <small>
+            Os jogos por agendar não impedem atribuir jogos às restantes duplas
+            sem desafio.
+          </small>
+          {draft.map((pair) => (
+            <div key={pair.id} className="inset row between wrap">
+              <span>
+                {name(pair.challengerId)} × {name(pair.defenderId)} · Por
+                atribuir
+              </span>
               <button
-                disabled={busy}
                 className="primary"
+                disabled={busy}
                 onClick={() =>
                   void run(
                     {
-                      type: "admin.week.matchups.publish",
+                      type: "admin.week.matchup.assign",
                       weekStart: week,
                       divisionId: division,
+                      pairId: pair.id,
+                      challengerId: pair.challengerId,
+                      defenderId: pair.defenderId,
                       expectedVersion: plan.version,
                     },
-                    "Jogos publicados. As duplas foram notificadas.",
+                    "Jogo atribuído. A dupla atacante tem 12 horas para enviar o desafio.",
                   )
                 }
               >
-                {a.context
-                  ? "Publicar jogos obrigatórios"
-                  : "Publicar jogos desta semana"}
+                Atribuir jogo
               </button>
-            )}
-            {free.length > 0 && (
-              <details>
-                <summary>Duplas sem jogo nesta jornada</summary>
-                <ul>
-                  {free.map((t) => (
-                    <li key={t.id}>
-                      {t.members.map((p) => p.name).join(" + ")}
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            )}
-          </>
-        )}
+              <button
+                disabled={busy}
+                onClick={() =>
+                  void run(
+                    {
+                      type: "admin.week.matchup.remove",
+                      weekStart: week,
+                      divisionId: division,
+                      pairId: pair.id,
+                      expectedVersion: plan.version,
+                    },
+                    "Par removido do rascunho.",
+                  )
+                }
+              >
+                Remover par
+              </button>
+            </div>
+          ))}
+          {waiting.map((pair) => (
+            <div key={pair.id} className="inset row between wrap">
+              <span>
+                {name(pair.challengerId)} × {name(pair.defenderId)} · Aguarda
+                desafio até{" "}
+                {new Date(pair.mandatoryPendingUntil!).toLocaleString("pt-PT", {
+                  timeZone: "Europe/Lisbon",
+                  dateStyle: "short",
+                  timeStyle: "short",
+                })}
+              </span>
+              <button
+                className="primary"
+                disabled={busy}
+                onClick={() =>
+                  void run(
+                    {
+                      type: "admin.week.matchup.launch",
+                      weekStart: week,
+                      divisionId: division,
+                      pairId: pair.id,
+                      expectedVersion: plan.version,
+                    },
+                    "Desafio lançado. As duas duplas foram notificadas para combinar o horário.",
+                  )
+                }
+              >
+                Lançar desafio agora
+              </button>
+              <button
+                disabled={busy}
+                onClick={() =>
+                  void run(
+                    {
+                      type: "admin.week.matchup.remove",
+                      weekStart: week,
+                      divisionId: division,
+                      pairId: pair.id,
+                      expectedVersion: plan.version,
+                    },
+                    "Jogo retirado. As duplas foram notificadas.",
+                  )
+                }
+              >
+                Retirar jogo
+              </button>
+            </div>
+          ))}
+          {free.length > 0 && (
+            <details>
+              <summary>Duplas sem jogo nesta jornada</summary>
+              <ul>
+                {free.map((t) => (
+                  <li key={t.id}>{t.members.map((p) => p.name).join(" + ")}</li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </>
         {games.map((c) => (
           <Link key={c._id} href={"/desafios/" + c._id}>
             #{c.number} · {challengeTeamName(c, c.challengerId, s.players)} ×{" "}
@@ -5129,13 +5228,13 @@ function AdminChallenges(a: Actions) {
             </select>
           </label>
           <label>
-            Semana dos jogos
+            Jornada dos jogos
             <select
-              aria-label="Filtrar semana dos desafios"
+              aria-label="Filtrar jornada dos desafios"
               value={week}
               onChange={(e) => setWeek(e.target.value)}
             >
-              <option value="all">Todas as semanas</option>
+              <option value="all">Todas as jornadas</option>
               {[
                 ...new Set(
                   s.challenges
@@ -5147,7 +5246,7 @@ function AdminChallenges(a: Actions) {
                 .reverse()
                 .map((w) => (
                   <option key={w} value={w}>
-                    Semana de {w}
+                    {matchdayWeekLabel(s, w)}
                   </option>
                 ))}
             </select>
@@ -6159,7 +6258,12 @@ const settingLabels: Record<
     | "prizes"
     | "contentVersion"
     | "divisionChallengeDistances"
+    | "ouroNormalReach"
+    | "extendDays"
+    | "playDays"
+    | "scheduleDays"
     | "weeklyDynamicDivisionIds"
+    | "weeklyDynamicRoles"
     | "manualMatchmakingDivisionIds"
   >,
   string
@@ -6167,8 +6271,6 @@ const settingLabels: Record<
   leagueEmailsEnabled:
     "Permitir notificações da liga por email · desativado: apenas questões de conta",
   weeklyCompetition: "Competição semanal · um jogo e papéis publicados",
-  weeklyDynamicRoles:
-    "Ajustar papéis e atribuir emparelhamentos obrigatórios pela prioridade",
   weeklyMandatoryChallenges:
     "Desafios semanais obrigatórios · combinar apenas horário",
   autoWeeklyRoles: "Gerar rascunhos de papéis automaticamente",
@@ -6180,14 +6282,11 @@ const settingLabels: Record<
   weeklyRankingHour: "Hora do resumo semanal · Portugal · 0–23",
   requireClubConfirmation: "Exigir confirmação do clube e campo",
   initialSuggestionCount: "Opções iniciais de calendário · 3 ou 4",
-  ouroNormalReach: "Ouro · posições de alcance normal",
   maxPositionsAbove: "Posições que pode desafiar acima",
   maxActiveChallenges:
     "Máximo de desafios simultâneos · fora da competição semanal",
   minDaysBetween: "Intervalo mínimo entre desafios · dias",
   acceptHours: "Prazo para aceitar · horas",
-  scheduleDays: "Prazo para marcar · dias",
-  playDays: "Prazo para jogar · dias",
   matchMinutes: "Duração do jogo · minutos",
   slotStepMinutes: "Intervalo entre horários · minutos",
   rankingModel: "Modelo de ranking",
@@ -6203,13 +6302,10 @@ const settingLabels: Record<
   titleChangesOnWin: "Transferir título se o contender vencer",
   titleAffectsRanking: "Title Fight altera o ranking",
   seasonMonths: "Duração sugerida de época · meses",
-  extendDays: "Prolongamento de prazos · dias",
   extendResponseHours: "Prolongamento de resposta · horas",
 };
 function Rules({ s, run, busy }: Actions) {
   const [settings, setSettings] = useState({
-    weeklyDynamicRoles: false,
-    weeklyDynamicDivisionIds: s.divisions.map((d) => d._id),
     divisionChallengeDistances: {},
     weeklyMandatoryChallenges: false,
     autoWeeklyRoles: true,
@@ -6221,8 +6317,6 @@ function Rules({ s, run, busy }: Actions) {
     ...s.settings[0],
   });
   const incomingSettings = JSON.stringify({
-    weeklyDynamicRoles: false,
-    weeklyDynamicDivisionIds: s.divisions.map((d) => d._id),
     divisionChallengeDistances: {},
     weeklyMandatoryChallenges: false,
     autoWeeklyRoles: true,
@@ -6293,38 +6387,12 @@ function Rules({ s, run, busy }: Actions) {
         </p>
         <div className="form-grid">
           {s.divisions.map((d) => (
-            <label className="check" key={`dynamic-${d._id}`}>
-              <input
-                type="checkbox"
-                checked={(
-                  settings.weeklyDynamicDivisionIds ??
-                  s.divisions.map((d) => d._id)
-                ).includes(d._id)}
-                onChange={(e) => {
-                  const ids =
-                    settings.weeklyDynamicDivisionIds ??
-                    s.divisions.map((d) => d._id);
-                  setSettings({
-                    ...settings,
-                    weeklyDynamicDivisionIds: e.target.checked
-                      ? [...ids, d._id]
-                      : ids.filter((id) => id !== d._id),
-                  });
-                }}
-              />
-              Papéis dinâmicos · {d.name}
-            </label>
-          ))}
-          {s.divisions.map((d) => (
             <label key={d._id}>
               Distância de ataque · {d.name}
               <select
                 aria-label={`Distância de ataque · ${d.name}`}
                 disabled={busy}
-                value={
-                  settings.divisionChallengeDistances?.[d._id] ??
-                  settings.maxPositionsAbove
-                }
+                value={challengeDistance(s, d._id)}
                 onChange={async (e) => {
                   const distance = Number(e.target.value);
                   const result = await run(
@@ -7007,13 +7075,18 @@ function Statistics({ s }: Actions) {
 }
 
 function ChallengeComposer(
-  a: Actions & { target: Player; close: () => void; titleFight?: boolean },
+  a: Actions & {
+    target: Player;
+    close: () => void;
+    titleFight?: boolean;
+    weekStart?: string;
+  },
 ) {
   const { s, target, close, run, busy, notify } = a,
     p = s.players.find((p) => p._id === s.actor.playerId)!,
     router = useRouter();
   const weeklyWindowValue = s.settings[0].weeklyCompetition
-    ? weeklyWindow(s, [p._id, target._id])
+    ? weeklyWindow(s, [p._id, target._id], Date.now(), a.weekStart)
     : undefined;
   const [proposals, setProposals] = useState(() =>
       initialProposals(s, p, Date.now(), weeklyWindowValue),
@@ -7086,7 +7159,9 @@ function ChallengeComposer(
           <p className="inset">
             {weeklyWindowValue.deferredUntil
               ? `Desafio adiado por férias: o jogo pode realizar-se a partir de ${weeklyWindowValue.deferredUntil}.`
-              : "Um jogo por dupla nesta semana. Os adversários apresentados respeitam o tipo de semana e a distância configurada."}
+              : a.weekStart
+                ? "Jogo obrigatório: o teu adversário já está definido. Envia o desafio e propõe horários como nos restantes jogos."
+                : "Um jogo por dupla nesta semana. Os adversários apresentados respeitam o tipo de semana e a distância configurada."}
           </p>
         )}
         <label className="check">
@@ -7224,11 +7299,7 @@ function AssignmentDialog(
   const attackerIds = teamMembers(s.players, attacker).map(
     (member) => member._id,
   );
-  const manual = adminMatchmakingEnabled(
-    s,
-    division,
-    a.draftWeekStart ?? c?.weekStart,
-  );
+  const manual = !!a.draftWeekStart;
   const reason =
     !c && attacker && defender
       ? a.draftWeekStart
@@ -7253,7 +7324,7 @@ function AssignmentDialog(
           const result = await run(
             {
               type: a.draftWeekStart
-                ? "admin.week.matchup.add"
+                ? "admin.week.matchup.assign"
                 : c
                   ? "admin.challenge.assign"
                   : "admin.challenge.create",
@@ -7268,7 +7339,7 @@ function AssignmentDialog(
               defenderId: defender,
             },
             a.draftWeekStart
-              ? "Confronto guardado no rascunho. Publica os jogos quando estiverem prontos."
+              ? "Jogo obrigatório atribuído. A dupla atacante tem 12 horas para enviar o desafio."
               : c
                 ? "Papéis atualizados. O defensor recebe um novo pedido de aceitação."
                 : "Desafio atribuído. Jogadores notificados.",
@@ -7281,7 +7352,7 @@ function AssignmentDialog(
       >
         <p style={{ fontSize: 12 }}>
           {a.draftWeekStart
-            ? `Escolhe as duplas para a semana de ${a.draftWeekStart}. O par fica em rascunho até publicares os jogos.`
+            ? `Escolhe quaisquer duas duplas disponíveis para a ${matchdayWeekLabel(s, a.draftWeekStart, division)}, sem limite de posições. Ao guardar, a dupla atacante usa Desafiar em Desafios. Podes lançar o desafio imediatamente em Jogos obrigatórios, sem definir horários nem esperar as 12 horas.`
             : manual
               ? "Escolhe as duas duplas. O jogo fica atribuído e ambas são notificadas para combinar o horário. Os papéis semanais e o algoritmo não escolhem o adversário."
               : "Define quem ataca e quem defende neste desafio. A intervenção fica no histórico. Os dois jogadores recebem uma notificação."}
@@ -7382,7 +7453,7 @@ function AssignmentDialog(
           <Sword size={15} />
           <Shield size={15} />
           {a.draftWeekStart
-            ? "Guardar par no rascunho"
+            ? "Atribuir jogo obrigatório"
             : manual
               ? "Definir jogo e notificar duplas"
               : "Guardar atribuição"}
@@ -7447,8 +7518,8 @@ function LeagueInformation(a: Actions & { page: "regras" | "premios" }) {
     [
       "Prazos",
       rules.weeklyCompetition && rules.weeklyMandatoryChallenges
-        ? "Não é necessário aceitar o adversário. O prazo para combinar e jogar é apresentado no desafio da jornada."
-        : `${rules.acceptHours} horas para aceitar, ${rules.scheduleDays} dias para marcar após a aceitação e ${rules.playDays} dias para jogar após a criação.`,
+        ? "Não é necessário aceitar o adversário. Não há prazo para combinar e jogar."
+        : `${rules.acceptHours} horas para aceitar. Depois de aceite, não há prazo para marcar nem para jogar.`,
     ],
     [
       "Marcação",
@@ -7515,8 +7586,9 @@ function LeagueInformation(a: Actions & { page: "regras" | "premios" }) {
           ) : undefined
         }
       />
+      {isRules && <ClubRegulation />}
       {isRules ? (
-        <div className="detail-grid">
+        <div className="detail-grid" style={{ marginTop: 22 }}>
           <Section
             title="Regras em vigor"
             right={<BookOpen size={19} className="gold" />}
@@ -7536,15 +7608,14 @@ function LeagueInformation(a: Actions & { page: "regras" | "premios" }) {
             </div>
           </Section>
           <div className="stack" style={{ alignContent: "start" }}>
-            <Section title="Regulamento do clube">
+            <Section title="Regulamento complementar">
               {rules.rulesText ? (
                 <p style={{ whiteSpace: "pre-wrap", fontSize: 13 }}>
                   {rules.rulesText}
                 </p>
               ) : (
                 <p>
-                  O regulamento complementar será publicado pelo clube. As
-                  regras de competição em vigor estão descritas ao lado.
+                  O clube ainda não publicou informação complementar.
                 </p>
               )}
             </Section>
@@ -7778,7 +7849,7 @@ function AdminScheduleRecord({
     c.durationMinutes,
     s.settings[0].slotStepMinutes,
     0,
-    Date.parse(c.playBy),
+    playLimit(s, c),
   );
   const proposal = c.scheduleProposal;
   const chosen = (x: Slot) =>
@@ -7870,7 +7941,7 @@ function ChallengeCalendar(a: Actions & { c: Challenge }) {
     c.durationMinutes,
     s.settings[0].slotStepMinutes,
     Date.now(),
-    Date.parse(c.playBy),
+    playLimit(s, c),
   );
   const proposal = c.scheduleProposal,
     myConfirmed =
@@ -8178,7 +8249,7 @@ function ChallengeCalendar(a: Actions & { c: Challenge }) {
                 disabled={
                   busy ||
                   selected < clubDay(Date.now()) ||
-                  selected > clubDay(c.playBy)
+                  selected > clubDay(playLimit(s, c))
                 }
                 onClick={() => setAdding(true)}
               >

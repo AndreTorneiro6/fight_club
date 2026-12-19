@@ -45,7 +45,7 @@ export function WeeklyTeamRoleHistory({
     <details className="weekly-role-history">
       <summary className="weekly-role-history-summary">
         <span className="weekly-history-week" title={day(history[0].week)}>
-          {matchdayWeekLabel(s, history[0].week)}
+          {matchdayWeekLabel(s, history[0].week, team[0]?.divisionId)}
         </span>
         <span
           className={`weekly-history-role ${history[0].final ?? "unassigned"}`}
@@ -66,7 +66,7 @@ export function WeeklyTeamRoleHistory({
           >
             <div className="row wrap">
               <strong className="weekly-history-week" title={day(h.week)}>
-                {matchdayWeekLabel(s, h.week)}
+                {matchdayWeekLabel(s, h.week, team[0]?.divisionId)}
               </strong>
               {index === 0 && (
                 <small className="weekly-history-latest-label">
@@ -121,9 +121,20 @@ export default function WeeklyTeamInsight({
             </span>
           ) : options.committed ? (
             <span>
-              Jogo definido:{" "}
+              {options.committed.mandatoryPendingUntil
+                ? "Jogo obrigatório atribuído:"
+                : "Jogo definido:"}{" "}
               {options.committed.side === "attack" ? "ataca" : "defende"} #
               {options.committed.rank} {options.committed.name}
+              {options.committed.mandatoryPendingUntil &&
+                " · Aguarda o desafio da dupla atacante."}
+            </span>
+          ) : options.mandatoryDraft ? (
+            <span>
+              Jogo obrigatório guardado:{" "}
+              {options.mandatoryDraft.side === "attack" ? "ataca" : "defende"} #
+              {options.mandatoryDraft.rank} {options.mandatoryDraft.name}.
+              Atribui este jogo em Jogos obrigatórios para o ativar.
             </span>
           ) : (
             <>
@@ -150,13 +161,6 @@ export default function WeeklyTeamInsight({
                   É uma opção de jogos; após cada desafio, o planeador recalcula
                   os restantes confrontos.
                 </small>
-              )}
-              {options.plannerRole && (
-                <span className="error">
-                  O planeador mudaria esta dupla para{" "}
-                  {roleLabel(options.plannerRole)} para manter o máximo de
-                  jogos.
-                </span>
               )}
             </>
           )}

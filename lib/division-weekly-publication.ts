@@ -1,12 +1,17 @@
+import { runningWeek } from "./matchday";
+import { matchdayWeekLabel } from "./matchday";
 import { randomUUID } from "node:crypto";
-import type { State, WeeklyRound } from "./types";
+import type { State, WeeklyRound, Actor } from "./types";
 import { ensure } from "./rules";
+import { challengeSide } from "./team-competition";
+import { effectiveRoles } from "./effective-roles";
 import { rankingEntries } from "./ranking-groups";
 import { weeklyPositionReason } from "./weekly";
+import { weeklyRolesProblem } from "./weekly-roles-check";
 import { weeklyPublishedAt } from "./weekly-publication";
 import { divisionRankingPublished } from "./round-transition";
 import { challengeDistance } from "./challenge-distance";
-import { clubWeek } from "./calendar";
+import { clubWeek, clubDay, addClubDays } from "./calendar";
 import { weeklyRoleName } from "./weekly-role-rules";
 export function divisionPaperSignature(
   s: State,
@@ -49,6 +54,23 @@ export function publishDivisionPapers(
     "Outro administrador alterou os papéis. Atualiza antes de continuar.",
     409,
   );
+  if (weeklyPublishedAt(r, divisionId) && !approve) {
+    const draft = r.divisionRoleDrafts?.[divisionId];
+    ensure(
+      draft,
+      "Os papéis já estão publicados. Guarda as alterações antes de republicar.",
+    );
+    return correctPublishedDivisionPapers(
+      s,
+      divisionId,
+      weekStart,
+      expectedVersion,
+      draft,
+      "Republicação dos papéis guardados pelo administrador.",
+      by,
+      timestamp,
+    );
+  }
   ensure(
     !weeklyPublishedAt(r, divisionId),
     "Os papéis desta divisão já estão publicados.",
@@ -77,6 +99,16 @@ export function publishDivisionPapers(
         !weeklyPositionReason(s.players, m._id, roles[0]!),
         "Papel incompatível com a posição da dupla.",
       );
+  }
+  // Automatic publications keep running; the rule applies to administrators.
+  if (!by.startsWith("system:")) {
+    const problem = weeklyRolesProblem(
+      s.players,
+      s.divisions.find((d) => d._id === divisionId)!,
+      r.assignments,
+      r.weekType,
+    );
+    ensure(!problem, problem ?? "");
   }
   const source = r.divisionTransitions?.[divisionId];
   if (source)
@@ -149,7 +181,7 @@ export function publishDivisionPapers(
         playerId: p._id,
         kind: "challenge",
         title: "Papel semanal publicado",
-        body: `Semana de ${weekStart}: ${weeklyRoleName(a.role)}. Consulta os papéis e a abertura dos desafios.`,
+        body: `${matchdayWeekLabel(s, weekStart, divisionId, timestamp)}: ${weeklyRoleName(a.role)}. Consulta os papéis e a abertura dos desafios.`,
         createdAt: now,
         read: false,
         dedupe,
@@ -174,8 +206,7 @@ export function publishDivisionPapers(
   return { id: r._id };
 }
 
-/** Corrects already-published roles of one division before it opens, while no
- * challenge exists yet. Only changed players are notified; history is audited. */
+/** Republish changed roles while preserving committed teams and existing games. */
 export function correctPublishedDivisionPapers(
   s: State,
   divisionId: string,
@@ -185,6 +216,8 @@ export function correctPublishedDivisionPapers(
   reason: string,
   by: string,
   timestamp: number,
+  /** False when only validating a draft, which releases nothing. */
+  releasing = true,
 ) {
   const r = s.weeklyRounds.find((r) => r.weekStart === weekStart);
   ensure(
@@ -201,14 +234,45 @@ export function correctPublishedDivisionPapers(
     "Só é possível corrigir papéis já publicados.",
   );
   ensure(
-    !s.challenges.some(
+    weekStart >= runningWeek(s, divisionId, timestamp),
+    "Escolhe uma semana atual ou futura.",
+  );
+  ensure(
+    new Set(changes.map((c) => c.playerId)).size === changes.length,
+    "Cada jogador só pode ter um papel.",
+  );
+  const liveRoles = effectiveRoles(r);
+  for (const change of changes) {
+    if (
+      liveRoles.find((a) => a.playerId === change.playerId)?.role ===
+      change.role
+    )
+      continue;
+    const committed = s.challenges.some(
       (c) =>
         c.divisionId === divisionId &&
+        !c.competitionRoundId &&
         (c.weekStart ?? clubWeek(c.createdAt).start) === weekStart &&
-        !["cancelled", "refused", "expired"].includes(c.status),
-    ),
-    "Já existem desafios nesta semana; os papéis não podem ser corrigidos.",
-  );
+        !["cancelled", "refused", "expired"].includes(c.status) &&
+        challengeSide(c, change.playerId, s.players),
+    );
+    const reserved = r.manualMatchups?.[divisionId]?.pairs.some(
+      (pair) =>
+        pair.publishedAt &&
+        !pair.challengeId &&
+        [pair.challengerId, pair.defenderId].some((id) =>
+          rankingEntries(s.players, divisionId).some(
+            (team) =>
+              team.members.some((m) => m._id === id) &&
+              team.members.some((m) => m._id === change.playerId),
+          ),
+        ),
+    );
+    ensure(
+      !committed && !reserved,
+      "Mantém os papéis das equipas que já têm desafios ou jogos obrigatórios nesta semana.",
+    );
+  }
   ensure(changes.length > 0, "Indica os papéis a corrigir.");
   for (const change of changes)
     ensure(
@@ -216,41 +280,62 @@ export function correctPublishedDivisionPapers(
         divisionId && r.assignments.some((a) => a.playerId === change.playerId),
       "Jogador sem papel publicado nesta divisão.",
     );
-  const before = r.assignments.filter((a) =>
-    changes.some((c) => c.playerId === a.playerId),
+  const actualChanges = changes.filter(
+    (change) =>
+      liveRoles.find((a) => a.playerId === change.playerId)?.role !==
+      change.role,
   );
-  r.assignments = r.assignments.map(
-    (a) => changes.find((c) => c.playerId === a.playerId) ?? a,
+  const before = liveRoles.filter((a) =>
+    actualChanges.some((c) => c.playerId === a.playerId),
   );
-  // Each team keeps a single role compatible with its position.
+  const nextRoles = liveRoles.map(
+    (a) => actualChanges.find((c) => c.playerId === a.playerId) ?? a,
+  );
+  // Validate the affected teams before applying anything. Untouched historical roles stay intact.
   for (const team of rankingEntries(s.players, divisionId)) {
-    const roles = team.members
-      .filter(
-        (m) =>
-          m.status === "active" &&
-          !m.awaitingApproval &&
-          !m.registrationRejectedAt,
-      )
-      .map((m) => r.assignments.find((a) => a.playerId === m._id)?.role);
-    if (!roles.length) continue;
+    if (
+      !team.members.some((m) => actualChanges.some((c) => c.playerId === m._id))
+    )
+      continue;
+    const active = team.members.filter(
+      (m) =>
+        m.status === "active" &&
+        !m.awaitingApproval &&
+        !m.registrationRejectedAt,
+    );
+    const roles = active.map(
+      (m) => nextRoles.find((a) => a.playerId === m._id)?.role,
+    );
     ensure(
       roles.every(Boolean) && new Set(roles).size === 1,
       "Atribui um único papel a todos os membros de cada dupla.",
     );
-    for (const m of team.members)
-      if (roles[0])
-        ensure(
-          !weeklyPositionReason(s.players, m._id, roles[0]),
-          "Papel incompatível com a posição da dupla.",
-        );
+    for (const m of active)
+      ensure(
+        !weeklyPositionReason(s.players, m._id, roles[0]!),
+        "Papel incompatível com a posição da dupla.",
+      );
   }
+  if (releasing && !by.startsWith("system:")) {
+    const problem = weeklyRolesProblem(
+      s.players,
+      s.divisions.find((d) => d._id === divisionId)!,
+      nextRoles,
+      r.weekType,
+    );
+    ensure(!problem, problem ?? "");
+  }
+  r.assignments = r.assignments.map(
+    (a) => actualChanges.find((c) => c.playerId === a.playerId) ?? a,
+  );
   if (r.dynamicAssignments)
     r.dynamicAssignments = r.dynamicAssignments.map(
-      (a) => changes.find((c) => c.playerId === a.playerId) ?? a,
+      (a) => actualChanges.find((c) => c.playerId === a.playerId) ?? a,
     );
+  if (r.divisionRoleDrafts) delete r.divisionRoleDrafts[divisionId];
   r.version = (r.version ?? 0) + 1;
   const now = new Date(timestamp).toISOString();
-  for (const change of changes) {
+  for (const change of actualChanges) {
     const old = before.find((b) => b.playerId === change.playerId);
     if (old?.role === change.role) continue;
     s.notifications.push({
@@ -258,7 +343,7 @@ export function correctPublishedDivisionPapers(
       playerId: change.playerId,
       kind: "challenge",
       title: "Papel semanal corrigido",
-      body: `Semana de ${weekStart}: o teu papel passou para ${weeklyRoleName(change.role)}. Consulta os papéis e a abertura dos desafios.`,
+      body: `${matchdayWeekLabel(s, weekStart, divisionId, timestamp)}: o teu papel passou para ${weeklyRoleName(change.role)}. Consulta os papéis e a abertura dos desafios.`,
       createdAt: now,
       read: false,
       dedupe: `division-papers-correction:${weekStart}:${divisionId}:${r.version}:${change.playerId}`,
@@ -275,7 +360,7 @@ export function correctPublishedDivisionPapers(
       weekStart,
       reason,
       before,
-      after: changes,
+      after: actualChanges,
       version: r.version,
     }),
   });
@@ -371,4 +456,170 @@ export function withdrawAutomaticDivisionPapers(
     }),
   });
   return { notificationIds, version: r.version };
+}
+
+/** Schedules the publication of a division's weekly papers. */
+export function scheduleDivisionPapersPublication(
+  s: State,
+  actor: Actor,
+  weekStart: string,
+  expectedVersion: number,
+  publishesAt: string | null,
+  reason: string,
+  timestamp = Date.now(),
+  divisionId: string,
+) {
+  ensure(
+    actor.role === "admin",
+    "Apenas administradores podem agendar a publicação dos papéis.",
+    403,
+  );
+  const r = s.weeklyRounds.find((r) => r.weekStart === weekStart);
+  ensure(r, "Papéis semanais não encontrados.", 404);
+  ensure(
+    Number.isInteger(expectedVersion) && (r.version ?? 0) === expectedVersion,
+    "Outro administrador alterou os papéis. Atualiza antes de continuar.",
+    409,
+  );
+  ensure(
+    typeof reason === "string" &&
+      reason.trim().length >= 3 &&
+      reason.length <= 2000,
+    "Indica o motivo da alteração.",
+  );
+  ensure(
+    !divisionId || s.divisions.some((d) => d._id === divisionId),
+    "Divisão inválida.",
+  );
+  ensure(
+    publishesAt !== null || !!divisionId,
+    "Seleciona uma divisão para aguardar publicação manual.",
+  );
+  ensure(
+    publishesAt === null ||
+      (Number.isFinite(Date.parse(publishesAt)) &&
+        Date.parse(publishesAt) >= timestamp),
+    "Escolhe uma publicação atual ou futura.",
+  );
+  if (publishesAt !== null)
+    for (const [d, source] of Object.entries(r.divisionTransitions ?? {})) {
+      if (divisionId && divisionId !== d) continue;
+      ensure(
+        divisionRankingPublished(
+          s,
+          r.seasonId!,
+          d,
+          source.previousWeek,
+          timestamp,
+        ),
+        "Publica primeiro o ranking semanal desta divisão.",
+      );
+    }
+  const canonical =
+    publishesAt === null ? null : new Date(publishesAt).toISOString();
+  ensure(
+    weekStart >= clubWeek(timestamp).start &&
+      (canonical === null ||
+        (clubDay(canonical) >= addClubDays(weekStart, -7) &&
+          Date.parse(canonical) <= Date.parse(clubWeek(weekStart).endsAt))),
+    "A publicação deve estar entre a semana anterior e o fim da semana dos jogos.",
+  );
+  const previous =
+    r.divisionPublications?.[divisionId]?.publishedAt ??
+    r.divisionPublications?.[divisionId]?.approvedAt;
+  r.divisionPublications ??= {};
+  const pub = (r.divisionPublications[divisionId] ??= {});
+  if (canonical !== null) {
+    pub.scheduledAt = canonical;
+  } else {
+    delete pub.scheduledAt;
+  }
+  r.version = (r.version ?? 0) + 1;
+  s.audit.push({
+    _id: randomUUID(),
+    userId: actor.userId,
+    action: "week.division.publication.scheduled",
+    details: JSON.stringify({
+      weekStart,
+      divisionId,
+      previous,
+      publishesAt: canonical,
+      reason: reason.trim(),
+    }),
+    createdAt: new Date(timestamp).toISOString(),
+  });
+  return { ok: true };
+}
+
+/** Configures a countdown delay for automatic publication of a division's weekly papers. */
+export function configureDivisionPapersPublicationDelay(
+  s: State,
+  actor: Actor,
+  input: {
+    weekStart: string;
+    divisionId: string;
+    expectedVersion: number;
+    minutes: number;
+    activate: boolean;
+    reason: string;
+  },
+  timestamp = Date.now(),
+) {
+  ensure(
+    actor.role === "admin",
+    "Apenas administradores podem configurar a contagem de publicação.",
+    403,
+  );
+  const r = s.weeklyRounds.find((r) => r.weekStart === input.weekStart);
+  ensure(r, "Papéis semanais não encontrados.", 404);
+  ensure(
+    s.divisions.some((d) => d._id === input.divisionId),
+    "Divisão inválida.",
+  );
+  ensure(
+    Number.isInteger(input.minutes) &&
+      input.minutes >= 0 &&
+      input.minutes <= 10080,
+    "Intervalo inválido.",
+  );
+  ensure(
+    (r.version ?? 0) === input.expectedVersion,
+    "Outro administrador alterou os papéis. Atualiza antes de continuar.",
+    409,
+  );
+  ensure(input.reason.trim().length >= 3, "Indica o motivo.");
+  const publication = r.divisionPublications?.[input.divisionId];
+  if (publication?.approvedAt) {
+    ensure(input.activate, "Confirma a ativação da contagem.");
+    scheduleDivisionPapersPublication(
+      s,
+      actor,
+      input.weekStart,
+      input.expectedVersion,
+      new Date(timestamp + input.minutes * 60000).toISOString(),
+      input.reason,
+      timestamp,
+      input.divisionId,
+    );
+  } else {
+    ensure(!input.activate, "Aprova os papéis antes de ativar a contagem.");
+    r.version = (r.version ?? 0) + 1;
+  }
+  r.divisionPublicationDelays = {
+    ...r.divisionPublicationDelays,
+    [input.divisionId]: input.minutes,
+  };
+  s.audit.push({
+    _id: randomUUID(),
+    userId: actor.userId,
+    action: "week.division.publication.delay.configured",
+    createdAt: new Date(timestamp).toISOString(),
+    details: JSON.stringify({
+      ...input,
+      publishesAt: publication?.approvedAt
+        ? r.divisionPublications?.[input.divisionId]?.scheduledAt
+        : null,
+    }),
+  });
+  return { ok: true, version: r.version };
 }

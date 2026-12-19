@@ -1,5 +1,6 @@
 "use client";
-import OuroOpponentsControl from "./ouro-opponents-control";
+import { runningWeek } from "@/lib/matchday";
+import { ComboRoleIcon } from "./combo-role-icon";
 import {
   adminMatchmakingEnabled,
   ADMIN_MATCHMAKING_MESSAGE,
@@ -11,55 +12,26 @@ import {
 import { matchdayWeekLabel } from "@/lib/matchday";
 import { challengeDistance } from "@/lib/challenge-distance";
 import { firstCompetitionWeek, seasonWeek } from "@/lib/competition-calendar";
-import { teamPosition } from "@/lib/team-competition";
+import { challengeSide, teamPosition } from "@/lib/team-competition";
+import { teamMembers } from "@/lib/ranking-groups";
+import { playerMandatoryMatchups } from "@/lib/mandatory-matchups";
 import { useEffect, useState } from "react";
-import { dynamicRoleChanges } from "@/lib/dynamic-weekly";
+import { weeklyRolesProblem } from "@/lib/weekly-roles-check";
 import { effectiveRoles } from "@/lib/effective-roles";
 import Link from "next/link";
 import { usesManagedCompetition } from "@/lib/competition-mode";
 import WeeklyOpeningControl from "./weekly-opening-control";
 import RoundChallengeCoverage from "./round-challenge-coverage";
 import RankingExport from "./ranking-export";
-import WeeklyTeamInsight, { WeeklyTeamRoleHistory } from "./weekly-team-insight";
+import WeeklyTeamInsight, {
+  WeeklyTeamRoleHistory,
+} from "./weekly-team-insight";
 import {
   divisionWeekOptions,
   teamRoleHistory,
 } from "@/lib/weekly-role-history";
-import {
-  canChallenge,
-  weeklyRoleName,
-} from "@/lib/weekly-role-rules";
-import {
-  ArrowLeft,
-  ArrowRight,
-  Shield,
-  Sword,
-  Snowflake,
-} from "lucide-react";
-
-/** Combo role icon: blade positioned above shield */
-function SwordOverShield({ size = 14, ...props }: { size?: number; className?: string }) {
-  const strokeWidth = Math.max(1.5, size / 10);
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={strokeWidth}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      {...props}
-    >
-      {/* Sword blade pointing down, centered above shield */}
-      <path d="M12 2v7" />
-      <path d="M10 6h4" />
-      {/* Shield */}
-      <path d="M12 22a10 10 0 0 1-9.5-7.5C2.5 10.5 2.5 7.5 5 5c2.5-2.5 5.5-2.5 8 0 2.5 2.5 5.5 2.5 8 0 2.5 2.5 2.5 5.5 2.5 7.5a10 10 0 0 1-9.5 7.5z" />
-    </svg>
-  );
-}
+import { canChallenge, weeklyRoleName } from "@/lib/weekly-role-rules";
+import { ArrowLeft, ArrowRight, Shield, Sword, Snowflake } from "lucide-react";
 import { addClubDays, clubWeek } from "@/lib/calendar";
 import { challengeReason } from "@/lib/rules";
 import {
@@ -77,7 +49,13 @@ import { rankingEntries } from "@/lib/ranking-groups";
 import type { Challenge, Player, View } from "@/lib/types";
 
 function roleHistoryKey(role?: string) {
-  return role === "attack" ? "A" : role === "defense" ? "D" : role === "super_attack" ? "C" : "?";
+  return role === "attack"
+    ? "A"
+    : role === "defense"
+      ? "D"
+      : role === "super_attack"
+        ? "C"
+        : "?";
 }
 
 function roleLabel(role: string | undefined) {
@@ -85,7 +63,11 @@ function roleLabel(role: string | undefined) {
 }
 
 /** The role a team really assumed in a week: its game side, else its effective role. */
-function assumedRole(s: View, round: View["weeklyRounds"][number], playerIds: string[]) {
+function assumedRole(
+  s: View,
+  round: View["weeklyRounds"][number],
+  playerIds: string[],
+) {
   const team = s.players.filter((player) => playerIds.includes(player._id));
   const entry = team.length
     ? teamRoleHistory(s, team, addClubDays(round.weekStart, 1), 1)[0]
@@ -142,10 +124,13 @@ export function WeekNavigation({
   week,
   onChange,
   minWeek,
+  label: title,
 }: {
   week: string;
   onChange: (week: string) => void;
   minWeek?: string;
+  /** Replaces the calendar dates, e.g. with the jornada. */
+  label?: string;
 }) {
   const label = (day: string) =>
     new Date(day + "T12:00:00Z").toLocaleDateString("pt-PT", {
@@ -165,7 +150,7 @@ export function WeekNavigation({
         <ArrowLeft size={18} />
       </button>
       <strong aria-live="polite">
-        {label(week)} — {label(addClubDays(week, 6))}
+        {title ?? `${label(week)} — ${label(addClubDays(week, 6))}`}
       </strong>
       <button
         className="icon-button"
@@ -181,10 +166,12 @@ export function WeeklyBadge({
   s,
   player,
   team = [player],
+  showPreviousWeek = true,
 }: {
   s: View;
   player: Player;
   team?: Player[];
+  showPreviousWeek?: boolean;
 }) {
   if (!s.settings[0].weeklyCompetition) return null;
   const roles = new Set(team.map((member) => weeklyRole(s, member._id)));
@@ -196,14 +183,14 @@ export function WeeklyBadge({
       ) : role === "defense" ? (
         <Shield size={14} />
       ) : role === "super_attack" ? (
-        <SwordOverShield size={14} />
+        <ComboRoleIcon size={14} />
       ) : null}
       {role
         ? weeklyRoleName(role)
         : roles.size > 1
           ? "Papéis por atualizar"
           : "Por atribuir"}
-      <PreviousWeekRole s={s} team={team} />
+      {showPreviousWeek && <PreviousWeekRole s={s} team={team} />}
       {team.some((member) => frozenRanking(s, member._id)) && (
         <span className="role-label">
           <Snowflake size={13} />{" "}
@@ -249,7 +236,7 @@ export function WeeklyRoles({
   s: View;
   run: (command: unknown, message?: string) => Promise<any>;
   busy: boolean;
-  onChallenge?: (player: Player) => void;
+  onChallenge?: (player: Player, weekStart?: string) => void;
   initialWeek?: string;
   initialDivision?: string;
   lockedContext?: boolean;
@@ -273,17 +260,39 @@ export function WeeklyRoles({
   const [editMode, setEditMode] = useState(false);
   const round = s.weeklyRounds.find((entry) => entry.weekStart === week);
   const saved = JSON.stringify(
-    round?.assignments.map((entry) => ({
-      ...entry,
-      role: weeklyPublishedAt(
-        round,
-        s.players.find((p) => p._id === entry.playerId)?.divisionId,
-      )
-        ? entry.role === "super_attack"
-          ? entry.role
-          : (weeklyRole(s, entry.playerId, Date.now(), week) ?? entry.role)
-        : entry.role,
-    })) ?? [],
+    round?.assignments.map((entry) => {
+      const player = s.players.find((p) => p._id === entry.playerId);
+      const published = !!weeklyPublishedAt(round, player?.divisionId);
+      const live = published
+        ? (effectiveRoles(round).find((a) => a.playerId === entry.playerId)
+            ?.role ?? entry.role)
+        : entry.role;
+      const committed = s.challenges.some(
+        (c) =>
+          !c.competitionRoundId &&
+          (c.weekStart ?? clubWeek(c.createdAt).start) === week &&
+          !["cancelled", "refused", "expired"].includes(c.status) &&
+          challengeSide(c, entry.playerId, s.players),
+      );
+      const members = teamMembers(s.players, entry.playerId);
+      const reserved = round.manualMatchups?.[
+        player?.divisionId ?? ""
+      ]?.pairs.some(
+        (pair) =>
+          pair.publishedAt &&
+          !pair.challengeId &&
+          members.some((m) =>
+            [pair.challengerId, pair.defenderId].includes(m._id),
+          ),
+      );
+      const draft =
+        admin && !committed && !reserved
+          ? round.divisionRoleDrafts?.[player?.divisionId ?? ""]?.find(
+              (a) => a.playerId === entry.playerId,
+            )?.role
+          : undefined;
+      return { ...entry, role: draft ?? live };
+    }) ?? [],
   );
   const [roles, setRoles] = useState<
     Record<string, "attack" | "defense" | "super_attack">
@@ -333,20 +342,10 @@ export function WeeklyRoles({
           .flatMap((d) => [...divisionWeekOptions(s, d._id, week, roles)])
       : [],
   );
-  // Published roles of one division can be corrected while nobody in it has a
-  // challenge that week, even after challenges opened (admin.week.division.correct).
-  const correctable =
-    admin &&
-    division !== "all" &&
-    published &&
-    week >= clubWeek().start &&
-    !s.challenges.some(
-      (c) =>
-        c.divisionId === division &&
-        !c.competitionRoundId &&
-        (c.weekStart ?? clubWeek(c.createdAt).start) === week &&
-        !["cancelled", "refused", "expired"].includes(c.status),
-    );
+  // A jornada carried into this week is still open, not a past one.
+  const openWeek =
+    division === "all" ? clubWeek().start : runningWeek(s, division);
+  const correctable = admin && published && week >= openWeek;
   const unsavedRoleChanges = hasUnsavedDivisionRoles(
     s.players,
     roles,
@@ -355,6 +354,7 @@ export function WeeklyRoles({
   );
   const opening = round ? weeklyOpeningAt(round, me.divisionId) : undefined;
   const ownTeamCommitment = weeklyTeamCommitment(s, me._id);
+  const mandatoryAssignments = admin ? [] : playerMandatoryMatchups(s, me._id);
   const save = async (publish: boolean) => {
     await run(
       {
@@ -378,15 +378,17 @@ export function WeeklyRoles({
       },
       publish
         ? "Papéis publicados. A abertura mantém a configuração definida pelo administrador."
-        : "Rascunho semanal guardado.",
+        : published
+          ? "Alterações guardadas. Republica para avisar as equipas envolvidas."
+          : "Rascunho semanal guardado.",
     );
   };
   const divisionAssignments = (divisionId: string) =>
     players
       .filter((p) => roles[p._id] && p.divisionId === divisionId)
       .map((p) => ({ playerId: p._id, role: roles[p._id] }));
-  // Divisions this view can publish one at a time, with the roles the dynamic
-  // planner would change if they were published as they are on screen.
+  // Divisions this view can publish one at a time, with what still has to be
+  // corrected before the roles on screen can be released.
   const publishable =
     admin && round
       ? s.divisions
@@ -395,25 +397,19 @@ export function WeeklyRoles({
             division: d,
             published: !!weeklyPublishedAt(round, d._id),
             approved: !!round.divisionPublications?.[d._id]?.approvedAt,
-            changes:
+            problem:
               weeklyPublishedAt(round, d._id) &&
               !(correctable && d._id === division)
-                ? []
-                : dynamicRoleChanges(
-                    s,
-                    d._id,
-                    week,
-                    round.assignments
-                      .filter(
-                        (a) =>
-                          s.players.find((p) => p._id === a.playerId)
-                            ?.divisionId !== d._id,
-                      )
-                      .concat(divisionAssignments(d._id)),
+                ? null
+                : weeklyRolesProblem(
+                    s.players,
+                    d,
+                    divisionAssignments(d._id),
+                    weekType,
                   ),
           }))
       : [];
-  /** Corrects the published roles of the selected division before it opens. */
+  /** Save and republish a revision without changing existing games. */
   const correctDivisionNow = async (divisionId: string, name: string) => {
     if (!round) return;
     const changes = divisionAssignments(divisionId);
@@ -428,21 +424,25 @@ export function WeeklyRoles({
       );
       return;
     }
-    const reason = window.prompt(
-      `Motivo da correção dos papéis de ${name} (fica no histórico). Só os jogadores cujo papel muda recebem aviso.`,
-      "Correção manual dos papéis publicados.",
-    );
-    if (!reason || reason.trim().length < 3) return;
-    await run(
+    const saved = await run(
       {
-        type: "admin.week.division.correct",
+        type: "admin.week.division.save",
         divisionId,
         weekStart: week,
         expectedVersion: round.version ?? 0,
-        changes,
-        reason: reason.trim(),
+        assignments: changes,
       },
-      `Papéis de ${name} corrigidos. Abre os desafios quando estiveres pronto.`,
+      "",
+    );
+    if (!saved) return;
+    await run(
+      {
+        type: "admin.week.division.publish",
+        divisionId,
+        weekStart: week,
+        expectedVersion: (round.version ?? 0) + 1,
+      },
+      `Papéis de ${name} republicados. Só os jogadores com papel alterado foram avisados.`,
     );
   };
   /** Saves on-screen changes, approves and publishes one division in one action. */
@@ -494,17 +494,58 @@ export function WeeklyRoles({
       <h2>
         {admin
           ? "Atribuição semanal de ataque e defesa"
-          : weeklyRole(s, me._id) === "super_attack"
-            ? "⚔️ OS MEUS DESAFIOS — MODO COMBO"
-            : weeklyRole(s, me._id) === "attack"
-            ? "🥊 OS MEUS DESAFIOS — MODO ATAQUE"
-            : weeklyRole(s, me._id) === "defense"
-              ? "🛡️ OS MEUS DESAFIOS — MODO DEFESA"
-              : "OS MEUS DESAFIOS"}
+          : mandatoryAssignments.length
+            ? "🥊 JOGO OBRIGATÓRIO ATRIBUÍDO"
+            : weeklyRole(s, me._id) === "super_attack"
+              ? "⚔️ OS MEUS DESAFIOS — MODO COMBO"
+              : weeklyRole(s, me._id) === "attack"
+                ? "🥊 OS MEUS DESAFIOS — MODO ATAQUE"
+                : weeklyRole(s, me._id) === "defense"
+                  ? "🛡️ OS MEUS DESAFIOS — MODO DEFESA"
+                  : "OS MEUS DESAFIOS"}
       </h2>
       {!admin && adminMatchmakingEnabled(s, me.divisionId) && (
         <p role="status">{ADMIN_MATCHMAKING_MESSAGE}</p>
       )}
+      {!admin &&
+        mandatoryAssignments.map(({ pair, weekStart, attacking }) => {
+          const opponent = attacking ? pair.defenderId : pair.challengerId;
+          const opponents = teamMembers(s.players, opponent)
+            .map((member) => member.name)
+            .join(" + ");
+          const deadline = new Date(pair.mandatoryPendingUntil!).toLocaleString(
+            "pt-PT",
+            {
+              timeZone: "Europe/Lisbon",
+              dateStyle: "short",
+              timeStyle: "short",
+            },
+          );
+          return (
+            <div key={pair.id} className="inset row between wrap" role="status">
+              <span>
+                <strong>Jogo obrigatório contra {opponents}.</strong>{" "}
+                {attacking
+                  ? `O teu adversário já está definido. Usa «Desafiar» para enviar o desafio normal a esta dupla até ${deadline}. Podes propor horários no mesmo formulário. Se não enviares, o jogo é criado automaticamente no fim do prazo.`
+                  : `A dupla atacante tem até ${deadline} para enviar o desafio. Depois disso, o jogo é criado automaticamente.`}
+              </span>
+              {attacking && (
+                <button
+                  className="primary small"
+                  disabled={busy}
+                  onClick={() => {
+                    const target = s.players.find(
+                      (p) => p._id === pair.defenderId,
+                    );
+                    if (target) onChallenge?.(target, weekStart);
+                  }}
+                >
+                  Desafiar
+                </button>
+              )}
+            </div>
+          );
+        })}
       {admin && (
         <p>
           Ataque: só pode desafiar. Defesa: aguarda um desafio. Combo: pode
@@ -529,11 +570,16 @@ export function WeeklyRoles({
       )}
       {admin ? (
         !lockedContext && (
-          <WeekNavigation week={week} onChange={setWeek} minWeek={first} />
+          <WeekNavigation
+            week={week}
+            onChange={setWeek}
+            minWeek={first}
+            label={matchdayWeekLabel(s, week, division)}
+          />
         )
       ) : (
         <p>
-          Semana dos jogos: {week} · Ranking:{" "}
+          {matchdayWeekLabel(s, week, me.divisionId)} · Ranking:{" "}
           {rankingEntries(s.players, me.divisionId).findIndex((t) =>
             t.members.some((m) => m._id === me._id),
           ) + 1}{" "}
@@ -580,7 +626,7 @@ export function WeeklyRoles({
               <small>
                 Esta configuração aplica-se a todas as divisões da semana.
               </small>
-              {week < clubWeek().start ? (
+              {week < openWeek ? (
                 <small>
                   O tipo de uma semana passada não pode ser alterado.
                 </small>
@@ -607,9 +653,25 @@ export function WeeklyRoles({
                   busy ||
                   !!weeklyPublishedAt(round) ||
                   division !== "all" ||
-                  week < clubWeek().start
+                  week < openWeek
                 }
-                onChange={(e) => setWeekType(e.target.value as typeof weekType)}
+                onChange={(e) => {
+                  const next = e.target.value as typeof weekType;
+                  setWeekType(next);
+                  if (next === "OPEN_ATTACK")
+                    setRoles(
+                      Object.fromEntries(
+                        s.divisions.flatMap((d) =>
+                          rankingEntries(s.players, d._id).flatMap((team, i) =>
+                            team.members.map((m) => [
+                              m._id,
+                              i === 0 ? "defense" : "attack",
+                            ]),
+                          ),
+                        ),
+                      ),
+                    );
+                }}
               >
                 <option value="NORMAL">Normal</option>
                 <option value="OPEN_ATTACK">SEMANA DE ATAQUE LIVRE</option>
@@ -641,7 +703,7 @@ export function WeeklyRoles({
                         title={r.weekStart}
                         onClick={() => setWeek(r.weekStart)}
                       >
-                        {matchdayWeekLabel(s, r.weekStart)}
+                        {matchdayWeekLabel(s, r.weekStart, division)}
                       </button>
                       {index === 0 && (
                         <span className="weekly-history-latest-label">
@@ -727,7 +789,7 @@ export function WeeklyRoles({
           {new Date(opening).toLocaleString("pt-PT", {
             timeZone: "Europe/Lisbon",
           })}{" "}
-          (Portugal). A semana dos jogos mantém-se {week}.
+          (Portugal). {matchdayWeekLabel(s, week, division)}.
         </p>
       )}
       <p role="status">
@@ -746,12 +808,15 @@ export function WeeklyRoles({
           O teu papel: <WeeklyBadge s={s} player={me} />
         </p>
       )}
-      {!admin && weeklyRole(s, me._id) === "defense" && (
-        <p>
-          Esta jornada estás em modo DEFESA. Aguarda pelos desafios das duplas
-          elegíveis.
-        </p>
-      )}
+      {!admin &&
+        !mandatoryAssignments.length &&
+        !ownTeamCommitment &&
+        weeklyRole(s, me._id) === "defense" && (
+          <p>
+            Esta jornada estás em modo DEFESA. Aguarda pelos desafios das duplas
+            elegíveis.
+          </p>
+        )}
       {!admin && weeklyRole(s, me._id) === "super_attack" && (
         <p>
           Esta jornada estás em modo COMBO. Podes desafiar e também ser
@@ -891,7 +956,17 @@ export function WeeklyRoles({
                 ),
               ),
           );
-          const lockedByChallenge = existingChallenges.length > 0;
+          const reserved = round?.manualMatchups?.[
+            members[0].divisionId
+          ]?.pairs.some(
+            (pair) =>
+              pair.publishedAt &&
+              !pair.challengeId &&
+              members.some((m) =>
+                [pair.challengerId, pair.defenderId].includes(m._id),
+              ),
+          );
+          const lockedByChallenge = existingChallenges.length > 0 || !!reserved;
           const requiredRoles = new Set(
             existingChallenges.flatMap((challenge) =>
               members.flatMap((member) =>
@@ -927,38 +1002,41 @@ export function WeeklyRoles({
             >
               <div className="weekly-team-head">
                 <div className="weekly-team-identity">
-                <strong>
-                  {label}
-                  {ownTeam
-                    ? members.length > 1
-                      ? " · A tua equipa"
-                      : " · Tu"
-                    : ""}
-                </strong>
-                <small>
-                  {members.length > 1 ? "Equipa" : "Jogador sem parceiro"} ·{" "}
-                  {
-                    s.divisions.find(
-                      (category) => category._id === members[0].divisionId,
-                    )?.name
-                  }
-                </small>
-                <div className="weekly-team-members">
-                  {members.map((member) => (
-                    <small key={member._id}>
-                      #{teamPosition(s.players, member._id)} · {member.name}
-                      {member.status !== "active" ? " · Inativo" : ""}
-                      {frozenRanking(s, member._id)
-                        ? " · Férias · ranking congelado"
-                        : ""}
-                    </small>
-                  ))}
-                </div>
+                  <strong>
+                    {label}
+                    {ownTeam
+                      ? members.length > 1
+                        ? " · A tua equipa"
+                        : " · Tu"
+                      : ""}
+                  </strong>
+                  <small>
+                    {members.length > 1 ? "Equipa" : "Jogador sem parceiro"} ·{" "}
+                    {
+                      s.divisions.find(
+                        (category) => category._id === members[0].divisionId,
+                      )?.name
+                    }
+                  </small>
+                  <div className="weekly-team-members">
+                    {members.map((member) => (
+                      <small key={member._id}>
+                        #{teamPosition(s.players, member._id)} · {member.name}
+                        {member.status !== "active" ? " · Inativo" : ""}
+                        {frozenRanking(s, member._id)
+                          ? " · Férias · ranking congelado"
+                          : ""}
+                      </small>
+                    ))}
+                  </div>
                 </div>
                 {(() => {
                   const timeline = teamRoleTimeline(s, members, week);
                   return timeline ? (
-                    <span className="role-timeline" title="Papéis anteriores, do mais antigo ao mais recente">
+                    <span
+                      className="role-timeline"
+                      title="Papéis anteriores, do mais antigo ao mais recente"
+                    >
                       {timeline}
                     </span>
                   ) : null;
@@ -967,24 +1045,24 @@ export function WeeklyRoles({
               {admin && (
                 <WeeklyTeamRoleHistory s={s} team={members} week={week} />
               )}
-                {!admin && (
-                  <span
-                    className={`role-label ${role === "attack" ? "gold" : ""}`}
-                  >
-                    {role === "attack" ? (
-                      <Sword size={14} />
-                    ) : role === "defense" ? (
-                      <Shield size={14} />
-                    ) : role === "super_attack" ? (
-                      <SwordOverShield size={14} />
-                    ) : null}
-                    {role
-                      ? weeklyRoleName(role)
-                      : mixed
-                        ? "Papéis diferentes · aguarda a atualização do clube"
-                        : "Por atribuir"}
-                  </span>
-                )}
+              {!admin && (
+                <span
+                  className={`role-label ${role === "attack" ? "gold" : ""}`}
+                >
+                  {role === "attack" ? (
+                    <Sword size={14} />
+                  ) : role === "defense" ? (
+                    <Shield size={14} />
+                  ) : role === "super_attack" ? (
+                    <ComboRoleIcon size={14} />
+                  ) : null}
+                  {role
+                    ? weeklyRoleName(role)
+                    : mixed
+                      ? "Papéis diferentes · aguarda a atualização do clube"
+                      : "Por atribuir"}
+                </span>
+              )}
               {admin ? (
                 <div className="weekly-team-actions">
                   <button
@@ -997,7 +1075,7 @@ export function WeeklyRoles({
                       !!attackReason ||
                       (lockedByChallenge && requiredRole !== "attack") ||
                       (published && !correctable && !canEditPublished) ||
-                      week < clubWeek().start
+                      week < openWeek
                     }
                     onClick={() => assign("attack")}
                   >
@@ -1014,7 +1092,7 @@ export function WeeklyRoles({
                       !!defenseReason ||
                       (lockedByChallenge && requiredRole !== "defense") ||
                       (published && !correctable && !canEditPublished) ||
-                      week < clubWeek().start
+                      week < openWeek
                     }
                     onClick={() => assign("defense")}
                   >
@@ -1022,24 +1100,24 @@ export function WeeklyRoles({
                     Defesa
                   </button>
                   {!defenseReason && !attackReason && (
-                      <button
-                        className={`weekly-role-choice ${role === "super_attack" ? "primary small" : "small"}`}
-                        aria-label={`Combo: ${label}`}
-                        aria-pressed={role === "super_attack"}
-                        disabled={
-                          busy ||
-                          !!role ||
-                          !!attackReason ||
-                          lockedByChallenge ||
-                          (published && !canEditPublished) ||
-                          week < clubWeek().start
-                        }
-                        onClick={() => assign("super_attack")}
-                      >
-                        <SwordOverShield size={16} />
-                        Combo
-                      </button>
-                    )}
+                    <button
+                      className={`weekly-role-choice ${role === "super_attack" ? "primary small" : "small"}`}
+                      aria-label={`Combo: ${label}`}
+                      aria-pressed={role === "super_attack"}
+                      disabled={
+                        busy ||
+                        !!role ||
+                        !!attackReason ||
+                        lockedByChallenge ||
+                        (published && !correctable && !canEditPublished) ||
+                        week < openWeek
+                      }
+                      onClick={() => assign("super_attack")}
+                    >
+                      <ComboRoleIcon size={16} />
+                      Combo
+                    </button>
+                  )}
                   {(role || mixed) && (
                     <button
                       className="small weekly-team-clear"
@@ -1048,7 +1126,7 @@ export function WeeklyRoles({
                         busy ||
                         lockedByChallenge ||
                         (published && !correctable && !canEditPublished) ||
-                        week < clubWeek().start
+                        week < openWeek
                       }
                       onClick={remove}
                     >
@@ -1089,9 +1167,7 @@ export function WeeklyRoles({
               )}
               <div className="stack gap-sm weekly-team-body">
                 {admin ? (
-                  <WeeklyTeamInsight
-                    options={weekOptions.get(entry.id)}
-                  />
+                  <WeeklyTeamInsight options={weekOptions.get(entry.id)} />
                 ) : (
                   <PreviousWeekRole s={s} team={members} week={week} />
                 )}
@@ -1107,24 +1183,6 @@ export function WeeklyRoles({
                   </small>
                 )}
               </div>
-              {admin &&
-                s.divisions.find((d) => d._id === members[0].divisionId)
-                  ?.code === "ouro" &&
-                canChallenge(role) &&
-                canChallenge(
-                  round?.assignments.find((a) =>
-                    members.some((m) => m._id === a.playerId),
-                  )?.role,
-                ) &&
-                round && (
-                  <OuroOpponentsControl
-                    s={s}
-                    week={week}
-                    teamKey={entry.id}
-                    run={run}
-                    busy={busy}
-                  />
-                )}
             </div>
           );
         })}
@@ -1151,7 +1209,7 @@ export function WeeklyRoles({
           </small>
           <div className="row wrap">
             <button
-              disabled={busy || published || week < clubWeek().start}
+              disabled={busy || published || week < openWeek}
               onClick={() =>
                 run(
                   {
@@ -1170,7 +1228,7 @@ export function WeeklyRoles({
             </button>
             {!lockedContext && (
               <button
-                disabled={busy || published || week < clubWeek().start}
+                disabled={busy || published || week < openWeek}
                 onClick={async () => {
                   const assignments = players
                     .filter(
@@ -1213,7 +1271,9 @@ export function WeeklyRoles({
               </button>
             )}
             <button
-              disabled={busy || published || week < clubWeek().start}
+              disabled={
+                busy || (published && division === "all") || week < openWeek
+              }
               onClick={() => void save(false)}
             >
               Guardar rascunho
@@ -1221,7 +1281,7 @@ export function WeeklyRoles({
             {(!lockedContext || published) && (
               <button
                 className={editMode ? "primary" : ""}
-                disabled={busy || week < clubWeek().start}
+                disabled={busy || week < openWeek}
                 onClick={() => setEditMode((prev) => !prev)}
               >
                 {editMode ? "Cancelar edição" : "Editar papéis"}
@@ -1233,7 +1293,7 @@ export function WeeklyRoles({
                 disabled={
                   busy ||
                   published ||
-                  week < clubWeek().start ||
+                  week < openWeek ||
                   (division === "all"
                     ? !round?.approvedAt ||
                       round.approvedVersion !== round.version
@@ -1247,8 +1307,8 @@ export function WeeklyRoles({
               </button>
             )}
           </div>
-          {week >= clubWeek().start &&
-            publishable.map(({ division: d, published, approved, changes }) => (
+          {week >= openWeek &&
+            publishable.map(({ division: d, published, approved, problem }) => (
               <div
                 className="inset stack"
                 key={d._id}
@@ -1258,41 +1318,52 @@ export function WeeklyRoles({
                   {d.name} ·{" "}
                   {published ? "Publicado" : approved ? "Aprovado" : "Rascunho"}
                 </strong>
-                {!!changes.length && (
-                  <p role="alert">
-                    Com estes papéis a app vai alterar:{" "}
-                    {changes
-                      .map(
-                        (c) =>
-                          `${c.team} (${weeklyRoleName(c.from)} → ${weeklyRoleName(c.to)})`,
-                      )
-                      .join(", ")}
-                    . Os jogadores recebem o papel publicado; ajusta os papéis
-                    para evitar avisos contraditórios.
-                  </p>
-                )}
-                {published && correctable && d._id === division && (
+                {problem && <p role="alert">{problem}</p>}
+                {published && correctable && (
                   <>
                     <small>
-                      Ainda não há desafios de {d.name} nesta semana: podes
-                      corrigir os papéis publicados. Só os jogadores com papel
-                      alterado são avisados.
+                      Podes guardar e republicar os papéis das equipas sem jogo.
+                      Os desafios, horários e campos existentes mantêm-se. Só os
+                      jogadores com papel alterado são avisados ao republicar.
                     </small>
                     <button
-                      className="primary"
-                      disabled={busy || !unsavedRoleChanges}
-                      onClick={() => {
-                        if (
-                          changes.length &&
-                          !window.confirm(
-                            `A app vai alterar ${changes.length} papel(éis) em ${d.name} depois da correção. Corrigir mesmo assim?`,
-                          )
+                      disabled={busy}
+                      onClick={() =>
+                        void run(
+                          {
+                            type: "admin.week.division.save",
+                            divisionId: d._id,
+                            weekStart: week,
+                            expectedVersion: round?.version ?? 0,
+                            assignments: divisionAssignments(d._id),
+                          },
+                          "Alterações guardadas. Republica para avisar as equipas envolvidas.",
                         )
-                          return;
+                      }
+                    >
+                      Guardar alterações · {d.name}
+                    </button>
+                    {round?.divisionRoleDrafts?.[d._id] && (
+                      <small>Alterações guardadas por republicar.</small>
+                    )}
+                    <button
+                      className="primary"
+                      disabled={
+                        busy ||
+                        (!round?.divisionRoleDrafts?.[d._id] &&
+                          !hasUnsavedDivisionRoles(
+                            s.players,
+                            roles,
+                            round?.assignments ?? [],
+                            d._id,
+                          ))
+                      }
+                      onClick={() => {
+                        if (problem) return window.alert(problem);
                         void correctDivisionNow(d._id, d.name);
                       }}
                     >
-                      Corrigir papéis · {d.name}
+                      Republicar papéis · {d.name}
                     </button>
                   </>
                 )}
@@ -1301,13 +1372,7 @@ export function WeeklyRoles({
                     className="primary"
                     disabled={busy}
                     onClick={() => {
-                      if (
-                        changes.length &&
-                        !window.confirm(
-                          `A app vai alterar ${changes.length} papel(éis) em ${d.name} depois da publicação. Publicar mesmo assim?`,
-                        )
-                      )
-                        return;
+                      if (problem) return window.alert(problem);
                       void publishDivisionNow(d._id, d.name);
                     }}
                   >

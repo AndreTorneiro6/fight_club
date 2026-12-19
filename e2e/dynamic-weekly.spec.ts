@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { enterAdminWorkspace } from "./workspace-helper";
 import { rankingEntries } from "../lib/ranking-groups";
 import { clubWeek, addClubDays } from "../lib/calendar";
-test("Bronze uses three positions and both partners see the forced matchup and updated defense role", async ({
+test("Bronze suggests a remaining game without creating it or changing published papers", async ({
   page,
   browser,
 }) => {
@@ -78,7 +78,7 @@ test("Bronze uses three positions and both partners see the forced matchup and u
     weekStart: week,
     expectedVersion: 0,
     publish: false,
-    weekType: "OPEN_ATTACK",
+    weekType: "NORMAL",
     assignments,
   });
   s = await read();
@@ -97,7 +97,7 @@ test("Bronze uses three positions and both partners see the forced matchup and u
       (r: { weekStart: string }) => r.weekStart === week,
     ).version,
     publish: true,
-    weekType: "OPEN_ATTACK",
+    weekType: "NORMAL",
     assignments,
   });
   const before = await read(),
@@ -115,6 +115,19 @@ test("Bronze uses three positions and both partners see the forced matchup and u
     challengerId: teams[5].members[0]._id,
     defenderId: teams[2].members[0]._id,
   });
+  const suggested = await read();
+  expect(
+    suggested.challenges.filter((c: any) => c.weekStart === week),
+  ).toHaveLength(2);
+  expect(
+    suggested.weeklyRounds.find((r: any) => r.weekStart === week).assignments,
+  ).toEqual(assignments);
+  await post({
+    type: "admin.challenge.create",
+    weekStart: week,
+    challengerId: teams[7].members[0]._id,
+    defenderId: teams[4].members[0]._id,
+  });
   const after = await read(),
     forced = after.challenges.find(
       (c: { challengerId: string; defenderId: string; status: string }) =>
@@ -131,14 +144,14 @@ test("Bronze uses three positions and both partners see the forced matchup and u
       ).role,
   ).toBe("defense");
   await page.goto(`/desafios/${forced._id}`);
-  await expect(page.locator('[data-challenge-origin="rules"]')).toBeVisible();
+  await expect(page.locator('[data-challenge-origin="admin"]')).toBeVisible();
   await expect(
     page.getByRole("link", { name: /Originado pelo desafio/ }),
-  ).toBeVisible();
+  ).toHaveCount(0);
   await page.goto("/admin?tab=challenges");
   await page
     .getByRole("combobox", { name: "Filtrar origem do desafio" })
-    .selectOption("rules");
+    .selectOption("admin");
   await expect(page.locator(".challenge-card")).not.toHaveCount(0);
   await expect(
     page.locator('.challenge-card [data-challenge-origin="player"]'),
@@ -173,17 +186,20 @@ test("Bronze uses three positions and both partners see the forced matchup and u
         { exact: true },
       ),
     ).toBeVisible();
-    await expect(player.getByText("Marcar até", { exact: true })).toBeVisible();
+    await expect(
+      player.getByText("Datas do desafio", { exact: true }),
+    ).toBeVisible();
+    await expect(player.getByText("Marcar até", { exact: true })).toHaveCount(0);
     await player.goto("/ranking");
     await expect(
       player.locator(".ranking-row").filter({ hasText: p.name }),
-    ).toContainText("Defesa");
+    ).toContainText("Combo");
     const v = await (await player.request.get("/api/league")).json();
     expect(v.challenges.every((c: any) => c.origin === undefined)).toBe(true);
     expect(
       v.notifications.some(
         (n: { challengeId: string; title: string }) =>
-          n.challengeId === forced._id && n.title.includes("prioridade"),
+          n.challengeId === forced._id && n.title.includes("definido"),
       ),
     ).toBe(true);
   } finally {
@@ -231,21 +247,7 @@ test("admin refreshes only Bronze future papers with three-position rules", asyn
   });
   s = await read();
   const before = s.weeklyRounds.find((r: any) => r.weekStart === week);
-  await page.goto("/admin?tab=weekly");
-  while (
-    !(await page.locator("#weekly-role-assignment").textContent())?.includes(
-      new Date(`${week}T12:00:00Z`).toLocaleDateString("pt-PT", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-        timeZone: "UTC",
-      }),
-    )
-  ) {
-    await page
-      .getByRole("button", { name: "Semana seguinte", exact: true })
-      .click();
-  }
+  await page.goto(`/admin?tab=weekly&week=${week}`);
   await page
     .getByRole("combobox", { name: "Categoria dos papéis" })
     .selectOption("bronze");
@@ -332,45 +334,33 @@ test("Ouro offers Super Attack, persists the choice and keeps boundary roles", a
   await expect(
     row(teams.length - 1).getByRole("button", { name: /^Combo:/ }),
   ).toHaveCount(0);
-  await row(2)
-    .getByText("Adversários permitidos e simulação", { exact: true })
-    .click();
-  const allowed = row(2)
-    .locator("details")
-    .filter({
-      has: page.getByText("Adversários permitidos e simulação", {
-        exact: true,
-      }),
-    });
-  await allowed.getByRole("checkbox", { name: /^#1 / }).uncheck();
-  const beforePreview = await (await page.request.get("/api/league")).json();
-  await allowed
-    .getByLabel("Simular outro desafio · não cria jogos")
-    .selectOption({ label: "#2 → #1" });
-  await expect(allowed.getByText(/Após o desafio simulado/)).toBeVisible();
-  const afterPreview = await (await page.request.get("/api/league")).json();
-  expect(afterPreview.challenges).toEqual(beforePreview.challenges);
-  expect(afterPreview.weeklyRounds).toEqual(beforePreview.weeklyRounds);
-  await allowed
-    .getByRole("button", {
-      name: "Guardar adversários permitidos",
-      exact: true,
-    })
+  if (
+    (await row(2)
+      .getByRole("button", { name: /^Ataque:/ })
+      .getAttribute("aria-pressed")) !== "true"
+  ) {
+    await row(2)
+      .getByRole("button", { name: /^Remover seleção:/ })
+      .click();
+    await row(2)
+      .getByRole("button", { name: /^Ataque:/ })
+      .click();
+  }
+  await page
+    .getByRole("button", { name: "Guardar rascunho", exact: true })
     .click();
   await expect
     .poll(async () => {
       const v = await (await page.request.get("/api/league")).json();
-      return v.weeklyRounds.find((r: any) => r.weekStart === week)
-        .ouroAllowedOpponents?.[teams[2].id];
+      return v.weeklyRounds
+        .find((r: any) => r.weekStart === week)
+        .assignments.find((a: any) => a.playerId === teams[2].members[0]._id)
+        ?.role;
     })
-    .toEqual([teams[1].id]);
-  await page.reload();
-  await row(2)
-    .getByText("Adversários permitidos e simulação", { exact: true })
-    .click();
+    .toBe("attack");
   await expect(
-    allowed.getByRole("checkbox", { name: /^#1 / }),
-  ).not.toBeChecked();
+    page.getByText("Adversários permitidos e simulação", { exact: true }),
+  ).toHaveCount(0);
   await row(2)
     .getByRole("button", { name: /^Remover seleção:/ })
     .click();
@@ -390,9 +380,10 @@ test("Ouro offers Super Attack, persists the choice and keeps boundary roles", a
     })
     .toBe("super_attack");
   await page.reload();
-  await expect(
-    row(2).getByRole("button", { name: /^Combo:/ }),
-  ).toHaveAttribute("aria-pressed", "true");
+  await expect(row(2).getByRole("button", { name: /^Combo:/ })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   await page.goto("/admin?tab=challenges");
   await expect(
     page.getByRole("heading", {
@@ -402,7 +393,7 @@ test("Ouro offers Super Attack, persists the choice and keeps boundary roles", a
   ).toHaveCount(0);
 });
 
-test("Ouro rankings stay complete while challenge options show eligible opponents only", async ({
+test("Ouro rankings stay complete in the ranking, home and admin views", async ({
   page,
   browser,
 }) => {
@@ -418,22 +409,6 @@ test("Ouro rankings stay complete while challenge options show eligible opponent
   if (await tour.isVisible()) await tour.click();
   const s = await (await page.request.get("/api/league")).json();
   const teams = rankingEntries(s.players, "ouro");
-  const source = teams.find((t) =>
-    t.members.some((p) => p._id === "player-5"),
-  )!;
-  const week = addClubDays(clubWeek().start, 7);
-  const round = s.weeklyRounds.find((r: any) => r.weekStart === week);
-  const saved = await page.request.post("/api/league", {
-    headers: { Origin: "http://localhost:3100" },
-    data: {
-      type: "admin.week.ouro.opponents.save",
-      weekStart: week,
-      expectedVersion: round.version,
-      teamKey: source.id,
-      allowedTeamKeys: [teams[1].id],
-    },
-  });
-  expect(saved.ok(), await saved.text()).toBeTruthy();
   const context = await browser.newContext();
   try {
     const player = await context.newPage();
@@ -466,35 +441,6 @@ test("Ouro rankings stay complete while challenge options show eligible opponent
     await expect(player.locator("[data-ranking-entry]")).toHaveCount(
       Math.min(5, teams.length),
     );
-    await player.goto("/desafios");
-    await expect(
-      player.locator(`[data-weekly-team="${teams[0].id}"]`),
-    ).toHaveCount(0);
-    await expect(
-      player.locator(`[data-weekly-team="${teams[1].id}"]`),
-    ).toBeVisible();
-    const latest = await (await page.request.get("/api/league")).json();
-    const cleared = await page.request.post("/api/league", {
-      headers: { Origin: "http://localhost:3100" },
-      data: {
-        type: "admin.week.ouro.opponents.save",
-        weekStart: week,
-        expectedVersion: latest.weeklyRounds.find(
-          (r: any) => r.weekStart === week,
-        ).version,
-        teamKey: source.id,
-        allowedTeamKeys: [],
-      },
-    });
-    expect(cleared.ok(), await cleared.text()).toBeTruthy();
-    await player.goto("/ranking");
-    await expect(player.locator("[data-ranking-entry]")).toHaveCount(
-      teams.length,
-    );
-    await player.goto("/desafios");
-    await expect(
-      player.locator(`[data-weekly-team="${teams[1].id}"]`),
-    ).toHaveCount(0);
   } finally {
     await context.close();
   }

@@ -1,6 +1,186 @@
 /** Every release increments package.json and adds an immutable entry here. */
-export const applicationVersion = "1.22.0";
+export const applicationVersion = "2.5.0";
 export const releaseNotes = [
+  {
+    version: "2.5.0",
+    date: "2026-11-29",
+    title: "Último jogo da jornada atribuído automaticamente",
+    changes: [
+      "Quando falta um único jogo numa jornada com desafios abertos e só um confronto o permite, é atribuído como obrigatório: a dupla atacante tem 12 horas para usar Desafiar, depois o jogo é criado automaticamente, ou o administrador pode lançá-lo de imediato.",
+      "Não é atribuído enquanto houver um desafio por responder. Se houver vários confrontos possíveis, os administradores são avisados para escolher. Uma atribuição retirada pelo administrador não volta a ser criada.",
+      "Jogos obrigatórios podem ser atribuídos e lançados numa jornada que se prolonga para a semana seguinte.",
+    ],
+  },
+  {
+    version: "2.4.2",
+    date: "2026-11-29",
+    title: "Cada jornada aparece uma só vez",
+    changes: [
+      "Em Gerir jornada, uma jornada que se prolonga para a semana seguinte aparece uma única vez, como atual e com as suas datas. Foram retiradas a entrada de continuação e o aviso associado.",
+    ],
+  },
+  {
+    version: "2.4.1",
+    date: "2026-11-29",
+    title: "Jornada atual de cada divisão",
+    changes: [
+      "No telemóvel, o botão Desafiar do Ranking é maior e o botão flutuante de temas deixa de o tapar.",
+      "Em Gerir jornada, uma jornada com desafios já abertos antes da sua segunda-feira passa a ser a atual dessa divisão, e a seleção muda para ela ao escolher a divisão.",
+    ],
+  },
+  {
+    version: "2.4.0",
+    date: "2026-11-29",
+    title: "Regulamento na página Regras e jornadas por divisão",
+    changes: [
+      "As semanas, de segunda a domingo, comandam a competição. Quando uma jornada só abre depois de a sua semana começar e a semana seguinte não abre outra, essa semana mantém o mesmo número de jornada nessa divisão.",
+      "Enquanto uma jornada continua, até ao domingo dessa semana, os jogadores continuam a ver os papéis e desafios dessa jornada e o administrador pode corrigi-los.",
+      "Gerir jornada mostra a jornada da semana atual e a da próxima semana em cada divisão, com atalhos, e indica onde estão os jogos de uma jornada que continua.",
+      "Nos cartazes, os jogos disputados numa semana posterior mantêm o número da sua própria jornada.",
+      "Um jogo marcado para depois do último dia da sua jornada conta como adiado, como com Adiar, e não impede o fecho nem a abertura da jornada seguinte.",
+      "A página Regras mostra o regulamento oficial do sistema de ataque, defesa e desafios, organizado por pontos.",
+      "Descarregar PDF guarda o documento original do clube, para quem tem sessão iniciada.",
+    ],
+  },
+  {
+    version: "2.3.1",
+    date: "2026-11-29",
+    title: "Publicação de papéis com Ataque e Defesa em igual número",
+    changes: [
+      "No Ranking, uma mensagem acima da tabela indica o teu papel da jornada (Ataque, Defesa ou Combo). Os avisos em cada linha sobre porque não é possível desafiar só aparecem a quem está em Ataque ou Combo.",
+      "Em Gerir jornada, mudar de divisão volta sempre à semana atual.",
+      "Para o administrador publicar ou republicar papéis, cada divisão tem de ter o mesmo número de duplas em Ataque e em Defesa (Combo não conta; semanas de ataque livre ficam de fora). Caso contrário, é pedido que corrija primeiro.",
+      "Foram retirados os avisos de que a aplicação ia alterar papéis.",
+      "Todos os jogadores cujo papel publicado muda recebem o aviso Papel semanal atualizado, quando o assistente o altera, mesmo antes da abertura dos desafios.",
+      "No fecho da jornada, Corrigir papéis abre a atribuição da divisão antes da aprovação.",
+    ],
+  },
+  {
+    version: "2.3.0",
+    date: "2026-11-28",
+    title: "Jogos sem prazo e jornadas que abrem com os jogos concluídos",
+    changes: [
+      "Os desafios aceites deixam de expirar: não há prazo para marcar nem para jogar, e os jogos podem ser marcados em qualquer semana até ao fim da época. O prazo para aceitar um desafio mantém-se.",
+      "Em cada divisão, os desafios de uma nova jornada só podem abrir quando os jogos da última jornada aberta estiverem concluídos, cancelados ou expirados. A mensagem indica os jogos em falta.",
+      "Jogos congelados ou adiados não impedem a abertura, mesmo que sejam todos os jogos da jornada.",
+      "Publicar papéis continua a ser possível; a abertura fica em espera e os administradores são avisados. Jornadas já abertas não são alteradas.",
+    ],
+  },
+  {
+    version: "2.2.0",
+    date: "2026-11-27",
+    title: "Assistente sempre ativo e alcance aberto a duplas bloqueadas",
+    changes: [
+      "O assistente de adversários está sempre ativo em todas as divisões com competição semanal; deixa de haver interruptor nas regras.",
+      "Uma dupla sem adversário livre dentro do alcance pode desafiar a dupla livre mais próxima acima, mesmo que isso não aumente o número de jogos. O primeiro desafio enviado tem prioridade; o limite do jogo do título mantém-se nesta abertura.",
+      "A decisão do administrador prevalece: confrontos criados ou reatribuídos pelo administrador deixam de ser recusados pelo assistente ou pelo alcance.",
+    ],
+  },
+  {
+    version: "2.1.0",
+    date: "2026-11-27",
+    title: "Mesmas regras em todas as divisões e competição por jornadas",
+    changes: [
+      "Ouro segue as mesmas regras de Prata e Bronze, nas propostas de papéis, no histórico e no controlo do administrador. A distância de ataque altera-se da mesma forma; o alcance de Ouro guardado mantém-se até o administrador o alterar.",
+      "Foram retirados os adversários permitidos e a simulação exclusivos de Ouro. Exclusões guardadas anteriormente deixam de se aplicar.",
+      "A competição passa a ser apresentada por jornadas em vez de datas semanais. Cada divisão tem a sua contagem, que avança quando os seus desafios abrem.",
+    ],
+  },
+  {
+    version: "2.0.6",
+    date: "2026-11-24",
+    title: "Lançar o desafio obrigatório imediatamente, sem marcar horário",
+    changes: [
+      "Lançar desafio agora permite ao administrador criar imediatamente o confronto obrigatório e notificar as duas duplas, sem esperar as 12 horas e sem pedir data, hora ou campo.",
+      "O adversário fica confirmado e o desafio abre para as duplas combinarem o horário depois. Guardar a atribuição continua a permitir à dupla atacante usar Desafiar no formulário habitual.",
+    ],
+  },
+  {
+    version: "2.0.5",
+    date: "2026-11-24",
+    title: "Resposta ao desafio obrigatório independente dos papéis semanais",
+    changes: [
+      "O defensor consegue responder pelo fluxo habitual ao desafio enviado para o confronto definido pelo administrador, mesmo quando os papéis da semana ainda não estão publicados ou indicam outro papel.",
+      "O jogador continua a usar Desafiar e Enviar desafio com o adversário obrigatório fixo, incluindo propostas de horário opcionais. A marcação imediata pelo administrador mantém-se.",
+    ],
+  },
+  {
+    version: "2.0.4",
+    date: "2026-11-24",
+    title: "Desafiar o adversário obrigatório pelo formulário habitual",
+    changes: [
+      "O jogo obrigatório apresenta Desafiar e abre o mesmo formulário Enviar desafio dos restantes jogos, com o adversário escolhido pelo administrador e propostas de horário opcionais.",
+      "O desafio segue as mesmas regras de resposta dos outros jogos. Não existe um passo separado de confirmação do emparelhamento; a semana atribuída e as exceções de ranking mantêm-se.",
+      "O administrador continua a poder marcar imediatamente. O prazo de 12 horas para enviar o desafio e a criação automática no fim desse prazo mantêm-se.",
+    ],
+  },
+  {
+    version: "2.0.3",
+    date: "2026-11-24",
+    title: "Jogos obrigatórios sem limites de ranking e marcação imediata",
+    changes: [
+      "O administrador pode atribuir jogos obrigatórios entre quaisquer duas duplas disponíveis, incluindo a última contra a primeira, sem limites de alcance, título ou papel semanal.",
+      "A dupla atacante confirma em Desafios através de Confirmar jogo obrigatório. A confirmação respeita o adversário escolhido pelo administrador e as notificações abrem essa ação diretamente.",
+      "Marcar e confirmar agora permite ao administrador criar e agendar um jogo obrigatório atribuído sem esperar as 12 horas ou as confirmações dos jogadores. A marcação mantém a validação de disponibilidade, campo e conflitos.",
+    ],
+  },
+  {
+    version: "2.0.2",
+    date: "2026-11-24",
+    title: "Editar e republicar papéis com jogos já marcados",
+    changes: [
+      "Os papéis publicados das equipas sem jogo podem ser editados e guardados em rascunho, mesmo quando outras equipas já têm desafios ou jogos agendados.",
+      "Republicar aplica as alterações e avisa apenas os jogadores cujo papel mudou, preservando os jogos, horários, campos e abertura dos desafios.",
+      "Os jogos obrigatórios em rascunho podem ser publicados em conjunto mesmo com outros jogos por agendar ou equipas ainda sem desafio.",
+    ],
+  },
+  {
+    version: "2.0.1",
+    date: "2026-11-22",
+    title: "Opções de agendamento para publicação de papéis semanais",
+    changes: [
+      "O administrador passa a ter as mesmas opções de agendamento para publicar os papéis semanais que já existiam para abrir os desafios: aguardar decisão manual, agendar data/hora exata ou ativar contagem decrescente.",
+      "Nova interface WeeklyPublicationControl na transição de jornada (passo 2: Papéis) com três modos: «Aguardar decisão do administrador», «Numa data e hora» e «Após uma contagem decrescente».",
+      "Semanas passam a ser exibidas como «Jornada X (DD/MM a DD/MM)» em vez de «Semana X», funcionando por divisão já que cada divisão pode operar em semanas diferentes.",
+    ],
+  },
+  {
+    version: "1.23.2",
+    date: "2026-11-22",
+    title: "Ranking sem o papel da semana anterior",
+    changes: [
+      "A vista dos jogadores no Ranking e no resumo do ranking deixa de mostrar o papel da semana anterior junto do papel atual.",
+    ],
+  },
+  {
+    version: "1.23.1",
+    date: "2026-11-22",
+    title: "Jogos obrigatórios atribuídos ao guardar",
+    changes: [
+      "Guardar um jogo obrigatório atribui logo o adversário, sem uma publicação adicional. A dupla atacante é notificada e mantém 12 horas para confirmar.",
+      "Os cartões das duas equipas mostram o jogo obrigatório atribuído enquanto aguardam a confirmação, em vez de indicar que não existe jogo possível.",
+      "O prazo de confirmação é exclusivo de cada jogo obrigatório e mantém-se válido ao passar de domingo para segunda-feira, preservando a semana original e os outros jogos.",
+    ],
+  },
+  {
+    version: "1.23.0",
+    date: "2026-11-22",
+    title: "Assistente semanal e jogos obrigatórios em conjunto",
+    changes: [
+      "Os novos rascunhos alternam Ataque e Defesa pelo papel assumido na semana anterior. A primeira equipa defende sempre e a última ataca. As escolhas do administrador são respeitadas.",
+      "O assistente alarga apenas o alcance necessário para encontrar adversários, sem criar jogos adicionais. Nas semanas livres, todas as equipas exceto a primeira podem desafiar e receber desafios, com prioridade para o primeiro desafio válido.",
+      "Os jogos obrigatórios definidos pelo administrador coexistem com os desafios das restantes equipas, sem seletor de modo. Só a dupla atacante vê a atribuição antes de confirmar; após 12 horas o desafio é criado automaticamente.",
+      "O cartão de jogo mantém a imagem e a confirmação de cópia durante atualizações sem alterações ao seu conteúdo.",
+    ],
+  },
+  {
+    version: "1.22.1",
+    date: "2026-11-22",
+    title: "Combo corrigido em Gerir semanas",
+    changes: [
+      "O papel Combo volta a poder ser escolhido ao corrigir semanas publicadas sem desafios e passa a ter o ícone de uma lâmina sobre um escudo.",
+    ],
+  },
   {
     version: "1.22.0",
     date: "2026-11-22",

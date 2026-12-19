@@ -1,4 +1,5 @@
 "use client";
+import { matchdayWeekLabel } from "@/lib/matchday";
 import { weeklyRoleName } from "@/lib/weekly-role-rules";
 import Link from "next/link";
 import { challengeDistance } from "@/lib/challenge-distance";
@@ -13,6 +14,7 @@ import { weeklyPublishedAt } from "@/lib/weekly-publication";
 import { rankingEntries } from "@/lib/ranking-groups";
 import { weeklyOpeningAt } from "@/lib/weekly";
 import WeeklyOpeningControl from "./weekly-opening-control";
+import WeeklyPublicationControl from "./weekly-publication-control";
 import RankingExport from "./ranking-export";
 import WeeklyTurnoverStatus from "./weekly-turnover-status";
 export default function AdminRoundTransition({
@@ -72,7 +74,7 @@ export default function AdminRoundTransition({
               )
             }
           >
-            {c.division.name} · Semana de {c.week}
+            {c.division.name} · {matchdayWeekLabel(s, c.week, c.division._id)}
           </button>
         ))}
       </section>
@@ -100,9 +102,9 @@ export default function AdminRoundTransition({
               : "Abertura e notificações"}
         </h2>
         <p>
-          Semana concluída: {weekStart} · {completion.completed}/
-          {completion.total} jogos validados. Próxima semana:{" "}
-          {completion.nextWeek}.
+          Concluída: {matchdayWeekLabel(s, weekStart, divisionId)} ·{" "}
+          {completion.completed}/{completion.total} jogos validados. A seguir:{" "}
+          {matchdayWeekLabel(s, completion.nextWeek, divisionId)}.
         </p>
       </div>
       <div className="row wrap" aria-label="Etapas da próxima jornada">
@@ -173,7 +175,7 @@ export default function AdminRoundTransition({
           )}
         </>
       )}
-      {phase === "papers" && (
+      {phase === "papers" && round && (
         <>
           <p>Distância máxima: {challengeDistance(s, divisionId)} posições.</p>
           <Link
@@ -239,25 +241,23 @@ export default function AdminRoundTransition({
             >
               Aprovar papéis · {division.name}
             </button>
-            <button
-              disabled={busy || papersPublished || !publication?.approvedAt}
-              onClick={async () => {
-                if (
-                  await run(
-                    {
-                      type: "admin.week.division.publish",
-                      weekStart: completion.nextWeek,
-                      divisionId,
-                      expectedVersion: round?.version ?? 0,
-                    },
-                    "Papéis desta divisão publicados. Falta ativar a abertura.",
-                  )
-                )
-                  setPhase("opening");
-              }}
-            >
-              Publicar papéis · {division.name}
-            </button>
+            {!papersPublished && round && (
+              <Link
+                className="button"
+                href={`/admin?tab=week&task=roles&division=${divisionId}&week=${completion.nextWeek}`}
+              >
+                Corrigir papéis · {division.name}
+              </Link>
+            )}
+            {!papersPublished && publication?.approvedAt && (
+              <WeeklyPublicationControl
+                key={`pub:${round._id}:${round.version}`}
+                round={round}
+                division={division}
+                run={run}
+                busy={busy}
+              />
+            )}
             {papersPublished && (
               <button onClick={() => setPhase("opening")}>
                 Continuar para a abertura

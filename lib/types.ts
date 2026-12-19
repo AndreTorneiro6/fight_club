@@ -106,6 +106,7 @@ export interface Settings extends Entity {
   leagueEmailsEnabled?: boolean;
   weeklyCompetition: boolean;
   weeklyMandatoryChallenges?: boolean;
+  /** Retired, ignored: the assistant is always on in weekly competition. */
   weeklyDynamicRoles?: boolean;
   weeklyDynamicDivisionIds?: string[];
   manualMatchmakingDivisionIds?: string[];
@@ -123,7 +124,8 @@ export interface Settings extends Entity {
   rulesText: string;
   prizes: Prize[];
   contentVersion?: number;
-  ouroNormalReach?: number;
+  /** Legacy Ouro reach; null once replaced by divisionChallengeDistances. */
+  ouroNormalReach?: number | null;
   maxPositionsAbove: number;
   maxActiveChallenges: number;
   minDaysBetween: number;
@@ -251,6 +253,7 @@ export interface Message extends Entity {
   createdAt: string;
 }
 export interface Notification extends Entity {
+  mandatoryMatchup?: { pairId: string; weekStart: string; divisionId: string };
   stickerTradeId?: string;
   stickerReportId?: string;
   bettingResult?: { userId: string; version: number; fingerprint: string };
@@ -387,9 +390,17 @@ export interface ManualWeekMatchup {
   challengerTeamKey: string;
   defenderTeamKey: string;
   challengeId?: string;
+  /** When the mandatory matchup was published; starts the 12h window for the attacking team to confirm it. */
+  publishedAt?: string;
+  /** After this the deadline worker creates the game through the validated command. */
+  mandatoryPendingUntil?: string;
 }
 export interface WeeklyRound extends Entity {
+  /** Public projection of reserved teams, without disclosing their opponent or side. */
+  mandatoryReservedTeamKeys?: string[];
+  /** Retired and ignored; still part of saved approval signatures. */
   ouroAllowedOpponents?: Record<string, string[]>;
+  /** Legacy metadata; mandatory games no longer disable normal player challenges. */
   manualMatchmaking?: Record<string, boolean>;
   manualMatchups?: Record<
     string,
@@ -408,8 +419,12 @@ export interface WeeklyRound extends Entity {
       approvalSnapshot?: string;
       publishedAt?: string;
       publishedBy?: string;
+      scheduledAt?: string;
     }
   >;
+  /** Private edits to published papers; live assignments stay authoritative until republished. */
+  divisionRoleDrafts?: Record<string, WeeklyRound["assignments"]>;
+  divisionPublicationDelays?: Record<string, number>;
   divisionRoleGeneration?: Record<
     string,
     { input: string; assignments: string }

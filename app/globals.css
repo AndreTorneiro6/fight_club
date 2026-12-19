@@ -3406,3 +3406,33 @@ body::before {
 .weekly-role-history .weekly-role-history-list > li { padding: 10px; align-content: start; }
 html[data-theme] .inset.weekly-role-history-latest, .weekly-role-history-latest { border: 1px solid var(--gold); background: #d6a3330d; border-radius: 8px; }
 .weekly-history-latest-label { color: var(--gold); font-weight: 700; }
+
+/* Phones: a challenge button that fits its icon and label, with nothing
+ * floating over the ranking's action column. */
+@media (max-width: 760px) {
+  .ranking-row {
+    grid-template-columns: 28px minmax(0, 1fr) 45px 96px;
+  }
+  .ranking-team-action button.small,
+  .ranking-team-action .button.small {
+    width: 100%;
+    gap: 6px;
+    padding: 8px 6px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .ranking-team-action button svg {
+    flex-shrink: 0;
+  }
+  body:has(.ranking-row) .theme-trigger {
+    display: none;
+  }
+}
+@media (max-width: 340px) {
+  .ranking-row {
+    grid-template-columns: 24px minmax(0, 1fr) 36px 88px;
+  }
+  .ranking-row .avatar {
+    display: none;
+  }
+}

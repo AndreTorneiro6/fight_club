@@ -1,3 +1,7 @@
+import { lastRemainingGame, LAST_GAME_ASSIGNED } from "./last-game";
+import { runningWeek } from "./matchday";
+import { enforceJornadaOpenings, plannedOpenings } from "./jornada-gate";
+import { matchdayWeekLabel } from "./matchday";
 import {
   canBeChallenged,
   canChallenge,
@@ -38,7 +42,11 @@ import {
   correctPublishedDivisionPapers,
   withdrawAutomaticDivisionPapers,
   publishDivisionPapers,
+  scheduleDivisionPapersPublication,
+  configureDivisionPapersPublicationDelay,
+  divisionPaperSignature,
 } from "./division-weekly-publication";
+import { weeklyRolesProblem } from "./weekly-roles-check";
 import { challengeDistance } from "./challenge-distance";
 import {
   dynamicWeeklyEnabled,
@@ -77,6 +85,7 @@ import {
   autoWeeklyRoles,
   refreshGeneratedWeeklyDrafts,
   synchronizeWeeklyRoles,
+  notifyRoleChanges,
   weeklyApprovalSnapshot,
   weeklyTeamSnapshot,
 } from "./weekly-role-workflow";
@@ -126,14 +135,22 @@ import {
   canRefuse,
   challengeReason,
   effectiveStatus,
+  playLimit,
   ensure,
   involves,
   overlaps,
   terminal,
 } from "./rules";
 import {
+  isDraftMatchup,
+  isWaitingMatchup,
+  MANDATORY_MATCHUP_HOURS,
+  assignedMandatoryMatchup,
+} from "./mandatory-matchups";
+import {
   defaultSettings,
   type Actor,
+  type ManualWeekMatchup,
   type Challenge,
   type Player,
   type State,
@@ -195,7 +212,6 @@ export const settingsSchema = z.object({
   initialSuggestionCount: z.union([z.literal(3), z.literal(4)]).default(4),
   rulesText: z.string().trim().max(12000).default(""),
   prizes: z.array(prizeSchema).max(30).default([]),
-  ouroNormalReach: z.number().int().min(1).max(100).optional(),
   maxPositionsAbove: z.number().int().min(1).max(100),
   maxActiveChallenges: z.number().int().min(1).max(10),
   minDaysBetween: z.number().int().min(0).max(90),
@@ -234,6 +250,38 @@ export const commandSchema = z.discriminatedUnion("type", [
     manual: z.boolean(),
   }),
   z.object({
+    type: z.literal("mandatory.matchup.confirm"),
+    weekStart: day,
+    pairId: id,
+  }),
+  z.object({
+    type: z.literal("admin.week.matchup.launch"),
+    weekStart: day,
+    divisionId: id,
+    pairId: id,
+    expectedVersion: z.number().int().min(0),
+  }),
+  z.object({
+    type: z.literal("admin.week.matchup.schedule"),
+    weekStart: day,
+    divisionId: id,
+    pairId: id,
+    expectedVersion: z.number().int().min(0),
+    start: date,
+    courtId: id,
+    minutes: z.number().int().min(15).max(240),
+    note: text.min(3),
+  }),
+  z.object({
+    type: z.literal("admin.week.matchup.assign"),
+    weekStart: day,
+    divisionId: id,
+    challengerId: id,
+    defenderId: id,
+    pairId: id.optional(),
+    expectedVersion: z.number().int().min(0),
+  }),
+  z.object({
     type: z.literal("admin.week.matchup.add"),
     weekStart: day,
     divisionId: id,
@@ -263,6 +311,23 @@ export const commandSchema = z.discriminatedUnion("type", [
   }),
   z.object({
     type: z.literal("admin.week.opening.delay.set"),
+    weekStart: day,
+    divisionId: id,
+    expectedVersion: z.number().int().min(0),
+    minutes: z.number().int().min(0).max(10080),
+    activate: z.boolean().default(false),
+    reason: text.min(3),
+  }),
+  z.object({
+    type: z.literal("admin.week.division.publish.set"),
+    weekStart: day,
+    divisionId: id,
+    expectedVersion: z.number().int().min(0),
+    publishesAt: date.nullable(),
+    reason: text.min(3),
+  }),
+  z.object({
+    type: z.literal("admin.week.division.publish.delay.set"),
     weekStart: day,
     divisionId: id,
     expectedVersion: z.number().int().min(0),
@@ -725,6 +790,22 @@ export function execute(
   raw: unknown,
   timestamp = Date.now(),
 ) {
+  const openings = plannedOpenings(s);
+  const result = executeCommand(s, actor, raw, timestamp);
+  const input = (raw ?? {}) as Record<string, unknown>;
+  // Only a request to open challenges is refused; publishing keeps the papers.
+  const requested =
+    (input.type === "admin.week.opening.set" && !!input.opensAt) ||
+    (input.type === "admin.week.opening.delay.set" && !!input.activate);
+  enforceJornadaOpenings(s, openings, requested, timestamp);
+  return result;
+}
+function executeCommand(
+  s: State,
+  actor: Actor,
+  raw: unknown,
+  timestamp: number,
+) {
   const featureType =
     raw && typeof raw === "object" && "type" in raw ? String(raw.type) : "";
   const profile = s.players.find((p) => p._id === actor.playerId);
@@ -1049,7 +1130,11 @@ export function execute(
     dedupe?: string,
     metadata?: Pick<
       Notification,
-      "seasonId" | "deliveryChannels" | "kind" | "chatMessageId"
+      | "seasonId"
+      | "deliveryChannels"
+      | "kind"
+      | "chatMessageId"
+      | "mandatoryMatchup"
     >,
   ) => {
     if (
@@ -1091,7 +1176,11 @@ export function execute(
     dedupe?: string,
     metadata?: Pick<
       Notification,
-      "seasonId" | "deliveryChannels" | "kind" | "chatMessageId"
+      | "seasonId"
+      | "deliveryChannels"
+      | "kind"
+      | "chatMessageId"
+      | "mandatoryMatchup"
     >,
   ) => {
     // Administrative notifications also appear in the activity log. Actor recipients are resolved by the server.
@@ -1506,11 +1595,6 @@ export function execute(
     }
     const weeklyBooking = weeklyBookingReason(s, c, start, timestamp);
     ensure(!weeklyBooking, weeklyBooking ?? "Jogo semanal inválido.");
-    if (rules.weeklyCompetition)
-      ensure(
-        clubWeek(start).start === clubWeek(Date.parse(end) - 1).start,
-        "O jogo deve começar e terminar na mesma semana.",
-      );
     ensure(
       completed ? Date.parse(end) <= timestamp : Date.parse(start) > timestamp,
       completed
@@ -1518,7 +1602,7 @@ export function execute(
         : "Escolhe um horário futuro.",
     );
     ensure(
-      Date.parse(end) <= Date.parse(c.playBy),
+      Date.parse(end) <= playLimit(s, c),
       "O jogo termina depois do prazo.",
     );
     ensure(
@@ -1786,33 +1870,7 @@ export function execute(
     ) {
       round.dynamicAssignments = afterRoles;
       round.version = (round.version ?? 0) + 1;
-      const fixedPlayers = new Set(
-        finalPlan.fixed
-          .flatMap((p) => [p.attackerKey, p.defenderKey])
-          .flatMap(
-            (key) =>
-              finalPlan.teams
-                .find((t) => t.id === key)
-                ?.members.map((m) => m._id) ?? [],
-          ),
-      );
-      for (const r of divisionRoles)
-        if (
-          weeklyOpeningAt(round, divisionId) !== null &&
-          (!weeklyOpeningAt(round, divisionId) ||
-            Date.parse(weeklyOpeningAt(round, divisionId)!) <= timestamp) &&
-          !fixedPlayers.has(r.playerId) &&
-          beforeRoles.find((old) => old.playerId === r.playerId)?.role !==
-            r.role
-        )
-          notify(
-            r.playerId,
-            "Papel semanal atualizado",
-            `O teu papel na semana de ${weekStart} passou para ${weeklyRoleName(r.role).toUpperCase()}, para permitir o máximo de jogos após os desafios prioritários.`,
-            undefined,
-            `dynamic-role:${weekStart}:${round.version}:${r.playerId}`,
-            { kind: "update", deliveryChannels: ["push"] },
-          );
+      notifyRoleChanges(s, round, beforeRoles, afterRoles, timestamp);
       log("week.dynamic-roles.changed", {
         weekStart: weekStart,
         divisionId: divisionId,
@@ -1848,7 +1906,49 @@ export function execute(
       "A tua conta de jogador não está ativa.",
       403,
     );
-
+  const assignMandatoryPair = (pair: ManualWeekMatchup, weekStart: string) => {
+    pair.publishedAt = new Date(timestamp).toISOString();
+    pair.mandatoryPendingUntil = new Date(
+      timestamp + MANDATORY_MATCHUP_HOURS * 3600000,
+    ).toISOString();
+    const mandatoryPendingUntil = pair.mandatoryPendingUntil;
+    const attackers = teamMembers(s.players, pair.challengerId);
+    const lastGame = actor.userId === LAST_GAME_ACTOR;
+    for (const member of attackers) {
+      notify(
+        member._id,
+        "🥊 Jogo obrigatório atribuído",
+        (lastGame
+          ? "É o único jogo que falta nesta jornada. Abre Desafios e usa «Desafiar» para enviar o desafio a essa dupla."
+          : "Abre Desafios e usa «Desafiar» para enviar o desafio à dupla escolhida pelo administrador.") +
+          " Podes propor horários no formulário habitual. Tens 12 horas para enviar; depois, o jogo é criado automaticamente. O administrador também pode lançar o desafio imediatamente, sem definir o horário.",
+        undefined,
+        `mandatory-matchup:${pair.id}:${member._id}`,
+        {
+          deliveryChannels: ["push"],
+          kind: "challenge",
+          mandatoryMatchup: {
+            pairId: pair.id,
+            weekStart,
+            divisionId: attackers[0].divisionId,
+          },
+        },
+      );
+    }
+    notifyAdmins(
+      "Jogo obrigatório atribuído",
+      `Emparelhamento obrigatório publicado para a ${matchdayWeekLabel(s, weekStart, attackers[0].divisionId, timestamp)}. Aguarda o desafio da dupla atacante (12h), ou lança o desafio imediatamente em Jogos obrigatórios.`,
+      undefined,
+      `mandatory-matchup:${pair.id}`,
+    );
+    log("mandatory.matchup.published", {
+      pairId: pair.id,
+      challengerId: pair.challengerId,
+      defenderId: pair.defenderId,
+      weekStart: weekStart,
+      mandatoryPendingUntil,
+    });
+  };
   switch (cmd.type) {
     case "admin.division.matchmaking.set": {
       ensure(
@@ -1895,21 +1995,148 @@ export function execute(
       });
       break;
     }
+    case "mandatory.matchup.confirm": {
+      const round = s.weeklyRounds.find((r) => r.weekStart === cmd.weekStart);
+      const pair = Object.values(round?.manualMatchups ?? {})
+        .flatMap((p) => p.pairs)
+        .find((p) => p.id === cmd.pairId);
+      ensure(pair?.publishedAt, "Jogo obrigatório não encontrado.", 404);
+      ensure(
+        teamMembers(s.players, pair.challengerId).some(
+          (p) => p._id === me()._id,
+        ),
+        "Só a dupla atacante pode confirmar este jogo obrigatório.",
+        403,
+      );
+      if (pair.challengeId) return { id: pair.challengeId };
+      return executeCommand(
+        s,
+        actor,
+        {
+          type: "challenge.create",
+          weekStart: cmd.weekStart,
+          defenderId: pair.defenderId,
+        },
+        timestamp,
+      );
+    }
+    case "admin.week.matchup.launch": {
+      const round = s.weeklyRounds.find((r) => r.weekStart === cmd.weekStart);
+      const plan = round?.manualMatchups?.[cmd.divisionId];
+      const pair = plan?.pairs.find((p) => p.id === cmd.pairId);
+      ensure(pair?.publishedAt, "Atribuição obrigatória não encontrada.", 404);
+      if (pair.challengeId) return { id: pair.challengeId };
+      ensure(
+        plan!.version === cmd.expectedVersion,
+        "A atribuição mudou. Atualiza antes de lançar o desafio.",
+        409,
+      );
+      const draft = structuredClone(s);
+      const result = executeCommand(
+        draft,
+        actor,
+        {
+          type: "admin.challenge.create",
+          weekStart: cmd.weekStart,
+          challengerId: pair.challengerId,
+          defenderId: pair.defenderId,
+        },
+        timestamp,
+      ) as { id: string };
+      draft.audit.push({
+        _id: uid(),
+        userId: actor.userId,
+        action: "mandatory.matchup.launched",
+        createdAt: now,
+        details: JSON.stringify({
+          pairId: pair.id,
+          challengeId: result.id,
+          weekStart: cmd.weekStart,
+          divisionId: cmd.divisionId,
+        }),
+      });
+      Object.assign(s, draft);
+      return result;
+    }
+    case "admin.week.matchup.schedule": {
+      const round = s.weeklyRounds.find((r) => r.weekStart === cmd.weekStart);
+      const plan = round?.manualMatchups?.[cmd.divisionId];
+      ensure(
+        plan && plan.version === cmd.expectedVersion,
+        "A atribuição mudou. Atualiza antes de marcar.",
+        409,
+      );
+      const pair = plan.pairs.find((p) => p.id === cmd.pairId);
+      ensure(
+        pair?.publishedAt && !pair.challengeId,
+        "Este jogo já foi criado ou a atribuição foi retirada. Atualiza antes de marcar.",
+        409,
+      );
+      // Creation, court validation, booking and notifications commit together.
+      const draft = structuredClone(s);
+      const result = executeCommand(
+        draft,
+        actor,
+        {
+          type: "admin.challenge.create",
+          weekStart: cmd.weekStart,
+          challengerId: pair.challengerId,
+          defenderId: pair.defenderId,
+        },
+        timestamp,
+      ) as { id: string };
+      const game = draft.challenges.find((c) => c._id === result.id)!;
+      // Players receive the final booking, without an intermediate request to arrange a time.
+      draft.notifications = draft.notifications.filter(
+        (n) => n.challengeId !== result.id,
+      );
+      executeCommand(
+        draft,
+        actor,
+        {
+          type: "admin.match.update",
+          challengeId: result.id,
+          expectedScheduleState: JSON.stringify([
+            game.status,
+            game.scheduledAt ?? null,
+            game.scheduleProposal?._id ?? null,
+          ]),
+          start: cmd.start,
+          courtId: cmd.courtId,
+          minutes: cmd.minutes,
+          note: cmd.note,
+        },
+        timestamp,
+      );
+      draft.audit.push({
+        _id: uid(),
+        userId: actor.userId,
+        action: "mandatory.matchup.scheduled",
+        createdAt: now,
+        details: JSON.stringify({
+          pairId: pair.id,
+          challengeId: result.id,
+          weekStart: cmd.weekStart,
+          divisionId: cmd.divisionId,
+          note: cmd.note,
+        }),
+      });
+      Object.assign(s, draft);
+      return result;
+    }
+    case "admin.week.matchup.assign":
     case "admin.week.matchup.add":
     case "admin.week.matchup.remove":
     case "admin.week.matchups.publish": {
-      validateManualWeek(s, cmd.weekStart, timestamp);
+      validateManualWeek(s, cmd.weekStart, timestamp, cmd.divisionId);
       ensure(
         s.divisions.some((d) => d._id === cmd.divisionId) &&
           !usesManagedCompetition(s, cmd.divisionId),
         "Divisão inválida para este planeamento.",
       );
-      ensure(
-        adminMatchmakingEnabled(s, cmd.divisionId, cmd.weekStart),
-        "Ativa o modo de administração para esta divisão e semana.",
-      );
-      const round = s.weeklyRounds.find((r) => r.weekStart === cmd.weekStart);
-      ensure(round, "Ativa o modo desta semana antes de preparar os jogos.");
+      const round =
+        s.weeklyRounds.find((r) => r.weekStart === cmd.weekStart) ??
+        generateWeeklyRoles(s, cmd.weekStart, actor.userId, timestamp);
       const plan = round.manualMatchups?.[cmd.divisionId] ?? {
         version: 0,
         pairs: [],
@@ -1919,6 +2146,64 @@ export function execute(
         "O rascunho mudou. Atualiza antes de continuar.",
         409,
       );
+      if (cmd.type === "admin.week.matchup.assign") {
+        const existing = cmd.pairId
+          ? plan.pairs.find((pair) => pair.id === cmd.pairId)
+          : undefined;
+        ensure(!cmd.pairId || existing, "Confronto não encontrado.", 404);
+        ensure(
+          !existing ||
+            (existing.challengerId === cmd.challengerId &&
+              existing.defenderId === cmd.defenderId),
+          "O confronto mudou. Atualiza antes de atribuir.",
+          409,
+        );
+        if (existing?.publishedAt) return { ok: true, pairId: existing.id };
+        ensure(
+          !existing?.challengeId,
+          "Este jogo já foi criado. Gere-o no detalhe do desafio.",
+        );
+        const reason = manualPairingReason(
+          s,
+          cmd.divisionId,
+          cmd.weekStart,
+          cmd.challengerId,
+          cmd.defenderId,
+          existing?.id,
+        );
+        ensure(!reason, reason ?? "Confronto inválido.");
+        const teams = rankingEntries(s.players, cmd.divisionId);
+        const challengerTeamKey = teams.find((t) =>
+          t.members.some((p) => p._id === cmd.challengerId),
+        )!.id;
+        const defenderTeamKey = teams.find((t) =>
+          t.members.some((p) => p._id === cmd.defenderId),
+        )!.id;
+        ensure(
+          !existing ||
+            (existing.challengerTeamKey === challengerTeamKey &&
+              existing.defenderTeamKey === defenderTeamKey),
+          "Uma dupla mudou desde o rascunho. Remove e volta a escolher esse confronto.",
+          409,
+        );
+        const pair: ManualWeekMatchup = existing ?? {
+          id: uid(),
+          challengerId: cmd.challengerId,
+          defenderId: cmd.defenderId,
+          challengerTeamKey,
+          defenderTeamKey,
+        };
+        round.manualMatchups = {
+          ...round.manualMatchups,
+          [cmd.divisionId]: {
+            version: plan.version + 1,
+            pairs: existing ? plan.pairs : [...plan.pairs, pair],
+          },
+        };
+        assignMandatoryPair(pair, cmd.weekStart);
+        log("admin.week.matchup.assigned", { ...cmd, pair });
+        return { ok: true, pairId: pair.id };
+      }
       if (cmd.type === "admin.week.matchup.add") {
         const reason = manualPairingReason(
           s,
@@ -1952,8 +2237,20 @@ export function execute(
         const pair = plan.pairs.find((p) => p.id === cmd.pairId);
         ensure(
           pair && !pair.challengeId,
-          "Só podes remover pares ainda não publicados. Gere os jogos publicados no detalhe do desafio.",
+          "Este jogo já foi criado. Gere-o no detalhe do desafio.",
         );
+        if (pair.publishedAt)
+          for (const pid of teamMembers(s.players, pair.challengerId).map(
+            (member) => member._id,
+          ))
+            notify(
+              pid,
+              "Jogo obrigatório retirado",
+              "A administração retirou este confronto antes de o jogo ser criado.",
+              undefined,
+              `mandatory-matchup-removed:${pair.id}:${pid}`,
+              { deliveryChannels: ["push"], kind: "challenge" },
+            );
         round.manualMatchups = {
           ...round.manualMatchups,
           [cmd.divisionId]: {
@@ -1963,7 +2260,7 @@ export function execute(
         };
         log("admin.week.matchup.removed", { ...cmd, pair });
       } else {
-        const pending = plan.pairs.filter((p) => !p.challengeId);
+        const pending = plan.pairs.filter(isDraftMatchup);
         if (!pending.length)
           return {
             ok: true,
@@ -1971,12 +2268,9 @@ export function execute(
               p.challengeId ? [p.challengeId] : [],
             ),
           };
-        const working = structuredClone(s);
-        const saved = working.weeklyRounds.find(
-          (r) => r.weekStart === cmd.weekStart,
-        )!.manualMatchups![cmd.divisionId];
-        for (const pair of saved.pairs.filter((p) => !p.challengeId)) {
-          const teams = rankingEntries(working.players, cmd.divisionId);
+        // Validate all pairs first (atomic)
+        const teams = rankingEntries(s.players, cmd.divisionId);
+        for (const pair of pending) {
           ensure(
             teams.find((t) =>
               t.members.some((p) => p._id === pair.challengerId),
@@ -1988,7 +2282,7 @@ export function execute(
             409,
           );
           const reason = manualPairingReason(
-            working,
+            s,
             cmd.divisionId,
             cmd.weekStart,
             pair.challengerId,
@@ -1996,95 +2290,25 @@ export function execute(
             pair.id,
           );
           ensure(!reason, reason ?? "Confronto inválido.");
-          const result = execute(
-            working,
-            actor,
-            {
-              type: "admin.challenge.create",
-              weekStart: cmd.weekStart,
-              challengerId: pair.challengerId,
-              defenderId: pair.defenderId,
-            },
-            timestamp,
-          ) as { id: string };
-          pair.challengeId = result.id;
         }
-        saved.version++;
-        Object.assign(s, working);
+        plan.version++;
         log("admin.week.matchups.published", {
           weekStart: cmd.weekStart,
           divisionId: cmd.divisionId,
-          ids: saved.pairs.map((p) => p.challengeId),
+          pairIds: pending.map((p) => p.id),
         });
+        for (const pair of pending) assignMandatoryPair(pair, cmd.weekStart);
       }
       break;
     }
     case "admin.week.ouro.opponents.save": {
-      const round = s.weeklyRounds.find((r) => r.weekStart === cmd.weekStart);
+      // Retired: kept so already-open admin pages get a clear answer.
       ensure(
-        round && cmd.weekStart >= clubWeek(timestamp).start,
-        "Escolhe papéis da semana atual ou futura.",
-      );
-      ensure(
-        (round.version ?? 0) === cmd.expectedVersion,
-        "Os papéis mudaram. Atualiza antes de guardar.",
+        false,
+        "As exclusões de adversários de Ouro foram retiradas: todas as divisões seguem as mesmas regras. Atualiza a página.",
         409,
       );
-      const division = s.divisions.find((d) => d.code === "ouro");
-      ensure(division, "Divisão Ouro inexistente.");
-      const teams = rankingEntries(s.players, division._id);
-      const source = teams.findIndex((t) => t.id === cmd.teamKey);
-      ensure(source > 0, "A primeira dupla está em Defesa.");
-      ensure(
-        teams[source].members.every(
-          (p) =>
-            canChallenge(
-              round.assignments.find((a) => a.playerId === p._id)?.role,
-            ),
-        ),
-        "Este controlo aplica-se às duplas em Ataque ou Combo.",
-      );
-      ensure(
-        !s.challenges.some(
-          (c) =>
-            c.divisionId === division._id &&
-            (c.weekStart ?? clubWeek(c.createdAt).start) === cmd.weekStart &&
-            !["cancelled", "refused", "expired"].includes(c.status) &&
-            teams[source].members.some((p) => involves(c, p._id, s.players)),
-        ),
-        "Esta dupla já tem um confronto definido.",
-      );
-      ensure(
-        new Set(cmd.allowedTeamKeys).size === cmd.allowedTeamKeys.length &&
-          cmd.allowedTeamKeys.every((key) =>
-            teams.slice(0, source).some((t) => t.id === key),
-          ),
-        "Seleciona apenas adversários acima desta dupla.",
-      );
-      const before = round.ouroAllowedOpponents?.[cmd.teamKey];
-      round.ouroAllowedOpponents = {
-        ...round.ouroAllowedOpponents,
-        [cmd.teamKey]: cmd.allowedTeamKeys,
-      };
-      round.version = (round.version ?? 0) + 1;
-      delete round.approvedAt;
-      delete round.approvedVersion;
-      delete round.approvalSnapshot;
-      if (
-        round.divisionPublications?.[division._id] &&
-        !round.divisionPublications[division._id].publishedAt
-      ) {
-        delete round.divisionPublications[division._id].approvedAt;
-        delete round.divisionPublications[division._id].approvalSnapshot;
-      }
-      log("week.ouro.opponents.saved", {
-        weekStart: cmd.weekStart,
-        teamKey: cmd.teamKey,
-        before,
-        after: cmd.allowedTeamKeys,
-        version: round.version,
-      });
-      return { id: round._id };
+      break;
     }
     case "admin.challenge.distance.set": {
       ensure(
@@ -2103,18 +2327,12 @@ export function execute(
       );
       if (previous === cmd.distance) return { ok: true };
       if (s.divisions.find((d) => d._id === cmd.divisionId)?.code === "ouro")
-        rules.ouroNormalReach = cmd.distance;
+        rules.ouroNormalReach = null;
       rules.divisionChallengeDistances = {
         ...rules.divisionChallengeDistances,
         [cmd.divisionId]: cmd.distance,
       };
-      if (
-        dynamicWeeklyEnabled(
-          s,
-          cmd.divisionId,
-          weeklyChallengeWeek(s, timestamp, cmd.divisionId),
-        )
-      ) {
+      if (dynamicWeeklyEnabled(s)) {
         const week = weeklyChallengeWeek(s, timestamp, cmd.divisionId),
           round = s.weeklyRounds.find((r) => r.weekStart === week);
         if (weeklyPublishedAt(round, cmd.divisionId))
@@ -2131,6 +2349,19 @@ export function execute(
     }
     case "admin.week.opening.delay.set":
       return configureWeeklyOpeningDelay(s, actor, cmd, timestamp);
+    case "admin.week.division.publish.set":
+      return scheduleDivisionPapersPublication(
+        s,
+        actor,
+        cmd.weekStart,
+        cmd.expectedVersion,
+        cmd.publishesAt,
+        cmd.reason,
+        timestamp,
+        cmd.divisionId,
+      );
+    case "admin.week.division.publish.delay.set":
+      return configureDivisionPapersPublicationDelay(s, actor, cmd, timestamp);
     case "admin.week.challenges.pause":
       return pauseWeeklyChallenges(s, actor, cmd, timestamp);
     case "admin.challenges.reconciliation.preview": {
@@ -2340,19 +2571,41 @@ export function execute(
       );
     case "admin.week.division.save": {
       const r = s.weeklyRounds.find((r) => r.weekStart === cmd.weekStart);
-      ensure(
-        r && !weeklyPublishedAt(r, cmd.divisionId),
-        "Escolhe papéis por publicar desta divisão.",
-      );
+      ensure(r, "Escolhe papéis por publicar desta divisão.");
       ensure(
         (r.version ?? 0) === cmd.expectedVersion,
         "Outro administrador alterou os papéis. Atualiza antes de continuar.",
         409,
       );
       ensure(
-        cmd.weekStart >= clubWeek(timestamp).start,
+        cmd.weekStart >= runningWeek(s, cmd.divisionId, timestamp),
         "Escolhe uma semana atual ou futura.",
       );
+      if (weeklyPublishedAt(r, cmd.divisionId)) {
+        // Validate against the same rules as publication without changing live roles or notifying players.
+        correctPublishedDivisionPapers(
+          structuredClone(s),
+          cmd.divisionId,
+          cmd.weekStart,
+          cmd.expectedVersion,
+          cmd.assignments,
+          "Validar rascunho de republicação.",
+          actor.userId,
+          timestamp,
+          false,
+        );
+        r.divisionRoleDrafts = {
+          ...r.divisionRoleDrafts,
+          [cmd.divisionId]: cmd.assignments,
+        };
+        r.version = (r.version ?? 0) + 1;
+        log("week.division.revision.saved", {
+          divisionId: cmd.divisionId,
+          weekStart: cmd.weekStart,
+          assignments: cmd.assignments,
+        });
+        return { id: r._id };
+      }
       ensure(
         new Set(cmd.assignments.map((a) => a.playerId)).size ===
           cmd.assignments.length,
@@ -2465,7 +2718,7 @@ export function execute(
         409,
       );
       const probe = structuredClone(s);
-      execute(
+      executeCommand(
         probe,
         actor,
         {
@@ -2488,6 +2741,15 @@ export function execute(
         eligible.every((p) => r.assignments.some((a) => a.playerId === p._id)),
         "Atribui papéis a todas as equipas antes de aprovar.",
       );
+      for (const division of s.divisions) {
+        const problem = weeklyRolesProblem(
+          s.players,
+          division,
+          r.assignments,
+          r.weekType,
+        );
+        ensure(!problem, problem ?? "");
+      }
       r.version = (r.version ?? 0) + 1;
       r.approvedAt = now;
       r.approvedBy = actor.userId;
@@ -2561,7 +2823,13 @@ export function execute(
           (c.weekStart ?? clubWeek(c.createdAt).start) === cmd.weekStart &&
           !["cancelled", "refused", "expired"].includes(c.status),
       )) {
-        if (adminMatchmakingEnabled(s, c.divisionId, cmd.weekStart)) continue;
+        if (
+          (cmd.weekType ?? existing?.weekType) === "OPEN_ATTACK" ||
+          existing?.manualMatchups?.[c.divisionId]?.pairs.some(
+            (pair) => pair.challengeId === c._id,
+          )
+        )
+          continue;
         ensure(
           canChallenge(
             cmd.assignments.find((entry) => entry.playerId === c.challengerId)
@@ -2582,6 +2850,16 @@ export function execute(
         );
         ensure(!reason, reason ?? "Papel inválido para esta posição.");
       }
+      if (cmd.publish)
+        for (const division of s.divisions) {
+          const problem = weeklyRolesProblem(
+            s.players,
+            division,
+            cmd.assignments,
+            cmd.weekType ?? existing?.weekType,
+          );
+          ensure(!problem, problem ?? "");
+        }
       const candidate = {
         ...(existing ?? {}),
         _id: cmd.weekStart,
@@ -2634,7 +2912,7 @@ export function execute(
           notify(
             entry.playerId,
             "Papel semanal publicado",
-            `Semana de ${cmd.weekStart}: ${weeklyRoleName(entry.role)}. Consulta os adversários disponíveis.`,
+            `${matchdayWeekLabel(s, cmd.weekStart, s.players.find((p) => p._id === entry.playerId)?.divisionId, timestamp)}: ${weeklyRoleName(entry.role)}. Consulta os adversários disponíveis.`,
           );
       if (cmd.publish && cmd.weekStart === weeklyChallengeWeek(s, timestamp))
         for (const division of s.divisions)
@@ -2655,7 +2933,7 @@ export function execute(
             )
               notifyAdmins(
                 "Bloqueio potencial de desafios",
-                `Semana ${cmd.weekStart}: ${team.members.map((m) => m.name).join(" + ")} não tem duplas disponíveis para desafiar.`,
+                `${matchdayWeekLabel(s, cmd.weekStart, team.members[0].divisionId, timestamp)}: ${team.members.map((m) => m.name).join(" + ")} não tem duplas disponíveis para desafiar.`,
                 undefined,
                 `weekly-no-targets:${cmd.weekStart}:${team.id}`,
               );
@@ -2739,15 +3017,40 @@ export function execute(
       const titleFight = cmd.type === "challenge.create" && cmd.titleFight;
       const requestedWeek =
         cmd.weekStart ?? weeklyChallengeWeek(s, timestamp, p.divisionId);
-      const manual = adminMatchmakingEnabled(s, p.divisionId, requestedWeek);
-      if (manual) validateManualWeek(s, requestedWeek, timestamp);
-      if (manual)
-        ensure(
-          cmd.type === "admin.challenge.create" &&
-            actor.userId !== "system:weekly-matchmaking",
-          ADMIN_MATCHMAKING_MESSAGE,
-          403,
+      const mandatoryPair = assignedMandatoryMatchup(
+        s,
+        requestedWeek,
+        p._id,
+        d._id,
+      );
+      const manual = !!mandatoryPair;
+      if (manual) {
+        // The confirmation window belongs to the assignment, even across Sunday.
+        validateManualWeek(
+          s,
+          requestedWeek,
+          Date.parse(mandatoryPair!.publishedAt!),
+          p.divisionId,
         );
+        const reason = manualPairingReason(
+          s,
+          p.divisionId,
+          requestedWeek,
+          p._id,
+          d._id,
+          mandatoryPair.id,
+        );
+        ensure(!reason, reason ?? "Confronto inválido.");
+        const teams = rankingEntries(s.players, p.divisionId);
+        ensure(
+          teams.find((t) => t.members.some((m) => m._id === p._id))?.id ===
+            mandatoryPair.challengerTeamKey &&
+            teams.find((t) => t.members.some((m) => m._id === d._id))?.id ===
+              mandatoryPair.defenderTeamKey,
+          "A composição de uma dupla mudou. Contacta a administração.",
+          409,
+        );
+      }
       if (rules.weeklyCompetition && cmd.weekStart && !manual)
         ensure(
           cmd.weekStart === weeklyChallengeWeek(s, timestamp, p.divisionId),
@@ -2760,7 +3063,7 @@ export function execute(
         d,
         timestamp,
         undefined,
-        false,
+        cmd.type === "admin.challenge.create",
         requestedWeek,
         manual,
       );
@@ -2781,7 +3084,7 @@ export function execute(
           d,
           timestamp,
           titleFight,
-          cmd.type === "admin.challenge.create",
+          cmd.type === "admin.challenge.create" || !!mandatoryPair,
           requestedWeek,
         );
         ensure(!reason, reason ?? "Desafio inválido.");
@@ -2889,9 +3192,6 @@ export function execute(
           ),
         ).toISOString();
         c.scheduleBy = c.playBy;
-        c.respondBy = new Date(
-          Math.min(Date.parse(c.respondBy), Date.parse(c.playBy)),
-        ).toISOString();
       }
       if (cmd.initialSlots) {
         const seen = new Set<string>();
@@ -2905,7 +3205,7 @@ export function execute(
             Date.parse(slot.start) > timestamp &&
               Date.parse(slot.end) - Date.parse(slot.start) >=
                 c.durationMinutes * 60000 &&
-              Date.parse(slot.end) <= Date.parse(c.playBy),
+              Date.parse(slot.end) <= playLimit(s, c),
             "Cada opção deve ser futura, permitir o jogo completo e respeitar o prazo.",
           );
           ensure(
@@ -2934,7 +3234,8 @@ export function execute(
       }
       if (
         rules.weeklyCompetition &&
-        (rules.weeklyMandatoryChallenges || manual)
+        (rules.weeklyMandatoryChallenges ||
+          (manual && cmd.type === "admin.challenge.create"))
       ) {
         // Include the candidate only in the priority projection until all guards pass.
         const priority = weeklyChallengePriority(
@@ -2953,8 +3254,17 @@ export function execute(
         c.weeklyPriorityReason = priority.reason;
         c.scheduleBy = c.playBy;
       }
+      if (mandatoryPair) {
+        c.mandatoryAssignment = true;
+        mandatoryPair.challengeId = c._id;
+        delete mandatoryPair.mandatoryPendingUntil;
+        const plan = s.weeklyRounds.find((r) => r.weekStart === requestedWeek)!
+          .manualMatchups![p.divisionId];
+        plan.version += 1;
+      }
       s.challenges.push(c);
-      if (c.mandatoryAssignment) closeIncompatibleQueue(c);
+      if (c.mandatoryAssignment && c.status === "accepted")
+        closeIncompatibleQueue(c);
       if (cmd.initialSlots)
         s.slots.push(
           ...cmd.initialSlots.map((slot) => ({
@@ -2965,7 +3275,7 @@ export function execute(
             ...slot,
           })),
         );
-      if (c.mandatoryAssignment) {
+      if (c.mandatoryAssignment && c.status === "accepted") {
         for (const pid of challengeParticipants(c, s.players))
           notify(
             pid,
@@ -3044,68 +3354,10 @@ export function execute(
       );
       if (
         c.mandatoryAssignment &&
-        dynamicWeeklyEnabled(s, c.divisionId, c.weekStart)
+        c.status === "accepted" &&
+        dynamicWeeklyEnabled(s)
       ) {
         const plan = dynamicWeeklyPlan(s, c.divisionId, c.weekStart!);
-        for (const forced of plan.forced) {
-          const latest = dynamicWeeklyPlan(s, c.divisionId, c.weekStart!);
-          if (
-            !latest.forced.some(
-              (p) =>
-                p.attackerKey === forced.attackerKey &&
-                p.defenderKey === forced.defenderKey,
-            )
-          )
-            continue;
-          // A trusted system action applies only a pairing proven necessary by the exact solver.
-          try {
-            const draft = structuredClone(s);
-            const result = execute(
-              draft,
-              {
-                role: "admin",
-                userId: "system:weekly-matchmaking",
-                playerId: actor.playerId,
-              },
-              {
-                type: "admin.challenge.create",
-                weekStart: c.weekStart,
-                challengerId: forced.attackerId,
-                defenderId: forced.defenderId,
-              },
-              timestamp,
-            ) as { id: string };
-            Object.assign(s, draft);
-            const assigned = s.challenges.find((x) => x._id === result.id)!;
-            assigned.origin = {
-              ...assigned.origin!,
-              kind: "rules",
-              triggerChallengeId: c._id,
-              reason:
-                "Emparelhamento necessário em todas as soluções de cobertura máxima",
-            };
-            log("challenge.forced-by-priority", {
-              challengeId: result.id,
-              triggerChallengeId: c._id,
-              reason:
-                "Emparelhamento necessário em todas as soluções de cobertura máxima",
-              maximumMatches: plan.maximumMatches,
-            });
-          } catch (error) {
-            if (!(error instanceof LeagueError)) throw error;
-            notifyAdmins(
-              "Emparelhamento automático exige revisão",
-              `O desafio prioritário #${c.number} foi preservado. ${error.message}`,
-              c._id,
-              `dynamic-conflict:${c._id}:${forced.attackerKey}:${forced.defenderKey}`,
-            );
-            log("week.dynamic-roles.conflict", {
-              triggerChallengeId: c._id,
-              forced,
-              error: error.message,
-            });
-          }
-        }
         const finalPlan = refreshDynamicRoles(
           c.divisionId,
           c.weekStart!,
@@ -3133,7 +3385,7 @@ export function execute(
           maximumMatches: plan.maximumMatches,
         });
       }
-      if (c.mandatoryAssignment && c.weekStart) {
+      if (c.mandatoryAssignment && c.status === "accepted" && c.weekStart) {
         if (
           weeklyPublishedAt(
             s.weeklyRounds.find((r) => r.weekStart === c.weekStart),
@@ -3180,9 +3432,7 @@ export function execute(
       );
       const attackerRank = teamPosition(s.players, attacker._id),
         defenderRank = teamPosition(s.players, defender._id);
-      const adaptive =
-        dynamicWeeklyEnabled(s, c.divisionId, c.weekStart) &&
-        s.divisions.find((d) => d._id === c.divisionId)?.code === "ouro";
+      const adaptive = dynamicWeeklyEnabled(s);
       ensure(
         attackerRank > defenderRank &&
           (adaptive ||
@@ -3254,7 +3504,7 @@ export function execute(
       if (mandatory) c.mandatoryAssignment = true;
       c.status = mandatory ? "accepted" : "pending";
       c.respondBy = new Date(
-        Math.min(Date.parse(c.playBy), timestamp + rules.acceptHours * 3600000),
+        timestamp + rules.acceptHours * 3600000,
       ).toISOString();
       // Consent and proposed windows belonged to the former assignment. Messages remain in the audit/history.
       s.slots = s.slots.filter((x) => x.challengeId !== c._id);
@@ -3275,11 +3525,7 @@ export function execute(
         before,
         after: { challengerId: c.challengerId, defenderId: c.defenderId },
       });
-      if (
-        mandatory &&
-        !c.competitionRoundId &&
-        dynamicWeeklyEnabled(s, c.divisionId, c.weekStart)
-      )
+      if (mandatory && !c.competitionRoundId && dynamicWeeklyEnabled(s))
         refreshDynamicRoles(c.divisionId, c.weekStart!, c._id);
       if (mandatory) {
         if (
@@ -3361,12 +3607,7 @@ export function execute(
       }
       if (cmd.accept) {
         c.status = "accepted";
-        c.scheduleBy = new Date(
-          Math.min(
-            Date.parse(c.playBy),
-            timestamp + rules.scheduleDays * 86400000,
-          ),
-        ).toISOString();
+        c.playBy = c.scheduleBy = new Date(playLimit(s, c)).toISOString();
         for (const pid of challengeParticipants(c, s.players))
           notify(
             pid,
@@ -3493,7 +3734,7 @@ export function execute(
       if (
         c.weekStart &&
         !c.competitionRoundId &&
-        dynamicWeeklyEnabled(s, c.divisionId, c.weekStart) &&
+        dynamicWeeklyEnabled(s) &&
         weeklyPublishedAt(
           s.weeklyRounds.find((r) => r.weekStart === c.weekStart),
           c.divisionId,
@@ -3529,7 +3770,7 @@ export function execute(
       ensure(
         Date.parse(cmd.start) > timestamp &&
           Date.parse(cmd.end) > Date.parse(cmd.start) &&
-          Date.parse(cmd.end) <= Date.parse(c.playBy),
+          Date.parse(cmd.end) <= playLimit(s, c),
         "Horário inválido ou fora do prazo.",
       );
       ensure(
@@ -3650,12 +3891,7 @@ export function execute(
           c.weeklyPriorityReason = priority.reason;
         }
         c.status = "accepted";
-        c.scheduleBy = new Date(
-          Math.min(
-            Date.parse(c.playBy),
-            timestamp + rules.scheduleDays * 86400000,
-          ),
-        ).toISOString();
+        c.playBy = c.scheduleBy = new Date(playLimit(s, c)).toISOString();
       }
       season();
       const end = new Date(
@@ -4563,7 +4799,7 @@ export function execute(
           requestedTeamPosition <= teams.length,
           "Posição da dupla fora do ranking da divisão.",
         );
-        execute(
+        executeCommand(
           s,
           actor,
           {
@@ -4589,7 +4825,7 @@ export function execute(
           : s.players.find(
               (p) => row.email && normalizeEmail(p.email) === row.email,
             );
-        execute(
+        executeCommand(
           s,
           actor,
           { ...row, type: "admin.player.save", playerId: existing?._id },
@@ -4600,12 +4836,6 @@ export function execute(
       break;
     }
     case "admin.settings.save": {
-      ensure(
-        !cmd.settings.weeklyDynamicRoles ||
-          (cmd.settings.weeklyCompetition &&
-            cmd.settings.weeklyMandatoryChallenges),
-        "Os papéis dinâmicos exigem competição semanal e desafios obrigatórios.",
-      );
       if (cmd.settings.manualMatchmakingDivisionIds)
         ensure(
           new Set(cmd.settings.manualMatchmakingDivisionIds).size ===
@@ -4614,28 +4844,6 @@ export function execute(
               s.divisions.some((d) => d._id === id),
             ),
           "Divisões de confrontos manuais inválidas.",
-        );
-      if (cmd.settings.weeklyDynamicDivisionIds)
-        ensure(
-          new Set(cmd.settings.weeklyDynamicDivisionIds).size ===
-            cmd.settings.weeklyDynamicDivisionIds.length &&
-            cmd.settings.weeklyDynamicDivisionIds.every((id) =>
-              s.divisions.some((d) => d._id === id),
-            ),
-          "Divisões de papéis dinâmicos inválidas.",
-        );
-      if (cmd.settings.weeklyDynamicRoles)
-        ensure(
-          !s.challenges.some(
-            (c) =>
-              !c.competitionRoundId &&
-              (!cmd.settings.weeklyDynamicDivisionIds ||
-                cmd.settings.weeklyDynamicDivisionIds.includes(c.divisionId)) &&
-              !dynamicWeeklyEnabled(s, c.divisionId, c.weekStart) &&
-              c.status === "pending" &&
-              Date.parse(c.respondBy) > timestamp,
-          ),
-          "Resolve os desafios pendentes antes de ativar os papéis dinâmicos.",
         );
       for (const [divisionId, distance] of Object.entries(
         cmd.settings.divisionChallengeDistances ?? {},
@@ -4649,14 +4857,21 @@ export function execute(
           "A distância deve ser inferior ao número de duplas da divisão.",
         );
       }
-      ensure(
-        cmd.settings.scheduleDays <= cmd.settings.playDays,
-        "O prazo de marcação deve caber no prazo para jogar.",
-      );
       s.settings = [
         {
           _id: "league",
           ...cmd.settings,
+          // Not client-editable. A changed Ouro distance replaces the old value.
+          ouroNormalReach: s.divisions.some((d) => {
+            const next = cmd.settings.divisionChallengeDistances?.[d._id];
+            return (
+              d.code === "ouro" &&
+              next !== undefined &&
+              next !== rules.divisionChallengeDistances?.[d._id]
+            );
+          })
+            ? null
+            : rules.ouroNormalReach,
           rulesText: rules.rulesText,
           prizes: rules.prizes,
           contentVersion: rules.contentVersion,
@@ -4936,13 +5151,7 @@ export function execute(
         season();
         c.deferredUntil = clubDay(cmd.start);
         c.postponementReason = cmd.note;
-        const deadline = clubWeek(cmd.start).endsAt;
-        c.scheduleBy = new Date(
-          Math.max(Date.parse(c.scheduleBy), Date.parse(deadline)),
-        ).toISOString();
-        c.playBy = new Date(
-          Math.max(Date.parse(c.playBy), Date.parse(deadline)),
-        ).toISOString();
+        c.playBy = c.scheduleBy = new Date(playLimit(s, c)).toISOString();
       }
       if (direct) {
         season();
@@ -5550,10 +5759,180 @@ export function lisbonDay(timestamp: number) {
   return `${p.find((x) => x.type === "year")!.value}-${p.find((x) => x.type === "month")!.value}-${p.find((x) => x.type === "day")!.value}`;
 }
 
+const LAST_GAME_ACTOR = "system:last-game";
+
+/** When one game is left in an open jornada, assigns it as mandatory, so it
+ * follows the usual twelve hours or an administrator's immediate launch. */
+function processLastRemainingGames(s: State, timestamp: number) {
+  const createdAt = new Date(timestamp).toISOString();
+  for (const division of s.divisions) {
+    const last = lastRemainingGame(s, division._id, timestamp);
+    if (!last) continue;
+    const { week, pair } = last;
+    const hold = (reason: string) => {
+      const dedupe = `last-game:${week}:${division._id}`;
+      if (s.notifications.some((n) => n.dedupe === dedupe)) return;
+      s.notifications.push({
+        _id: uid(),
+        playerId: "__admins__",
+        kind: "update",
+        title: "Último jogo da jornada por definir",
+        body: `${division.name}, ${matchdayWeekLabel(s, week, division._id, timestamp)}: falta um jogo. ${reason}`,
+        createdAt,
+        read: false,
+        dedupe,
+      });
+    };
+    if (!pair) {
+      hold(
+        "Há mais do que um confronto possível; escolhe em Jogos obrigatórios.",
+      );
+      continue;
+    }
+    try {
+      const draft = structuredClone(s);
+      const result = execute(
+        draft,
+        { role: "admin", userId: LAST_GAME_ACTOR, playerId: LAST_GAME_ACTOR },
+        {
+          type: "admin.week.matchup.assign",
+          weekStart: week,
+          divisionId: division._id,
+          challengerId: pair.attackerId,
+          defenderId: pair.defenderId,
+          expectedVersion:
+            s.weeklyRounds.find((r) => r.weekStart === week)?.manualMatchups?.[
+              division._id
+            ]?.version ?? 0,
+        },
+        timestamp,
+      ) as { pairId: string };
+      draft.audit.push({
+        _id: uid(),
+        userId: LAST_GAME_ACTOR,
+        action: LAST_GAME_ASSIGNED,
+        createdAt,
+        details: JSON.stringify({
+          pairId: result.pairId,
+          weekStart: week,
+          divisionId: division._id,
+          attackerKey: pair.attackerKey,
+          defenderKey: pair.defenderKey,
+        }),
+      });
+      Object.assign(s, draft);
+    } catch (error) {
+      if (!(error instanceof LeagueError)) throw error;
+      hold(error.message);
+    }
+  }
+}
+
+/** Creates expired published games through the same validated command as the administrator. */
+function processMandatoryMatchups(s: State, timestamp: number) {
+  const SYSTEM = "system:auto-mandatory";
+  const due = s.weeklyRounds.flatMap((round) =>
+    Object.entries(round.manualMatchups ?? {}).flatMap(([divisionId, plan]) =>
+      plan.pairs
+        .filter(
+          (pair) =>
+            isWaitingMatchup(pair) &&
+            !!pair.mandatoryPendingUntil &&
+            Date.parse(pair.mandatoryPendingUntil) <= timestamp,
+        )
+        .map((pair) => ({ weekStart: round.weekStart, divisionId, pair })),
+    ),
+  );
+  const createdAt = new Date(timestamp).toISOString();
+  for (const { weekStart, divisionId, pair } of due) {
+    try {
+      const reason = manualPairingReason(
+        s,
+        divisionId,
+        weekStart,
+        pair.challengerId,
+        pair.defenderId,
+        pair.id,
+      );
+      ensure(!reason, reason ?? "Confronto inválido.");
+      const draft = structuredClone(s);
+      const result = execute(
+        draft,
+        { role: "admin", userId: SYSTEM, playerId: SYSTEM },
+        {
+          type: "admin.challenge.create",
+          weekStart,
+          challengerId: pair.challengerId,
+          defenderId: pair.defenderId,
+        },
+        timestamp,
+      ) as { id: string };
+      draft.audit.push({
+        _id: uid(),
+        userId: SYSTEM,
+        action: "mandatory.challenge.auto-created",
+        details: JSON.stringify({ challengeId: result.id, pairId: pair.id }),
+        createdAt,
+      });
+      Object.assign(s, draft);
+    } catch (error) {
+      if (!(error instanceof LeagueError)) throw error;
+      // A pair that stopped being valid waits for the administrator and never blocks other commands.
+      const dedupe = `mandatory-auto-failed:${pair.id}:${error.message}`;
+      if (!s.notifications.some((n) => n.dedupe === dedupe))
+        s.notifications.push({
+          _id: uid(),
+          playerId: "__admins__",
+          kind: "update",
+          title: "Jogo obrigatório por resolver",
+          body: `${matchdayWeekLabel(s, weekStart, undefined, timestamp)}: o jogo não foi criado automaticamente. ${error.message}`,
+          createdAt,
+          read: false,
+          dedupe,
+        });
+    }
+  }
+}
+
+export function processScheduledPublications(s: State, timestamp = Date.now()) {
+  const now = new Date(timestamp).toISOString();
+  for (const r of s.weeklyRounds) {
+    if (!r.divisionPublications) continue;
+    for (const [divisionId, pub] of Object.entries(r.divisionPublications)) {
+      if (!pub.scheduledAt) continue;
+      if (Date.parse(pub.scheduledAt) > timestamp) continue;
+      if (pub.publishedAt) continue;
+      if (!pub.approvedAt) continue;
+      // Verify the approval snapshot still matches
+      const currentSignature = divisionPaperSignature(s, r, divisionId);
+      if (pub.approvalSnapshot !== currentSignature) continue;
+      // Publish the papers
+      publishDivisionPapers(
+        s,
+        divisionId,
+        r.weekStart,
+        r.version ?? 0,
+        false,
+        "system:scheduled-publication",
+        timestamp,
+      );
+    }
+  }
+}
+
 export function processDeadlines(
   s: State,
   timestamp = Date.now(),
   generateRoles = true,
+) {
+  const openings = plannedOpenings(s);
+  processScheduledWork(s, timestamp, generateRoles);
+  enforceJornadaOpenings(s, openings, false, timestamp);
+}
+function processScheduledWork(
+  s: State,
+  timestamp: number,
+  generateRoles: boolean,
 ) {
   reconcileStickerTrades(s, timestamp);
   processMatchVotingAnnouncement(s, timestamp);
@@ -5562,8 +5941,11 @@ export function processDeadlines(
     autoWeeklyRanking(s, timestamp);
     autoWeeklyTurnover(s, timestamp);
     notifyWeeklyOpenings(s, timestamp);
+    processScheduledPublications(s, timestamp);
+    processLastRemainingGames(s, timestamp);
   }
   processCompetitionDeadlines(s, timestamp, generateRoles);
+  processMandatoryMatchups(s, timestamp);
   const now = new Date(timestamp).toISOString(),
     rules = s.settings[0] ?? defaultSettings;
   const add = (
@@ -5610,7 +5992,8 @@ export function processDeadlines(
     if (
       c.status === "schedule_pending" &&
       c.scheduleProposal?.previousStatus === "scheduled" &&
-      effectiveStatus(c, timestamp) === "expired"
+      (effectiveStatus(c, timestamp) === "expired" ||
+        Date.parse(c.scheduleProposal.start) <= timestamp)
     ) {
       const proposal = c.scheduleProposal;
       delete c.scheduleProposal;
@@ -5663,21 +6046,6 @@ export function processDeadlines(
         );
     }
     if (terminal.has(c.status)) continue;
-    const deadline = ["accepted", "schedule_pending"].includes(c.status)
-      ? c.scheduleBy
-      : null;
-    if (
-      deadline &&
-      Date.parse(deadline) - timestamp <= rules.reminderHours * 3600000
-    )
-      for (const pid of challengeParticipants(c, s.players))
-        add(
-          pid,
-          "O prazo está próximo",
-          "Consulta o desafio para responder ou marcar o jogo.",
-          c,
-          `deadline:${c._id}:${deadline}`,
-        );
     if (
       c.status === "scheduled" &&
       c.scheduledAt &&
