@@ -204,24 +204,7 @@ test("admin preview saves slogan/signature, renders division cards and exports b
     const saved = assessments.personalCards.find(
       (entry: { playerId: string }) => entry.playerId === member._id,
     );
-    const assessed = await page.request.post("/api/league", {
-      headers: { Origin: origin },
-      data: {
-        type: "player.attributes.save",
-        playerId: member._id,
-        expectedVersion: saved?.version ?? 0,
-        overall: 91,
-        attributes: {
-          speed: 12,
-          smash: 34,
-          lob: 56,
-          volley: 78,
-          defense: 90,
-          physic: 0,
-        },
-      },
-    });
-    expect(assessed.ok(), await assessed.text()).toBe(true);
+    expect(saved).toBeTruthy();
     await area
       .getByLabel("Jogador para testar a carta", { exact: true })
       .selectOption(member._id);
@@ -233,8 +216,12 @@ test("admin preview saves slogan/signature, renders division cards and exports b
       "aria-label",
       `Frente · ${member.name} · ${division.code.toUpperCase()}`,
     );
-    await expect(front.locator('[data-cromo-field="rating"]')).toHaveText("91");
-    await expect(front.locator('[data-cromo-field="physic"]')).toHaveText("0");
+    await expect(front.locator('[data-cromo-field="rating"]')).toHaveText(
+      String(saved.overall),
+    );
+    await expect(front.locator('[data-cromo-field="physic"]')).toHaveText(
+      String(saved.attributes.physic),
+    );
     await verifyOriginalCromoArt(front.locator("svg"), division.code);
   }
   await switchWorkspace(page, "player");

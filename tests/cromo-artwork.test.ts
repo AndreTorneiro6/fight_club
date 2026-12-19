@@ -20,6 +20,7 @@ test("cromos retain the exact supplied original gold and silver/bronze artwork",
       layout.name,
       layout.photo,
       ...layout.values,
+      ...layout.competitiveFields,
     ]) {
       assert.ok(
         fx >= x && fy >= y && fx + fw <= x + w && fy + fh <= y + h,

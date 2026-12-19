@@ -1,8 +1,16 @@
-## Version 2.7.0 — deployment authorized — 19 December 2026
+## Version 2.7.0 LIVE verified — 19 December 2026
 
-- Administrators can postpone a scheduled game either to a new date/time/court or back to the unscheduled state. An unscheduled postponed game keeps its original jornada, loses its current booking, returns to `Jogos por marcar`, notifies both teams and records the reason and audit event.
-- Review tightened the domain boundary: `unschedule` requires an actually scheduled game, and neither postponement mode can move a live or completed game. Proposed and stale schedules remain protected.
-- Validation on the integrated betting + postponement release: typecheck, 740 tests, production build, and fresh isolated runs of `e2e/admin-overview.spec.ts`, `e2e/admin-direct-scheduling.spec.ts` and `e2e/apostas-options.spec.ts` pass. The user authorized deployment only through the required `deploy`-branch GitHub Actions workflow; production completion is not yet verified.
+- GitHub Actions run 50511801022 passed typecheck, all 740 tests, the production build, every required browser group and the protected deployment for exact revision `5925efe02898e1f3c966cc5799ae02ae4ebedb90`.
+- The workflow deployed through the authorized `deploy` branch and passed its public health step; an independent request to `https://fight-club.wbglabs.io/api/health` returned `{"ok":true}`.
+- Administrators can now postpone a scheduled game either to a new date/time/court or back to `Jogos por marcar`, preserving its jornada, notifying both teams and auditing the reason. The domain refuses proposed, live, completed and stale games.
+- Not checked with real production administrator/player accounts; browser validation used isolated demonstration data. No live game, booking, prediction or ranking record was rewritten during deployment.
+
+## Version 2.6.0 LIVE verified — 19 December 2026
+
+- GitHub Actions run 50488083756 passed typecheck, all 738 tests, the production build, every required browser group and the protected deployment for exact revision `6d3f3db3d07256bd3285f0939ba388b82e01c830`.
+- Deployment logs confirm the cached production build and release on `trading-bot-vm`; the workflow health check and an independent request to `https://fight-club.wbglabs.io/api/health` returned `{"ok":true}`.
+- Apostas now supports configured winner/set-result or per-set-winner formats, optional named public predictions, configurable edit/scoring rules and settlement. New or re-submitted legacy winner-only API requests cannot bypass the configured format; existing legacy records remain compatible.
+- Not checked with real production player accounts; browser validation used isolated demonstration data. No live league, result or prediction records were rewritten during deployment.
 
 ## Version 2.6.0 — deployment authorized — 19 December 2026
 

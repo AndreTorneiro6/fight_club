@@ -2,7 +2,7 @@
 
 Data: 19 de dezembro de 2026
 Ramo: `feature/apostas-sets-public` (a partir de `main` `d22f9ff`, versão preparada 2.6.0)
-Estado: implementação concluída, validada localmente e autorizada para implantação pelo fluxo obrigatório do ramo `deploy`; conclusão em produção ainda não verificada.
+Estado: versão 2.6.0 implantada e verificada em produção pelo fluxo obrigatório do ramo `deploy` (Actions 50488083756, revisão `6d3f3db`).
 
 ## Resumo das alterações
 
