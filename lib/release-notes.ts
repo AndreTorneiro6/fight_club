@@ -1,6 +1,14 @@
 /** Every release increments package.json and adds an immutable entry here. */
-export const applicationVersion = "2.8.1";
+export const applicationVersion = "2.8.2";
 export const releaseNotes = [
+  {
+    version: "2.8.2",
+    date: "2026-12-20",
+    title: "Cromos do clube agrupados na Neivini",
+    changes: [
+      "O cromo do Neiva Padel Club e todos os cromos dos campos ativos aparecem juntos numa única página O Nosso Clube, antes das páginas das divisões.",
+    ],
+  },
   {
     version: "2.8.1",
     date: "2026-12-20",

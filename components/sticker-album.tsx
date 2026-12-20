@@ -350,12 +350,6 @@ export function StickerAlbum({
   const bookPages = [
     { kind: "cover" as const, code: "", name: "Capa" },
     { kind: "club" as const, code: "club", name: "Neiva Padel Club" },
-    ...(data?.courts ?? []).map((court) => ({
-      kind: "court" as const,
-      code: `court:${court.id}`,
-      name: court.name,
-      court,
-    })),
     ...Array.from(
       new Map(
         (data?.roster ?? []).map((player) => [
@@ -772,44 +766,43 @@ export function StickerAlbum({
                           <small>PÁGINA {bookPage}</small>
                           <h4>O NOSSO CLUBE</h4>
                         </div>
-                        <span>Cromo especial</span>
+                        <span>Cromos especiais</span>
                       </header>
-                      <article className={styles.clubSticker}>
-                        <span className={styles.specialNumber}>NPC · 001</span>
-                        <Image
-                          src="/neiva-club-transparent.png"
-                          alt="Símbolo do Neiva Padel Club"
-                          width={320}
-                          height={320}
-                        />
-                        <small>CASA OFICIAL DA FIGHT CLUB</small>
-                        <strong>NEIVA PADEL CLUB</strong>
-                        <p>Competição, comunidade e paixão pelo padel.</p>
-                      </article>
-                    </div>
-                  ) : activeBookPage?.kind === "court" ? (
-                    <div className={styles.institutionPage}>
-                      <header className={styles.pageHeader}>
-                        <div>
-                          <small>PÁGINA {bookPage}</small>
-                          <h4>{activeBookPage.name.toUpperCase()}</h4>
-                        </div>
-                        <span>Cromo de campo</span>
-                      </header>
-                      <article className={styles.courtSticker}>
-                        <span className={styles.specialNumber}>
-                          CAMPO · {String(bookPage).padStart(3, "0")}
-                        </span>
-                        <div
-                          className={styles.courtIllustration}
-                          aria-hidden="true"
-                        >
-                          <span />
-                        </div>
-                        <small>NEIVA PADEL CLUB</small>
-                        <strong>{activeBookPage.name}</strong>
-                        <p>Palco oficial dos jogos Fight Club.</p>
-                      </article>
+                      <div className={styles.institutionGrid}>
+                        <article className={styles.clubSticker}>
+                          <span className={styles.specialNumber}>
+                            NPC · 001
+                          </span>
+                          <Image
+                            src="/neiva-club-transparent.png"
+                            alt="Símbolo do Neiva Padel Club"
+                            width={320}
+                            height={320}
+                          />
+                          <small>CASA OFICIAL DA FIGHT CLUB</small>
+                          <strong>NEIVA PADEL CLUB</strong>
+                          <p>Competição, comunidade e paixão pelo padel.</p>
+                        </article>
+                        {(data.courts ?? []).map((court, index) => (
+                          <article
+                            className={styles.courtSticker}
+                            key={court.id}
+                          >
+                            <span className={styles.specialNumber}>
+                              CAMPO · {String(index + 1).padStart(3, "0")}
+                            </span>
+                            <div
+                              className={styles.courtIllustration}
+                              aria-hidden="true"
+                            >
+                              <span />
+                            </div>
+                            <small>NEIVA PADEL CLUB</small>
+                            <strong>{court.name}</strong>
+                            <p>Palco oficial dos jogos Fight Club.</p>
+                          </article>
+                        ))}
+                      </div>
                     </div>
                   ) : (
                     <>
