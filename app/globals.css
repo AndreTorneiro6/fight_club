@@ -466,8 +466,8 @@ body:has(.landing) .theme-trigger {
   line-height: 1;
 }
 .landing-brand img {
-  width: 46px;
-  height: 46px;
+  width: 60px;
+  height: 60px;
   object-fit: contain;
   filter: drop-shadow(0 0 10px color-mix(in srgb, var(--landing-pink) 45%, transparent));
 }
@@ -477,13 +477,13 @@ body:has(.landing) .theme-trigger {
 }
 .landing-brand strong {
   font-family: var(--display);
-  font-size: 15px;
+  font-size: 20px;
   letter-spacing: 0.12em;
   color: #fff;
   text-shadow: 0 1px 8px rgba(0, 0, 0, 0.85);
 }
 .landing-brand small {
-  font-size: 8px;
+  font-size: 10px;
   letter-spacing: 0.26em;
   color: #cfc4c9;
 }
@@ -492,7 +492,9 @@ body:has(.landing) .theme-trigger {
   border-color: color-mix(in srgb, var(--gold) 65%, transparent);
   color: #fff;
   background: #00000055;
-  padding: 9px 20px;
+  padding: 13px 28px;
+  font-size: 16px;
+  letter-spacing: 0.04em;
   box-shadow: 0 0 18px color-mix(in srgb, var(--gold) 28%, transparent);
 }
 /* The artwork is the poster backdrop for the whole page, not a picture in a
@@ -723,11 +725,12 @@ body:has(.landing) .theme-trigger {
   flex-direction: column;
   align-items: center;
   gap: 7px;
-  padding: 12px 20px max(14px, calc(var(--safe-bottom) + 10px));
+  padding: 12px 20px max(36px, calc(var(--safe-bottom) + 28px));
   text-align: center;
   color: #8d8187;
   font-size: 10px;
   letter-spacing: 0.15em;
+  text-transform: uppercase;
 }
 .landing footer > span:first-child:after {
   content: "";
@@ -1567,14 +1570,15 @@ td .row {
     padding: 16px 18px 10px;
   }
   .landing-brand img {
-    width: 40px;
-    height: 40px;
+    width: 50px;
+    height: 50px;
   }
   .landing-brand strong {
-    font-size: 13px;
+    font-size: 17px;
   }
   .landing-enter {
-    padding: 8px 15px;
+    padding: 11px 22px;
+    font-size: 15px;
   }
   .landing-hero {
     padding: 8px 14px 10px;
@@ -1583,7 +1587,8 @@ td .row {
      plate behind it still fills the rest of the page. Cropping into a banner
      this wide keeps both faces in frame. */
   .landing-art img {
-    height: 36dvh;
+    height: 34dvh;
+    margin-top: 58px;
     object-position: center 16%;
   }
   .landing-women .landing-art img {
@@ -1591,6 +1596,7 @@ td .row {
   }
   .landing-men .landing-art img {
     height: 100%;
+    margin-top: 0;
     object-position: center 10%;
   }
   .landing-wordmark {
