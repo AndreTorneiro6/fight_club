@@ -1,6 +1,14 @@
 /** Every release increments package.json and adds an immutable entry here. */
-export const applicationVersion = "2.8.2";
+export const applicationVersion = "2.8.3";
 export const releaseNotes = [
+  {
+    version: "2.8.3",
+    date: "2026-12-20",
+    title: "Cromos institucionais completos e ampliáveis",
+    changes: [
+      "Os nomes dos campos aparecem completos na página O Nosso Clube e os cromos do clube e dos campos abrem numa prévia ampliada com animação e suporte para movimento reduzido.",
+    ],
+  },
   {
     version: "2.8.2",
     date: "2026-12-20",
