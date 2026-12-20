@@ -1,18 +1,18 @@
-# Caderneta e trocas de cromos
+# Caderneta Neivini e trocas de cromos
 
-Versão 1.11.17 publicada no espaço **Administrador**, conforme o [plano acordado](CROMOS_EXCHANGE_PLAN.md) e o pedido de publicação privada. O acesso de jogadores e espetadores permanece desligado; a abertura à comunidade exige novo pedido do utilizador. Os modelos originais dos cromos são preservados; ver [proveniência do layout](CROMOS_LAYOUT.md).
+A caderneta chama-se **Neivini** e permanece no espaço **Administrador**. O acesso de jogadores e espetadores continua desligado; a abertura à comunidade exige novo pedido do utilizador. Os modelos originais dos cromos são preservados; ver [proveniência e cálculo](CROMOS_LAYOUT.md).
 
 ## Acesso e configuração
 
-A entrada **Caderneta** tem cinco áreas: A minha caderneta, Repetidos, Comunidade, Negociações e Histórico. A entrada destacada mostra saquetas disponíveis e propostas para responder. As notificações abrem a negociação ou mensagem correspondente.
+A entrada **Caderneta** tem cinco áreas: A minha caderneta, Repetidos, Comunidade, Negociações e Histórico. A coleção administrativa abre como um livro Neivini, com capa, páginas por divisão, espaços numerados e viragem 3D. A navegação tem botões e indicadores de página; com preferência de movimento reduzido, a animação é removida.
 
-Os valores por defeito no código são falsos. Na publicação privada atual, `communityEnabled=false` e `tradesEnabled=true`: apenas os dois administradores podem testar no espaço Administrador. Cada um deve ativar **Mostrar os meus repetidos na comunidade** para aparecer ao outro. A prévia administrativa existente continua disponível. Em Administrador → Caderneta, a configuração versionada permite ativar separadamente saquetas, comunidade e trocas, definir limites (10 exemplares por lado, 5 negociações iniciadas pendentes, 72 horas por versão) e configurar recompensas. Desligar trocas impede novas propostas, contrapropostas e aceitações; permite consultar o histórico, conversar e cancelar. Não existe ativação automática numa atualização.
+Os valores por defeito no código são falsos. Na publicação privada atual, `communityEnabled=false` e `tradesEnabled=true`: apenas os dois administradores podem testar no espaço Administrador. Cada um deve ativar **Mostrar os meus repetidos na comunidade** para aparecer ao outro. Em Administrador → Caderneta, a configuração versionada permite gerir saquetas e trocas privadas, definir limites e configurar recompensas. Não existe abertura automática da comunidade nesta atualização.
 
 Uma conta tem um inventário por época, partilhado entre espaços. Espetadores aprovados e ativos podem colecionar e trocar; não originam um cromo próprio no catálogo. Descoberta e novas propostas exigem adesão individual. Pausar propostas retira a pessoa da descoberta sem terminar negociações existentes.
 
 ## Frente e verso dos cromos
 
-Cada cromo obtido tem a opção **Ver verso**; a ampliação permite alternar **Frente / Verso**. A frente conserva o modelo original Ouro/Prata/Bronze. O verso reutiliza o desenho já existente das cartas, com cartoon da fotografia, slogan, assinatura, apelido e autoavaliação fora de campo. Campos por preencher não inventam pontuações; um zero guardado continua a ser zero. Cromos em falta não revelam o verso.
+Cada cromo obtido tem a opção **Ver verso**; a ampliação permite alternar **Frente / Verso**. A frente conserva o modelo original Ouro/Prata/Bronze e usa valores recalculados a partir dos resultados oficiais: atributos base 50 e rating base 80/70/60. O verso reutiliza o desenho já existente das cartas, com cartoon, slogan, assinatura e apelido. Cromos em falta não revelam o verso.
 
 Nesta publicação privada, os dados sociais do verso e a geração de cartoons mantêm acesso exclusivo de administrador. A projeção inclui apenas os campos de apresentação, sem autores, versões ou datas do perfil. Não são alargadas as permissões do endpoint de cartoons.
 

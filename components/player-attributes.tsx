@@ -4,8 +4,8 @@ import { PlayerStickerArtwork } from "./player-sticker-artwork";
 import { rasterizeCardSvg } from "./gamification-export";
 import {
   attributeKeys,
-  personalRating,
   normalizePlayerAttributes,
+  personalRating,
   type PadelAttributes,
   type PlayerAttributes,
 } from "@/lib/padel-attributes";
@@ -48,10 +48,14 @@ export function PlayerAttributesEditor({
   } | null>(null);
   const [busy, setBusy] = useState(false),
     [message, setMessage] = useState("");
-  const normalized = saved ? normalizePlayerAttributes(saved) : null;
-  const attributes = draft?.attributes ?? normalized?.attributes ?? initial;
-  const rating =
-    draft?.overall ?? normalized?.overall ?? personalRating(attributes);
+  const normalized = saved ? normalizePlayerAttributes(saved) : null,
+    attributes = adminTarget
+      ? (saved?.attributes ?? initial)
+      : (draft?.attributes ?? normalized?.attributes ?? initial),
+    rating = adminTarget
+      ? (saved?.overall ??
+        (card.theme === "ouro" ? 80 : card.theme === "prata" ? 70 : 60))
+      : (draft?.overall ?? normalized?.overall ?? personalRating(attributes));
   const badges = [
     saved ? "Perfil criado" : "Cria o teu cartão",
     ...(card.played ? ["Primeiro jogo"] : []),
@@ -68,15 +72,10 @@ export function PlayerAttributesEditor({
         expectedVersion: draft?.version ?? saved?.version ?? 0,
         attributes,
         overall: rating,
-        ...(adminTarget ? { playerId: card.playerId } : {}),
       });
       await refresh();
       setDraft(null);
-      setMessage(
-        adminTarget
-          ? "Cartão do jogador atualizado."
-          : "Atributos guardados no teu cartão.",
-      );
+      setMessage("Atributos guardados no teu cartão.");
     } catch (e) {
       setMessage(e instanceof Error ? e.message : "Não foi possível guardar.");
     } finally {
@@ -90,14 +89,18 @@ export function PlayerAttributesEditor({
       const svg = cardRef.current?.querySelector("svg");
       if (!svg) throw new Error("Cartão indisponível.");
       const blob = await rasterizeCardSvg(svg, 1024, 1536);
-      const file = new File([blob], "fight-club-cartao-pessoal.png", {
-        type: "image/png",
-      });
+      const file = new File(
+        [blob],
+        adminTarget ? "neivini-cromo.png" : "fight-club-cartao-pessoal.png",
+        {
+          type: "image/png",
+        },
+      );
       if (navigator.canShare?.({ files: [file] })) {
         try {
           await navigator.share({
             files: [file],
-            title: `Cartão de ${card.name}`,
+            title: `${adminTarget ? "Cromo Neivini" : "Cartão"} de ${card.name}`,
           });
           return;
         } catch (e) {
@@ -121,16 +124,25 @@ export function PlayerAttributesEditor({
     <section className={styles.editor} aria-labelledby="personal-card-title">
       <div className={styles.heading}>
         <div>
-          <span className={styles.eyebrow}>O TEU JOGO, O TEU ESTILO</span>
+          <span className={styles.eyebrow}>
+            {adminTarget
+              ? "NEIVINI · O TEU JOGO EM EVOLUÇÃO"
+              : "O TEU JOGO, O TEU ESTILO"}
+          </span>
           <h2 id="personal-card-title">
-            {adminTarget ? "Editar cartão do jogador" : "O meu cartão de padel"}
+            {adminTarget
+              ? "Cromo competitivo do jogador"
+              : "O meu cartão de padel"}
           </h2>
           <p>
-            Personaliza os teus atributos de 0 a 99 e partilha o teu estilo em
-            campo.
+            {adminTarget
+              ? "Os atributos começam em 50 e evoluem com os resultados oficiais da época. O rating começa em 80 na Ouro, 70 na Prata e 60 na Bronze."
+              : "Personaliza os teus atributos de 0 a 99 e partilha o teu estilo em campo."}
           </p>
         </div>
-        <span className={styles.tag}>AUTOAVALIAÇÃO</span>
+        <span className={styles.tag}>
+          {adminTarget ? "RESULTADOS OFICIAIS" : "AUTOAVALIAÇÃO"}
+        </span>
       </div>
       <div className={styles.columns}>
         <article
@@ -143,118 +155,168 @@ export function PlayerAttributesEditor({
             photo={card.photo}
             theme={card.theme}
             assessment={{ overall: rating, attributes }}
+            competitive={adminTarget}
           />
         </article>
-        <form
-          className={styles.form}
-          onSubmit={(event) => {
-            event.preventDefault();
-            void save();
-          }}
-        >
-          <h3>Como avalias o teu jogo?</h3>
-          <p>
-            O geral pode ser definido por ti. Sem um valor definido, usa-se a
-            média dos seis atributos, arredondada. As estatísticas oficiais dos
-            jogos aparecem nos cartões de competição abaixo.
-          </p>
-          <div className={styles.sliders}>
-            <label>
-              <span>
-                Overall <strong>{rating}</strong>
-              </span>
-              <input
-                aria-label="Overall"
-                type="range"
-                min="0"
-                max="99"
-                value={rating}
-                disabled={busy}
-                onChange={(event) =>
-                  setDraft({
-                    attributes,
-                    overall: Number(event.target.value),
-                    version: draft?.version ?? saved?.version ?? 0,
-                  })
-                }
-              />
-            </label>
-            {attributeKeys.map((key) => (
-              <label key={key}>
+        {adminTarget ? (
+          <div className={styles.form}>
+            <h3>Como é calculado?</h3>
+            <p>
+              Cada vitória acrescenta um ponto ao rating e aumenta dois
+              atributos entre 1 e 3 pontos. Cada derrota faz o inverso. A
+              seleção é variada por jogo, mas determinística: recalcular o
+              histórico produz sempre os mesmos valores.
+            </p>
+            <div className={styles.sliders}>
+              <div>
                 <span>
-                  {labels[key]} <strong>{attributes[key]}</strong>
+                  Overall <strong>{rating}</strong>
+                </span>
+              </div>
+              {attributeKeys.map((key) => (
+                <div key={key}>
+                  <span>
+                    {labels[key]} <strong>{attributes[key]}</strong>
+                  </span>
+                </div>
+              ))}
+            </div>
+            <div className={styles.actions}>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void share()}
+              >
+                {busy ? "A preparar…" : "Partilhar cromo"}
+              </button>
+            </div>
+            {message && <p role="status">{message}</p>}
+            <Achievements card={card} badges={badges} />
+          </div>
+        ) : (
+          <form
+            className={styles.form}
+            onSubmit={(event) => {
+              event.preventDefault();
+              void save();
+            }}
+          >
+            <h3>Como avalias o teu jogo?</h3>
+            <p>
+              O geral pode ser definido por ti. Sem um valor definido, usa-se a
+              média dos seis atributos, arredondada. As estatísticas oficiais
+              dos jogos aparecem nos cartões de competição abaixo.
+            </p>
+            <div className={styles.sliders}>
+              <label>
+                <span>
+                  Overall <strong>{rating}</strong>
                 </span>
                 <input
-                  aria-label={labels[key]}
-                  disabled={busy}
+                  aria-label="Overall"
                   type="range"
                   min="0"
                   max="99"
-                  value={attributes[key]}
+                  value={rating}
+                  disabled={busy}
                   onChange={(event) =>
                     setDraft({
-                      attributes: {
-                        ...attributes,
-                        [key]: Number(event.target.value),
-                      },
+                      attributes,
+                      overall: Number(event.target.value),
                       version: draft?.version ?? saved?.version ?? 0,
-                      overall: rating,
                     })
                   }
                 />
               </label>
-            ))}
-          </div>
-          {draft && saved && draft.version !== saved.version && (
-            <p role="alert">
-              O cartão foi atualizado noutra sessão. Recarrega os atributos
-              antes de guardar.
-            </p>
-          )}
-          <div className={styles.actions}>
-            <button type="submit" disabled={busy}>
-              {busy ? "A guardar…" : "Guardar atributos"}
-            </button>
-            <button
-              type="button"
-              disabled={busy || !!draft || !saved}
-              onClick={() => void share()}
-            >
-              Partilhar cartão pessoal
-            </button>
-            {draft && (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => {
-                  setDraft(null);
-                  setMessage("");
-                }}
-              >
-                Recarregar atributos
-              </button>
-            )}
-          </div>
-          {!!draft && (
-            <small>
-              Guarda os atributos para partilhar o cartão atualizado.
-            </small>
-          )}
-          {message && <p role="status">{message}</p>}
-          <div className={styles.progress}>
-            <h3>Conquistas em campo</h3>
-            <p>
-              {card.played} jogos oficiais · {card.won} vitórias
-            </p>
-            <div className={styles.badges}>
-              {badges.map((badge) => (
-                <span key={badge}>{badge}</span>
+              {attributeKeys.map((key) => (
+                <label key={key}>
+                  <span>
+                    {labels[key]} <strong>{attributes[key]}</strong>
+                  </span>
+                  <input
+                    aria-label={labels[key]}
+                    disabled={busy}
+                    type="range"
+                    min="0"
+                    max="99"
+                    value={attributes[key]}
+                    onChange={(event) =>
+                      setDraft({
+                        attributes: {
+                          ...attributes,
+                          [key]: Number(event.target.value),
+                        },
+                        overall: rating,
+                        version: draft?.version ?? saved?.version ?? 0,
+                      })
+                    }
+                  />
+                </label>
               ))}
             </div>
-          </div>
-        </form>
+            {draft && saved && draft.version !== saved.version && (
+              <p role="alert">
+                O cartão foi atualizado noutra sessão. Recarrega os atributos
+                antes de guardar.
+              </p>
+            )}
+            <div className={styles.actions}>
+              <button type="submit" disabled={busy}>
+                {busy ? "A guardar…" : "Guardar atributos"}
+              </button>
+              <button
+                type="button"
+                disabled={busy || !!draft || !saved}
+                onClick={() => void share()}
+              >
+                Partilhar cartão pessoal
+              </button>
+              {draft && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    setDraft(null);
+                    setMessage("");
+                  }}
+                >
+                  Recarregar atributos
+                </button>
+              )}
+            </div>
+            {!!draft && (
+              <small>
+                Guarda os atributos para partilhar o cartão atualizado.
+              </small>
+            )}
+            {message && <p role="status">{message}</p>}
+            <Achievements card={card} badges={badges} />
+          </form>
+        )}
       </div>
     </section>
+  );
+}
+
+function Achievements({
+  card,
+  badges,
+}: {
+  card: PlayerCard;
+  badges: string[];
+}) {
+  return (
+    <div className={styles.progress}>
+      <h3>Conquistas em campo</h3>
+      <p>
+        {card.played} jogos oficiais · {card.won} vitórias
+      </p>
+      <div className={styles.badges}>
+        {badges.map((badge) => (
+          <span key={badge}>{badge}</span>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -268,7 +330,7 @@ export function AdminPlayerCards({ revision }: { revision?: unknown }) {
     data.cards.find((card) => card.playerId === selectedId) ?? data.cards[0];
   return (
     <section className={styles.editor}>
-      <h2>Gerir cartões dos jogadores</h2>
+      <h2>Cromos Neivini dos jogadores</h2>
       <label>
         Jogador do cartão
         <select

@@ -19,7 +19,7 @@ async function login(page: Page, email: string) {
   }
   await page.goto("/caderneta");
   await expect(
-    page.getByRole("heading", { name: "Caderneta Fight Club", exact: true }),
+    page.getByRole("heading", { name: "Caderneta Neivini", exact: true }),
   ).toBeVisible();
 }
 test("mobile collectors negotiate one for three privately and receive an immutable receipt", async ({
@@ -153,7 +153,7 @@ test("administrator shares one collection and pack quota across workspaces", asy
     .getByRole("button", { name: "Saltar visita" })
     .click();
   await expect(
-    page.getByRole("heading", { name: "Caderneta Fight Club", exact: true }),
+    page.getByRole("heading", { name: "Caderneta Neivini", exact: true }),
   ).toBeVisible();
   const management = await (await page.request.get("/api/album")).json();
   expect(management.isAdmin).toBe(true);

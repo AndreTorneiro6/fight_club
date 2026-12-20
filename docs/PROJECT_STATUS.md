@@ -1,3 +1,11 @@
+## Version 2.8.0 LIVE verified — 19 December 2026
+
+- Neivini adds an administrator-only 3D album with cover, numbered division pages and reduced-motion support, following the supplied dark pink/orange design while retaining the original Ouro/Prata/Bronze artwork.
+- Competitive cromo attributes start at 50 and move deterministically from confirmed wins/losses; overall starts at 80/70/60 by division. Forfeits and unconfirmed results do not count. Existing player self-assessment remains unchanged outside the administrator workspace.
+- Community access remains closed in production; existing private administrator trading stays intact. No migration or destructive data rewrite is required because the values are calculated from historical results on read.
+- GitHub Actions run 50521833526 passed typecheck, all 742 tests, production build, every required browser group and the protected deployment for exact revision `14feeee18d73d808dbf30337570dd67c09be63c6`. The workflow public-health step passed and an independent request to `https://fight-club.wbglabs.io/api/health` returned `{"ok":true}`.
+- Local release validation also passed the personal cromo, gamification and admin album specs plus all 3 disposable trading pilot specs; desktop/mobile screenshots were reviewed. Not checked with real production administrator accounts or iOS Safari. No live league, result, cromo inventory or settings record was rewritten during deployment.
+
 ## Version 2.7.0 LIVE verified — 19 December 2026
 
 - GitHub Actions run 50511801022 passed typecheck, all 740 tests, the production build, every required browser group and the protected deployment for exact revision `5925efe02898e1f3c966cc5799ae02ae4ebedb90`.

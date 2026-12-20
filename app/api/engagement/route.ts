@@ -1,4 +1,5 @@
 import { matchOrder } from "@/lib/match-order";
+import { competitiveCromoAssessment } from "@/lib/competitive-cromo";
 import { normalizePlayerAttributes } from "@/lib/padel-attributes";
 import { NextResponse } from "next/server";
 import { requireActor } from "@/lib/auth";
@@ -29,24 +30,49 @@ export async function GET() {
       throw new LeagueError("Perfil sem acesso à competição.", 403);
     // Pure projection also refreshes legacy/corrected outcomes without a GET database write.
     settlePredictions(state);
-    const settings = engagementSettings(state);
+    const settings = engagementSettings(state),
+      cards = playerCards(state),
+      seasonId =
+        state.seasons.find((season) => season.status === "active")?._id ??
+        state.seasons.find((season) => season.status === "paused")?._id,
+      cromoProfile = (playerId: string) => {
+        const assessment = competitiveCromoAssessment(
+          state,
+          playerId,
+          seasonId,
+        );
+        return {
+          _id: `competitive:${seasonId ?? "all"}:${playerId}`,
+          playerId,
+          version: 0,
+          overall: assessment.overall,
+          attributes: assessment.attributes,
+          createdAt: "",
+          updatedAt: "",
+        };
+      };
     return NextResponse.json(
       {
         currentPlayerId: actor.playerId,
         isAdmin: actor.role === "admin",
-        personalCards: (state.playerAttributes ?? [])
-          .filter(
-            (p) => actor.role === "admin" || p.playerId === actor.playerId,
-          )
-          .map(normalizePlayerAttributes),
+        personalCards:
+          actor.role === "admin"
+            ? cards.map((card) => cromoProfile(card.playerId))
+            : (state.playerAttributes ?? [])
+                .filter((entry) => entry.playerId === actor.playerId)
+                .map(normalizePlayerAttributes),
         ownAttributes: (() => {
+          if (actor.role === "admin")
+            return cards.some((card) => card.playerId === actor.playerId)
+              ? cromoProfile(actor.playerId)
+              : null;
           const own = (state.playerAttributes ?? []).find(
-            (p) => p.playerId === actor.playerId,
+            (entry) => entry.playerId === actor.playerId,
           );
           return own ? normalizePlayerAttributes(own) : null;
         })(),
         settings,
-        cards: playerCards(state),
+        cards,
         leaderboard: predictionLeaderboard(state),
         predictions: (state.predictions ?? []).filter(
           (p) => p.userId === actor.userId,

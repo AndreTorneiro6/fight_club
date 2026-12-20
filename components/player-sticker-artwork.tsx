@@ -15,6 +15,7 @@ export function PlayerStickerArtwork({
   theme,
   assessment,
   concealed = false,
+  competitive = false,
   label,
 }: {
   name: string;
@@ -22,6 +23,7 @@ export function PlayerStickerArtwork({
   theme: CromoDivision;
   assessment?: Pick<PlayerAttributes, "overall" | "attributes"> | null;
   concealed?: boolean;
+  competitive?: boolean;
   label?: string;
 }) {
   const id = `cromo-${useId().replace(/[^a-zA-Z0-9_-]/g, "-")}`;
@@ -90,7 +92,10 @@ export function PlayerStickerArtwork({
       }}
     >
       <title>
-        {name} · {theme.toUpperCase()} · Rating pessoal, autoavaliação
+        {name} · {theme.toUpperCase()} ·{" "}
+        {competitive
+          ? "Rating competitivo por resultados"
+          : "Rating pessoal, autoavaliação"}
       </title>
       <defs>
         <clipPath id={`${id}-fields`}>
@@ -111,6 +116,11 @@ export function PlayerStickerArtwork({
             d={`M${px + corner} ${py}H${px + pw - corner}L${px + pw} ${py + corner}V${py + ph - corner}L${px + pw - corner} ${py + ph}H${px + corner}L${px} ${py + ph - corner}V${py + corner}Z`}
           />
         </clipPath>
+        <clipPath id={`${id}-competitive`}>
+          {layout.competitiveFields.map(([x, y, width, height], index) => (
+            <rect key={index} x={x} y={y} width={width} height={height} />
+          ))}
+        </clipPath>
         <linearGradient id={`${id}-metal`} x1="0" y1="0" x2=".6" y2="1">
           <stop stopColor={layout.light} />
           <stop offset=".45" stopColor={layout.dark} />
@@ -130,6 +140,15 @@ export function PlayerStickerArtwork({
         preserveAspectRatio="none"
         clipPath={`url(#${id}-fields)`}
       />
+      {competitive && (
+        <image
+          href={layout.competitive}
+          width={layout.image[0]}
+          height={layout.image[1]}
+          preserveAspectRatio="none"
+          clipPath={`url(#${id}-competitive)`}
+        />
+      )}
       {photo && !concealed ? (
         <image
           href={photo}
@@ -170,6 +189,44 @@ export function PlayerStickerArtwork({
         "initials",
       )}
       {text(layout.name, name, layout.name[3], "#f8f8f4", "name")}
+      {competitive && (
+        <text
+          x={
+            layout.competitiveFields[0][0] + layout.competitiveFields[0][2] / 2
+          }
+          y={
+            layout.competitiveFields[0][1] +
+            layout.competitiveFields[0][3] * 0.62
+          }
+          textAnchor="middle"
+          fill={layout.light}
+          fontFamily="Arial, sans-serif"
+          fontSize={layout.competitiveFields[0][3] * 0.2}
+          fontWeight="800"
+          letterSpacing="1"
+        >
+          RATING COMPETITIVO
+        </text>
+      )}
+      {competitive && (
+        <text
+          x={
+            layout.competitiveFields[1][0] + layout.competitiveFields[1][2] / 2
+          }
+          y={
+            layout.competitiveFields[1][1] +
+            layout.competitiveFields[1][3] * 0.62
+          }
+          textAnchor="middle"
+          fill={layout.light}
+          fontFamily="Arial, sans-serif"
+          fontSize={layout.competitiveFields[1][3] * 0.24}
+          fontWeight="700"
+          letterSpacing="1"
+        >
+          ATRIBUTOS · RESULTADOS OFICIAIS · 0–99
+        </text>
+      )}
       {attributeKeys.map((key, i) =>
         text(
           layout.values[i],

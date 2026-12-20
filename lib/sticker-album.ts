@@ -3,6 +3,7 @@ import {
   awardStickerPack,
   catalogCards,
   migrateStickerInventory,
+  stickerCatalogRoster,
   stickerCounts,
 } from "./sticker-inventory";
 import {
@@ -13,7 +14,6 @@ import {
   stickerTradingCommands,
   stickerTradingView,
 } from "./sticker-trading";
-import { normalizePlayerAttributes } from "./padel-attributes";
 import { randomInt, randomBytes, randomUUID } from "node:crypto";
 import { z } from "zod";
 import type { Actor, State } from "./types";
@@ -266,26 +266,7 @@ export function stickerAlbumView(
     state.gamificationSettings?.[0] ?? defaultGamificationSettings;
   const cards = season
     ? catalogCards(state, season._id)
-    : roster(state).map((p) => {
-        const d = state.divisions.find((d) => d._id === p.divisionId)!;
-        const saved = state.playerAttributes?.find((a) => a.playerId === p._id),
-          normalized = saved ? normalizePlayerAttributes(saved) : undefined;
-        return {
-          playerId: p._id,
-          name: p.name,
-          photo: p.photo,
-          division: d.name,
-          divisionCode: d.code,
-          ...(normalized
-            ? {
-                assessment: {
-                  overall: normalized.overall,
-                  attributes: normalized.attributes,
-                },
-              }
-            : {}),
-        };
-      });
+    : stickerCatalogRoster(state);
   return {
     preview: !settings?.communityEnabled,
     isAdmin: actor.role === "admin",

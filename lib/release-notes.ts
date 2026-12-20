@@ -1,6 +1,17 @@
 /** Every release increments package.json and adds an immutable entry here. */
-export const applicationVersion = "2.7.0";
+export const applicationVersion = "2.8.0";
 export const releaseNotes = [
+  {
+    version: "2.8.0",
+    date: "2026-12-19",
+    title: "Caderneta Neivini e cromos que evoluem com os resultados",
+    changes: [
+      "A prévia administrativa da caderneta chama-se Neivini e abre como um livro, com capa, páginas por divisão, espaços numerados e viragem 3D acessível.",
+      "Os atributos dos cromos Neivini começam em 50 e variam de forma determinística com cada vitória e derrota confirmada; faltas de comparência e resultados não confirmados não contam.",
+      "O rating começa em 80 na Ouro, 70 na Prata e 60 na Bronze e também acompanha vitórias e derrotas. O cartão pessoal e a autoavaliação dos jogadores permanecem inalterados.",
+      "O Neivini continua exclusivo do espaço Administrador e a comunidade não é aberta por esta atualização.",
+    ],
+  },
   {
     version: "2.7.0",
     date: "2026-12-19",

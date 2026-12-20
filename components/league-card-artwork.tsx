@@ -51,6 +51,7 @@ export default function LeagueCardArtwork({
         photo={photo}
         theme={theme}
         assessment={attributes}
+        competitive
         label={`Frente · ${player.name} · ${theme.toUpperCase()}`}
       />
     );
