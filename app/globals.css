@@ -591,7 +591,7 @@ body:has(.landing) .theme-trigger {
   flex-direction: column;
   align-items: center;
   gap: 0;
-  margin: 14px 0 2px;
+  margin: clamp(20px, 2.6dvh, 30px) 0 clamp(4px, 0.8dvh, 8px);
   /* Bebas Neue ships upright only; skewing it would deform the T into a 7 and
      the B, so the poster slant comes from a real transform instead. */
   font-size: clamp(54px, min(15vw, 17dvh), 148px);
@@ -628,7 +628,7 @@ body:has(.landing) .theme-trigger {
   display: inline-flex;
   align-items: center;
   gap: 14px;
-  margin-top: 10px;
+  margin-top: clamp(14px, 2.2dvh, 24px);
   font-family: var(--display);
   font-size: clamp(16px, 3.4vw, 24px);
   letter-spacing: 0.42em;
@@ -643,7 +643,7 @@ body:has(.landing) .theme-trigger {
   background: linear-gradient(90deg, transparent, #efe6dd88, transparent);
 }
 .landing-league {
-  margin-top: 12px;
+  margin-top: clamp(16px, 2.6dvh, 28px);
   font-family: var(--display);
   font-size: clamp(20px, 4.4vw, 31px);
   letter-spacing: 0.14em;
@@ -662,7 +662,7 @@ body:has(.landing) .theme-trigger {
 }
 .landing-hero p {
   max-width: 430px;
-  margin: 16px 0 10px;
+  margin: clamp(20px, 3.2dvh, 34px) 0 clamp(12px, 2.2dvh, 22px);
   font-size: 14px;
   line-height: 1.45;
   color: #d8cdd2;
@@ -674,7 +674,7 @@ body:has(.landing) .theme-trigger {
   display: flex;
   align-items: center;
   gap: clamp(10px, 3vw, 26px);
-  margin: 4px 0 18px;
+  margin: clamp(6px, 1.6dvh, 14px) 0 clamp(22px, 3.6dvh, 38px);
   font-family: var(--display);
   font-size: clamp(15px, 3.4vw, 20px);
   letter-spacing: 0.1em;
@@ -715,7 +715,7 @@ body:has(.landing) .theme-trigger {
   transform: translateY(-1px);
 }
 .landing-motto {
-  margin-top: 12px;
+  margin-top: clamp(16px, 2.6dvh, 28px);
   font-style: italic;
   font-size: 13px;
   color: #cdbfc5;
