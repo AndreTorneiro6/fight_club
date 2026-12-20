@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import type {
   StickerAlbumView,
   StickerPack,
@@ -347,7 +348,14 @@ export function StickerAlbum({
   const settings = data?.settings;
   const isAdmin = data?.isAdmin ?? data?.trading?.isAdmin ?? true;
   const bookPages = [
-    { code: "", name: "Capa" },
+    { kind: "cover" as const, code: "", name: "Capa" },
+    { kind: "club" as const, code: "club", name: "Neiva Padel Club" },
+    ...(data?.courts ?? []).map((court) => ({
+      kind: "court" as const,
+      code: `court:${court.id}`,
+      name: court.name,
+      court,
+    })),
     ...Array.from(
       new Map(
         (data?.roster ?? []).map((player) => [
@@ -355,22 +363,23 @@ export function StickerAlbum({
           player.division,
         ]),
       ).entries(),
-    ).map(([code, name]) => ({ code, name })),
+    ).map(([code, name]) => ({ kind: "division" as const, code, name })),
   ];
   const activeBookPage = bookPages[Math.min(bookPage, bookPages.length - 1)];
-  const bookPlayers = activeBookPage?.code
-    ? (data?.roster ?? []).filter(
-        (player) =>
-          player.divisionCode === activeBookPage.code &&
-          (!query ||
-            player.name
-              .toLocaleLowerCase("pt-PT")
-              .includes(query.toLocaleLowerCase("pt-PT"))) &&
-          (ownership === "all" ||
-            (ownership === "owned" && player.count > 0) ||
-            (ownership === "missing" && !player.count)),
-      )
-    : [];
+  const bookPlayers =
+    activeBookPage?.kind === "division"
+      ? (data?.roster ?? []).filter(
+          (player) =>
+            player.divisionCode === activeBookPage.code &&
+            (!query ||
+              player.name
+                .toLocaleLowerCase("pt-PT")
+                .includes(query.toLocaleLowerCase("pt-PT"))) &&
+            (ownership === "all" ||
+              (ownership === "owned" && player.count > 0) ||
+              (ownership === "missing" && !player.count)),
+        )
+      : [];
   function turnBook(next: number) {
     const page = Math.max(0, Math.min(bookPages.length - 1, next));
     if (page === bookPage) return;
@@ -740,10 +749,10 @@ export function StickerAlbum({
               <div className={styles.bookScene}>
                 <article
                   key={activeBookPage?.code || "cover"}
-                  className={`${styles.bookPage} ${turnDirection === "next" ? styles.turnNext : styles.turnPrevious} ${!activeBookPage?.code ? styles.bookCover : ""}`}
+                  className={`${styles.bookPage} ${turnDirection === "next" ? styles.turnNext : styles.turnPrevious} ${activeBookPage?.kind === "cover" ? styles.bookCover : ""}`}
                   aria-live="polite"
                 >
-                  {!activeBookPage?.code ? (
+                  {activeBookPage?.kind === "cover" ? (
                     <div className={styles.coverContent}>
                       <small>NEIVA PADEL CLUB APRESENTA</small>
                       <strong>NEIVINI</strong>
@@ -755,6 +764,52 @@ export function StickerAlbum({
                       <button type="button" onClick={() => turnBook(1)}>
                         Abrir caderneta →
                       </button>
+                    </div>
+                  ) : activeBookPage?.kind === "club" ? (
+                    <div className={styles.institutionPage}>
+                      <header className={styles.pageHeader}>
+                        <div>
+                          <small>PÁGINA {bookPage}</small>
+                          <h4>O NOSSO CLUBE</h4>
+                        </div>
+                        <span>Cromo especial</span>
+                      </header>
+                      <article className={styles.clubSticker}>
+                        <span className={styles.specialNumber}>NPC · 001</span>
+                        <Image
+                          src="/neiva-club-transparent.png"
+                          alt="Símbolo do Neiva Padel Club"
+                          width={320}
+                          height={320}
+                        />
+                        <small>CASA OFICIAL DA FIGHT CLUB</small>
+                        <strong>NEIVA PADEL CLUB</strong>
+                        <p>Competição, comunidade e paixão pelo padel.</p>
+                      </article>
+                    </div>
+                  ) : activeBookPage?.kind === "court" ? (
+                    <div className={styles.institutionPage}>
+                      <header className={styles.pageHeader}>
+                        <div>
+                          <small>PÁGINA {bookPage}</small>
+                          <h4>{activeBookPage.name.toUpperCase()}</h4>
+                        </div>
+                        <span>Cromo de campo</span>
+                      </header>
+                      <article className={styles.courtSticker}>
+                        <span className={styles.specialNumber}>
+                          CAMPO · {String(bookPage).padStart(3, "0")}
+                        </span>
+                        <div
+                          className={styles.courtIllustration}
+                          aria-hidden="true"
+                        >
+                          <span />
+                        </div>
+                        <small>NEIVA PADEL CLUB</small>
+                        <strong>{activeBookPage.name}</strong>
+                        <p>Palco oficial dos jogos Fight Club.</p>
+                      </article>
                     </div>
                   ) : (
                     <>

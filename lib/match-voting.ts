@@ -1,4 +1,9 @@
-import type { SetScore } from "./set-scores";
+import {
+  formatSetScores,
+  setScoresSchema,
+  validateSetScores,
+  type SetScore,
+} from "./set-scores";
 import { challengeParticipants } from "./team-competition";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
@@ -8,7 +13,6 @@ import {
   matchVoteOutcome,
   voteOutcomeLabel,
 } from "./match-vote-outcome";
-import { formatSetScores } from "./set-scores";
 import { editChatMessage } from "./edit-chat-message";
 import type { Actor, Challenge, Message, State } from "./types";
 import { ensure, LeagueError } from "./rules";
@@ -33,7 +37,7 @@ export interface MatchVote {
   userId: string;
   playerId: string;
   winnerId: string;
-  /** New predictions use a supported format; legacy records may only carry setScores. */
+  /** Older records can omit format and are inferred from their prediction fields. */
   format?: MatchVoteFormat;
   setScore?: "2-0" | "2-1";
   setWinners?: SetWinner[];
@@ -89,7 +93,7 @@ const schema = z.discriminatedUnion("type", [
     .object({
       type: z.literal("admin.match-vote.predict"),
       challengeId: z.string().min(1).max(100),
-      format: z.enum(["set_tally", "set_winners"]),
+      format: z.enum(["set_tally", "set_winners", "set_scores"]),
       winnerId: z.string().min(1).max(100).optional(),
       setScore: z.enum(["2-0", "2-1"]).optional(),
       setWinners: z
@@ -97,6 +101,7 @@ const schema = z.discriminatedUnion("type", [
         .min(2)
         .max(3)
         .optional(),
+      setScores: setScoresSchema.optional(),
       public: z.boolean().optional(),
       expectedUpdatedAt: z.string().datetime().nullable().optional(),
     })
@@ -107,12 +112,11 @@ const schema = z.discriminatedUnion("type", [
       expectedVersion: z.number().int().min(0),
       lockMinutes: z.union([z.literal(30), z.literal(60)]),
       predictionFormat: z
-        .enum(["set_tally", "set_winners", "both"])
+        .enum(["set_tally", "set_winners", "set_scores", "both"])
         .optional(),
       allowPublicPredictions: z.boolean().optional(),
       editPolicy: z.enum(["editable", "single"]).optional(),
       winnerPoints: z.number().int().min(0).max(100).optional(),
-      exactScorePoints: z.number().int().min(0).max(100).optional(),
     })
     .strict(),
   z
@@ -272,7 +276,6 @@ export function executeMatchVoting(
         cmd.allowPublicPredictions ?? before.allowPublicPredictions,
       editPolicy: cmd.editPolicy ?? before.editPolicy,
       winnerPoints: cmd.winnerPoints ?? before.winnerPoints,
-      exactScorePoints: cmd.exactScorePoints ?? before.exactScorePoints,
       updatedAt: at,
       updatedBy: actor.userId,
     };
@@ -348,9 +351,7 @@ export function executeMatchVoting(
       ensure(
         settings.predictionFormat === "both" ||
           settings.predictionFormat === cmd.format,
-        cmd.format === "set_tally"
-          ? "O formato ativo é o vencedor de cada set."
-          : "O formato ativo é vencedor + resultado em sets.",
+        "Escolhe um dos formatos de palpite ativos.",
         409,
       );
     if (cmd.expectedUpdatedAt !== undefined)
@@ -360,9 +361,7 @@ export function executeMatchVoting(
         409,
       );
     ensure(
-      !existing ||
-        !!existing.withdrawnAt ||
-        settings.editPolicy === "editable",
+      !existing || !!existing.withdrawnAt || settings.editPolicy === "editable",
       "O palpite já foi guardado. Só podes eliminá-lo antes do fecho; não pode ser editado.",
       409,
     );
@@ -371,6 +370,7 @@ export function executeMatchVoting(
       format: MatchVoteFormat;
       setScore?: "2-0" | "2-1";
       setWinners?: SetWinner[];
+      setScores?: SetScore[];
     };
     if (cmd.type === "admin.match-vote.predict") {
       if (cmd.format === "set_tally") {
@@ -391,7 +391,7 @@ export function executeMatchVoting(
           format: "set_tally",
           setScore: cmd.setScore,
         };
-      } else {
+      } else if (cmd.format === "set_winners") {
         ensure(
           !cmd.winnerId && !cmd.setScore,
           "O vencedor é calculado a partir dos sets.",
@@ -405,6 +405,27 @@ export function executeMatchVoting(
               : challenge.defenderId,
           format: "set_winners",
           setWinners: [...cmd.setWinners],
+        };
+      } else {
+        ensure(
+          !cmd.winnerId && !cmd.setScore && !cmd.setWinners,
+          "O vencedor é calculado a partir do resultado dos sets.",
+        );
+        ensure(cmd.setScores, "Indica o resultado de cada set.");
+        const attacks = cmd.setScores.filter(
+          (set) => set.attacker > set.defender,
+        ).length;
+        const winnerId =
+          attacks === 2 ? challenge.challengerId : challenge.defenderId;
+        prediction = {
+          winnerId,
+          format: "set_scores",
+          setScores: validateSetScores(
+            cmd.setScores,
+            challenge.challengerId,
+            challenge.defenderId,
+            winnerId,
+          ),
         };
       }
     } else {
@@ -426,16 +447,18 @@ export function executeMatchVoting(
       if (prediction.setWinners)
         existing.setWinners = [...prediction.setWinners];
       else delete existing.setWinners;
-      delete existing.setScores;
+      if (prediction.setScores)
+        existing.setScores = prediction.setScores.map((set) => ({ ...set }));
+      else delete existing.setScores;
       existing.isPublic = isPublic;
       existing.updatedAt = at;
       existing.lockAt = lockAt;
       if (resubmitting) {
         existing.winnerPoints = settings.winnerPoints;
-        existing.exactScorePoints = settings.exactScorePoints;
+        existing.exactScorePoints = 0;
       } else {
         existing.winnerPoints ??= settings.winnerPoints;
-        existing.exactScorePoints ??= settings.exactScorePoints;
+        existing.exactScorePoints ??= 0;
       }
       delete existing.points;
       delete existing.settlement;
@@ -453,9 +476,12 @@ export function executeMatchVoting(
         ...(prediction.setWinners
           ? { setWinners: [...prediction.setWinners] }
           : {}),
+        ...(prediction.setScores
+          ? { setScores: prediction.setScores.map((set) => ({ ...set })) }
+          : {}),
         isPublic,
         winnerPoints: settings.winnerPoints,
-        exactScorePoints: settings.exactScorePoints,
+        exactScorePoints: 0,
         createdAt: at,
         updatedAt: at,
         lockAt,
@@ -471,6 +497,7 @@ export function executeMatchVoting(
         format: prediction.format,
         setScore: prediction.setScore,
         setWinners: prediction.setWinners,
+        setScores: prediction.setScores,
         isPublic,
       }),
       createdAt: at,

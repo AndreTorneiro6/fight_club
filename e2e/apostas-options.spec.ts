@@ -16,7 +16,7 @@ async function login(page: Page, email: string, admin = false) {
     .click();
 }
 
-test("admin configures formats, public predictions and edit policy; players choose per-set winners, publish, edit and recast", async ({
+test("admin configures formats without a bonus; players score sets, publish, edit and recast", async ({
   page,
   browser,
 }) => {
@@ -72,9 +72,9 @@ test("admin configures formats, public predictions and edit policy; players choo
   await central
     .getByLabel("Pontos pelo vencedor certo", { exact: true })
     .fill("4");
-  await central
-    .getByLabel("Bónus pelo resultado exato", { exact: true })
-    .fill("2");
+  await expect(
+    central.getByLabel("Bónus pelo resultado exato", { exact: true }),
+  ).toHaveCount(0);
   await central
     .getByLabel("Permitir palpites públicos", { exact: true })
     .check();
@@ -91,12 +91,13 @@ test("admin configures formats, public predictions and edit policy; players choo
         settings?.allowPublicPredictions,
         settings?.editPolicy,
         settings?.winnerPoints,
-        settings?.exactScorePoints,
       ];
     })
-    .toEqual([60, "both", true, "editable", 4, 2]);
+    .toEqual([60, "both", true, "editable", 4]);
 
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+  });
   try {
     const player = await context.newPage();
     await login(player, "adversario@fightclub.local");
@@ -122,33 +123,19 @@ test("admin configures formats, public predictions and edit policy; players choo
     });
     await dialog
       .getByRole("group", { name: "Formato do palpite", exact: true })
-      .getByRole("button", { name: "Vencedor de cada set", exact: true })
+      .getByRole("button", { name: "Resultado de cada set", exact: true })
       .click();
-    await dialog
-      .getByRole("group", {
-        name: "Vencedor do 1.º set",
-        exact: true,
-      })
-      .getByRole("button", { name: attackerName, exact: true })
-      .click();
-    await dialog
-      .getByRole("group", {
-        name: "Vencedor do 2.º set",
-        exact: true,
-      })
-      .getByRole("button", { name: defenderName, exact: true })
-      .click();
-    await dialog
-      .getByRole("group", {
-        name: "Vencedor do 3.º set",
-        exact: true,
-      })
-      .getByRole("button", { name: attackerName, exact: true })
-      .click();
+    await dialog.getByLabel("1.º set ATAQUE", { exact: true }).fill("6");
+    await dialog.getByLabel("1.º set DEFESA", { exact: true }).fill("4");
+    await dialog.getByLabel("2.º set ATAQUE", { exact: true }).fill("3");
+    await dialog.getByLabel("2.º set DEFESA", { exact: true }).fill("6");
+    await dialog.getByLabel("3.º set ATAQUE", { exact: true }).fill("10");
+    await dialog.getByLabel("3.º set DEFESA", { exact: true }).fill("8");
+    await dialog.screenshot({ path: "/var/tmp/apostas-set-scores-mobile.png" });
     await dialog
       .getByRole("checkbox", { name: /Tornar este palpite público/ })
       .check();
-    const setPrediction = `${attackerName} vence · sets: ${attackerName} / ${defenderName} / ${attackerName}`;
+    const setPrediction = `${attackerName} vence · 6-4, 3-6, 10-8`;
     await dialog
       .getByRole("button", { name: "Guardar palpite", exact: true })
       .click();
@@ -241,13 +228,10 @@ test("admin configures formats, public predictions and edit policy; players choo
       allowPublicPredictions: true,
       editPolicy: "single",
       winnerPoints: 4,
-      exactScorePoints: 2,
     });
     await player.reload();
     await selectBettingWeek(player, challenge);
-    await card
-      .getByRole("button", { name: /O teu palpite:/ })
-      .click();
+    await card.getByRole("button", { name: /O teu palpite:/ }).click();
     await expect(
       card.getByRole("button", { name: "Prever resultado", exact: true }),
     ).toBeVisible();
@@ -287,7 +271,6 @@ test("admin configures formats, public predictions and edit policy; players choo
       allowPublicPredictions: true,
       editPolicy: "editable",
       winnerPoints: 3,
-      exactScorePoints: 2,
     });
     await context.close();
   }

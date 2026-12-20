@@ -514,6 +514,105 @@
   text-align: center;
   color: #c9bec6;
 }
+.institutionPage {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 28px;
+}
+.clubSticker,
+.courtSticker {
+  position: relative;
+  width: min(100%, 390px);
+  min-height: 410px;
+  margin: 0 auto;
+  padding: 28px;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 10px;
+  overflow: hidden;
+  border: 2px solid #efb54d;
+  border-radius: 22px;
+  background:
+    radial-gradient(circle at 50% 30%, #e91c8844, transparent 38%),
+    linear-gradient(145deg, #281221, #08070a 70%);
+  box-shadow:
+    0 18px 45px #0009,
+    inset 0 0 30px #efb54d1c;
+  text-align: center;
+}
+.clubSticker img {
+  width: min(66%, 240px);
+  height: auto;
+  filter: drop-shadow(0 12px 24px #000a);
+}
+.clubSticker strong,
+.courtSticker strong {
+  font-size: clamp(1.7rem, 5vw, 2.8rem);
+  color: #fff;
+  font-style: italic;
+}
+.clubSticker small,
+.courtSticker small {
+  color: #efb54d;
+  font-weight: 900;
+  letter-spacing: 0.13em;
+}
+.clubSticker p,
+.courtSticker p {
+  margin: 0;
+  color: #d7ccd3;
+}
+.specialNumber {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  padding: 5px 9px;
+  border: 1px solid #efb54d88;
+  border-radius: 99px;
+  color: #efc96f;
+  background: #070609dd;
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+}
+.courtIllustration {
+  position: relative;
+  width: min(90%, 280px);
+  aspect-ratio: 2 / 1;
+  border: 5px solid #f6f0dc;
+  background:
+    linear-gradient(90deg, transparent 49%, #f6f0dc 49% 51%, transparent 51%),
+    linear-gradient(#1691a7, #087688);
+  box-shadow:
+    0 0 0 10px #0e4f59,
+    0 16px 30px #0009;
+  transform: perspective(500px) rotateX(58deg) rotateZ(-2deg);
+}
+.courtIllustration::before,
+.courtIllustration::after,
+.courtIllustration span {
+  content: "";
+  position: absolute;
+  background: #f6f0dc;
+}
+.courtIllustration::before {
+  inset: 49% 0 auto;
+  height: 2%;
+}
+.courtIllustration::after {
+  inset: 0 auto 0 24%;
+  width: 2%;
+  box-shadow: 137px 0 0 #f6f0dc;
+}
+.courtIllustration span {
+  left: 50%;
+  top: -12%;
+  width: 3px;
+  height: 124%;
+  background: #15151a;
+}
 .bookControls {
   display: grid;
   grid-template-columns: 1fr auto 1fr;

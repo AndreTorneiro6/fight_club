@@ -14,9 +14,23 @@ import {
   type SetWinner,
 } from "@/lib/match-vote-format";
 import styles from "./admin-match-voting.module.css";
+import {
+  matchScorePrediction,
+  requiredPredictionSets,
+} from "@/lib/match-score-prediction";
 
 type DraftSetWinners = [SetWinner | null, SetWinner | null, SetWinner | null];
 const emptySetWinners = (): DraftSetWinners => [null, null, null];
+type DraftSetScores = [
+  { attacker: string; defender: string },
+  { attacker: string; defender: string },
+  { attacker: string; defender: string },
+];
+const emptySetScores = (): DraftSetScores => [
+  { attacker: "", defender: "" },
+  { attacker: "", defender: "" },
+  { attacker: "", defender: "" },
+];
 
 export default function MatchScorePrediction({
   game,
@@ -43,13 +57,15 @@ export default function MatchScorePrediction({
   const [setScore, setSetScore] = useState<"2-0" | "2-1">("2-0");
   const [setWinnerDraft, setSetWinnerDraft] =
     useState<DraftSetWinners>(emptySetWinners);
+  const [setScoreDraft, setSetScoreDraft] =
+    useState<DraftSetScores>(emptySetScores);
   const [isPublic, setIsPublic] = useState(false);
   const [error, setError] = useState("");
   const [expected, setExpected] = useState<string | null>(null);
   const mine = own?.withdrawnAt ? undefined : own;
   const availableFormats: PredictionFormat[] =
     settings.predictionFormat === "both"
-      ? ["set_tally", "set_winners"]
+      ? ["set_tally", "set_winners", "set_scores"]
       : [settings.predictionFormat];
 
   const preparedSetWinners = (): SetWinner[] | undefined => {
@@ -60,30 +76,48 @@ export default function MatchScorePrediction({
     return [first, second, third];
   };
 
+  const enteredSetScores = setScoreDraft
+    .filter((set) => set.attacker !== "" || set.defender !== "")
+    .map((set) => ({
+      attacker: Number(set.attacker),
+      defender: Number(set.defender),
+    }));
+  const scoreSetCount =
+    requiredPredictionSets(enteredSetScores.slice(0, 2)) ?? 2;
+  const predictionSetScores = enteredSetScores.slice(0, scoreSetCount);
   let preview: { winnerId: string; setScore: "2-0" | "2-1" } | undefined;
   if (format === "set_tally") {
     if (winnerId) preview = { winnerId, setScore };
-  } else {
+  } else if (format === "set_winners") {
     const winners = preparedSetWinners();
     if (winners) {
       try {
         const { winnerSide, setScore: tally } = validateSetWinners(winners);
         preview = {
           winnerId:
-            winnerSide === "attacker"
-              ? game.challengerId
-              : game.defenderId,
+            winnerSide === "attacker" ? game.challengerId : game.defenderId,
           setScore: tally,
         };
       } catch {}
     }
+  } else if (predictionSetScores.length === scoreSetCount) {
+    try {
+      const prediction = matchScorePrediction(
+        predictionSetScores,
+        game.challengerId,
+        game.defenderId,
+      );
+      const tally = setTallyFromSetScores(prediction.setScores);
+      if (tally) preview = { winnerId: prediction.winnerId, setScore: tally };
+    } catch {}
   }
 
   const edit = () => {
     const existingFormat = mine ? voteFormat(mine) : undefined;
     const initialFormat: PredictionFormat =
       (existingFormat === "set_tally" ||
-        existingFormat === "set_winners") &&
+        existingFormat === "set_winners" ||
+        existingFormat === "set_scores") &&
       availableFormats.includes(existingFormat)
         ? existingFormat
         : availableFormats[0];
@@ -91,7 +125,9 @@ export default function MatchScorePrediction({
     setWinnerId(mine?.winnerId ?? "");
     setSetScore(
       mine?.setScore ??
-        (mine?.setScores ? (setTallyFromSetScores(mine.setScores) ?? "2-0") : "2-0"),
+        (mine?.setScores
+          ? (setTallyFromSetScores(mine.setScores) ?? "2-0")
+          : "2-0"),
     );
     const existingWinners =
       mine?.setWinners ??
@@ -101,6 +137,12 @@ export default function MatchScorePrediction({
       existingWinners[1] ?? null,
       existingWinners[2] ?? null,
     ]);
+    setSetScoreDraft(
+      [0, 1, 2].map((index) => ({
+        attacker: mine?.setScores?.[index]?.attacker.toString() ?? "",
+        defender: mine?.setScores?.[index]?.defender.toString() ?? "",
+      })) as DraftSetScores,
+    );
     setIsPublic(!!mine?.isPublic && settings.allowPublicPredictions);
     setExpected(own?.updatedAt ?? null);
     setError("");
@@ -111,7 +153,8 @@ export default function MatchScorePrediction({
     setSetWinnerDraft((current) => {
       const next: DraftSetWinners = [...current] as DraftSetWinners;
       next[index] = side;
-      if (index < 2 && next[0] && next[1] && next[0] === next[1]) next[2] = null;
+      if (index < 2 && next[0] && next[1] && next[0] === next[1])
+        next[2] = null;
       return next;
     });
 
@@ -150,7 +193,9 @@ export default function MatchScorePrediction({
             })}
           </strong>
           <small>
-            {mine.isPublic && settings.allowPublicPredictions ? "Público · " : ""}
+            {mine.isPublic && settings.allowPublicPredictions
+              ? "Público · "
+              : ""}
             {open ? "Toca novamente para retirar" : "Palpite encerrado"}
           </small>
         </button>
@@ -197,23 +242,30 @@ export default function MatchScorePrediction({
                       public: isPublic,
                       expectedUpdatedAt: expected,
                     }
-                  : {
-                      type: "match-vote.predict",
-                      challengeId: game._id,
-                      format,
-                      winnerId,
-                      setScore,
-                      public: isPublic,
-                      expectedUpdatedAt: expected,
-                    },
+                  : format === "set_scores"
+                    ? {
+                        type: "match-vote.predict",
+                        challengeId: game._id,
+                        format,
+                        setScores: predictionSetScores,
+                        public: isPublic,
+                        expectedUpdatedAt: expected,
+                      }
+                    : {
+                        type: "match-vote.predict",
+                        challengeId: game._id,
+                        format,
+                        winnerId,
+                        setScore,
+                        public: isPublic,
+                        expectedUpdatedAt: expected,
+                      },
                 "Palpite guardado.",
               );
               if (saved) dialog.current?.close();
             } catch (cause) {
               setError(
-                cause instanceof Error
-                  ? cause.message
-                  : "Revê o teu palpite.",
+                cause instanceof Error ? cause.message : "Revê o teu palpite.",
               );
             }
           }}
@@ -249,7 +301,7 @@ export default function MatchScorePrediction({
           </div>
           {availableFormats.length > 1 && (
             <div
-              className="tabs"
+              className={`tabs ${styles.formatChoices}`}
               role="group"
               aria-label="Formato do palpite"
             >
@@ -257,6 +309,7 @@ export default function MatchScorePrediction({
                 [
                   ["set_tally", "Vencedor + sets (2-0/2-1)"],
                   ["set_winners", "Vencedor de cada set"],
+                  ["set_scores", "Resultado de cada set"],
                 ] as const
               ).map(([id, label]) => (
                 <button
@@ -306,11 +359,7 @@ export default function MatchScorePrediction({
                   </button>
                 ))}
               </div>
-              <div
-                className="tabs"
-                role="group"
-                aria-label="Resultado em sets"
-              >
+              <div className="tabs" role="group" aria-label="Resultado em sets">
                 {(["2-0", "2-1"] as const).map((option) => (
                   <button
                     key={option}
@@ -325,7 +374,7 @@ export default function MatchScorePrediction({
                 ))}
               </div>
             </>
-          ) : (
+          ) : format === "set_winners" ? (
             <>
               {Array.from({ length: neededSetCount }, (_, index) => (
                 <fieldset
@@ -360,14 +409,74 @@ export default function MatchScorePrediction({
                   : "O terceiro set aparece apenas se cada dupla ganhar um dos dois primeiros."}
               </small>
             </>
+          ) : (
+            <fieldset className={`${styles.scoreEntry} stack`}>
+              <legend>Resultado por set · ATAQUE / DEFESA</legend>
+              <p className="muted">
+                Indica os jogos de cada dupla. O 3.º set só é necessário se o
+                resultado estiver 1–1; aceita super tie-break.
+              </p>
+              <div
+                className={`${styles.scoreHeader} ${scoreSetCount === 2 ? styles.twoSets : ""}`}
+                aria-hidden="true"
+              >
+                <span>Dupla</span>
+                {Array.from({ length: scoreSetCount }, (_, index) => (
+                  <strong key={index}>Set {index + 1}</strong>
+                ))}
+              </div>
+              {(
+                [
+                  ["attacker", attacker, "ATAQUE"],
+                  ["defender", defender, "DEFESA"],
+                ] as const
+              ).map(([side, name, label]) => (
+                <div
+                  className={`${styles.scoreTeam} ${scoreSetCount === 2 ? styles.twoSets : ""}`}
+                  key={side}
+                >
+                  <span>
+                    <strong>{name}</strong>
+                    <small>{label}</small>
+                  </span>
+                  {Array.from({ length: scoreSetCount }, (_, index) => (
+                    <input
+                      key={index}
+                      aria-label={`${index + 1}.º set ${label}`}
+                      type="number"
+                      min={0}
+                      max={99}
+                      inputMode="numeric"
+                      required
+                      value={setScoreDraft[index][side]}
+                      onChange={(event) =>
+                        setSetScoreDraft((current) => {
+                          const next = current.map((set) => ({
+                            ...set,
+                          })) as DraftSetScores;
+                          next[index][side] = event.target.value;
+                          if (scoreSetCount === 2)
+                            next[2] = { attacker: "", defender: "" };
+                          return next;
+                        })
+                      }
+                    />
+                  ))}
+                </div>
+              ))}
+              {enteredSetScores.length >= 2 && !preview && (
+                <small className={styles.scoreHint} role="status">
+                  Confirma resultados válidos (6–0 a 6–4, 7–5, 7–6; super
+                  tie-break no 3.º set).
+                </small>
+              )}
+            </fieldset>
           )}
           {preview && (
             <p>
               Este palpite prevê a vitória de{" "}
               <strong>
-                {preview.winnerId === game.challengerId
-                  ? attacker
-                  : defender}
+                {preview.winnerId === game.challengerId ? attacker : defender}
               </strong>{" "}
               · {preview.setScore}
             </p>

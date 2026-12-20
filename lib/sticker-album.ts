@@ -271,6 +271,13 @@ export function stickerAlbumView(
     preview: !settings?.communityEnabled,
     isAdmin: actor.role === "admin",
     currentPlayerId: actor.playerId,
+    ...(actor.role === "admin"
+      ? {
+          courts: state.courts
+            .filter((court) => court.active)
+            .map((court) => ({ id: court._id, name: court.name })),
+        }
+      : {}),
     season: season
       ? {
           _id: season._id,

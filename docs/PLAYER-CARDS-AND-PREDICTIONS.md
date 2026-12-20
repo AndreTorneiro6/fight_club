@@ -14,13 +14,13 @@ As conquistas de participação e vitórias usam jogos com resultado oficialment
 
 ## Palpites dos jogos
 
-O separador **Palpites dos jogos** permite escolher a equipa vencedora e o resultado em sets (2–0 ou 2–1), ou o vencedor de cada set quando o administrador ativa esse formato. Cada utilizador autenticado pode guardar um palpite por jogo oficialmente publicado. No formato por sets, a equipa adversária é implicitamente a perdedora; os palpites não incluem pontuação de jogos por set.
+O separador **Palpites dos jogos** permite escolher a equipa vencedora e o resultado em sets (2–0 ou 2–1), o vencedor de cada set ou o marcador de jogos de cada set quando o administrador ativa esses formatos. No marcador por set, o 3.º set aparece apenas quando os dois primeiros ficam 1–1 e o vencedor é calculado automaticamente. Cada utilizador autenticado pode guardar um palpite por jogo oficialmente publicado.
 
 O jogador pode opcionalmente tornar o palpite público para aparecer com nome e previsão no cartão do jogo; caso contrário, o nome não é apresentado e o palpite apenas entra nos totais agregados. O administrador define no separador **Central de Apostas** os formatos disponíveis, se aceita palpites públicos, a política de edição (editar até ao encerramento ou remover e voltar a submeter) e os pontos atribuídos.
 
 Os palpites fecham antes do início do jogo, segundo o horário e as definições existentes. Um adiamento não reabre um palpite cujo prazo já terminou. Sem horário confirmado não é possível submeter palpites. Só os resultados oficialmente validados atribuem pontos.
 
-A classificação é independente da competição. Por defeito, acertar no vencedor vale 3 pontos e acertar também nos sets acrescenta 2 pontos. As regras podem ser configuradas pelo administrador. A participação é gratuita e não envolve dinheiro.
+A classificação é independente da competição. Por defeito, acertar no vencedor vale 3 pontos; o administrador pode alterar esse valor. Novos palpites não recebem bónus pelo resultado exato. A participação é gratuita e não envolve dinheiro.
 
 ## Migração e dados
 
