@@ -1,3 +1,9 @@
+## Version 2.8.2 — deployment authorized — 20 December 2026
+
+- The Neivini club cromo and every active-court cromo are now grouped on one responsive `O NOSSO CLUBE` page before the division pages, instead of giving each court a separate page.
+- The browser regression verifies all active courts on that shared page and the next page turn reaching a division. Typecheck, all 743 tests, the production build and `e2e/sticker-album.spec.ts` pass.
+- No album, league or production data was changed during implementation. The user authorized release through the required `deploy`-branch GitHub Actions workflow; production completion is not yet verified.
+
 ## Version 2.8.1 LIVE verified — 20 December 2026
 
 - Apostas restores validated per-set game scores alongside set tally and per-set winners. The mobile form uses a compact attack/defense score grid, reveals the third set only at 1–1 and derives the winner server-side.

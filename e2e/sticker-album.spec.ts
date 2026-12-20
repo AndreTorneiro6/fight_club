@@ -45,20 +45,16 @@ test("private album supports daily packs, concurrent settings and one-time club 
   await expect(
     page.getByRole("heading", { name: "O NOSSO CLUBE" }),
   ).toBeVisible();
-  await expect(page.getByText("Cromo especial", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("Cromos especiais", { exact: true }),
+  ).toBeVisible();
   await page
     .getByRole("region", { name: "Álbum Neivini" })
     .screenshot({ path: "/var/tmp/neivini-club-page.png" });
   const institutional = await (await page.request.get("/api/album")).json();
   expect(institutional.courts.length).toBeGreaterThan(0);
   for (const court of institutional.courts) {
-    await page.getByRole("button", { name: "Página seguinte →" }).click();
-    await expect(
-      page.getByRole("heading", { name: court.name.toUpperCase() }),
-    ).toBeVisible();
-    await expect(
-      page.getByText("Cromo de campo", { exact: true }),
-    ).toBeVisible();
+    await expect(page.getByText(court.name, { exact: true })).toBeVisible();
   }
   await page.getByRole("button", { name: "Página seguinte →" }).click();
   await expect(page.getByText(/Rating base (80|70|60)/)).toBeVisible();
