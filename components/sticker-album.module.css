@@ -208,6 +208,10 @@
   .reveal .sticker {
     animation: reveal 0.35s ease-out both;
   }
+  .cromoDialog[open] {
+    transform-origin: center;
+    animation: cromoDialogIn 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
   @keyframes reveal {
     from {
       opacity: 0;
@@ -216,6 +220,16 @@
     to {
       opacity: 1;
       transform: translateY(0);
+    }
+  }
+  @keyframes cromoDialogIn {
+    from {
+      opacity: 0;
+      transform: translateY(18px) rotateY(-12deg) scale(0.84);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) rotateY(0) scale(1);
     }
   }
 }
@@ -546,6 +560,19 @@
     inset 0 0 30px #efb54d1c;
   text-align: center;
 }
+.institutionCromoButton {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: zoom-in;
+}
+.institutionCromoButton:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: -6px;
+}
 .clubSticker img {
   width: min(66%, 240px);
   height: auto;
@@ -553,7 +580,13 @@
 }
 .clubSticker strong,
 .courtSticker strong {
+  display: block;
+  max-width: 100%;
   font-size: clamp(1.4rem, 3vw, 2.3rem);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  padding-block: 4px;
+  text-wrap: balance;
   color: #fff;
   font-style: italic;
 }
