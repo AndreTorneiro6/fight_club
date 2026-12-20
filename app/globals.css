@@ -361,6 +361,27 @@ strong {
   place-items: center;
   padding: 24px;
 }
+.auth-main {
+  position: relative;
+  overflow: hidden;
+}
+.auth-main.auth-men,
+.auth-main.auth-women {
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+.auth-main.auth-men {
+  background-image:
+    linear-gradient(rgba(9, 9, 12, 0.66), rgba(9, 9, 12, 0.84)),
+    url("/landing/hero-men-auth.jpg");
+  background-position: center 22%;
+}
+.auth-main.auth-women {
+  background-image:
+    linear-gradient(rgba(9, 9, 12, 0.78), rgba(9, 9, 12, 0.78)),
+    url("/landing/hero-women.jpg");
+}
 .center-screen > .panel {
   width: 100%;
   max-width: 440px;
@@ -396,77 +417,295 @@ strong {
   margin-top: 5px;
 }
 .landing {
+  --landing-pink: #f00064;
+  --landing-pink-deep: #8c003c;
+  position: relative;
   min-height: 100dvh;
   overflow: hidden;
-  background: radial-gradient(ellipse at 50% 45%, #1a2e4966, transparent 60%);
+  display: flex;
+  flex-direction: column;
+  isolation: isolate;
+  background:
+    radial-gradient(
+      ellipse 70% 45% at 50% 0%,
+      color-mix(in srgb, var(--landing-pink) 26%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 80% 40% at 50% 100%,
+      color-mix(in srgb, var(--landing-pink-deep) 30%, transparent),
+      transparent 72%
+    ),
+    #0b0709;
+}
+.landing-women {
+  --landing-pink: #ff2f8e;
+  --landing-pink-deep: #a3004a;
+}
+.landing-men {
+  --landing-pink: #e7973a;
+  --landing-pink-deep: #7a3f0d;
 }
 .landing header {
+  position: relative;
+  z-index: 2;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 28px 6vw;
-  border-bottom: 1px solid var(--border);
+  gap: 16px;
+  padding: max(18px, calc(var(--safe-top) + 14px)) max(20px, 6vw) 14px;
+}
+.landing-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  line-height: 1;
+}
+.landing-brand img {
+  width: 46px;
+  height: 46px;
+  object-fit: contain;
+  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--landing-pink) 45%, transparent));
+}
+.landing-brand span {
+  display: grid;
+  gap: 3px;
+}
+.landing-brand strong {
+  font-family: var(--display);
+  font-size: 15px;
+  letter-spacing: 0.12em;
+  color: #fff;
+}
+.landing-brand small {
+  font-size: 8px;
+  letter-spacing: 0.26em;
+  color: #cfc4c9;
+}
+.landing-enter {
+  border-radius: 999px;
+  border-color: color-mix(in srgb, var(--gold) 65%, transparent);
+  color: #fff;
+  background: #00000055;
+  padding: 9px 20px;
+  box-shadow: 0 0 18px color-mix(in srgb, var(--gold) 28%, transparent);
 }
 .landing-hero {
-  min-height: 75dvh;
+  position: relative;
+  z-index: 1;
+  flex: 1;
   display: flex;
   flex-direction: column;
-  justify-content: center;
   align-items: center;
   text-align: center;
-  padding: 64px 24px;
-  position: relative;
+  padding: 4px 20px 36px;
 }
-.landing-hero:before {
+.landing-art {
+  position: relative;
+  width: min(760px, 100%);
+  height: clamp(230px, 42dvh, 430px);
+  margin: 0 auto;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000 0%,
+    #000 72%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(to bottom, #000 0%, #000 72%, transparent 100%);
+}
+.landing-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 30%;
+}
+.landing-women .landing-art img {
+  object-position: center 32%;
+}
+/* The men's artwork is a portrait subject; keep him sharp and let a blurred
+   copy of the same art fill the landscape frame instead of cropping his face. */
+.landing-men .landing-art::before {
   content: "";
   position: absolute;
-  width: 380px;
-  height: 380px;
-  border: 1px solid color-mix(in srgb, var(--gold) 4.71%, transparent);
-  border-radius: 50%;
-  box-shadow:
-    0 0 0 60px color-mix(in srgb, var(--gold) 1.18%, transparent),
-    0 0 0 120px color-mix(in srgb, var(--gold) 0.78%, transparent);
-  pointer-events: none;
+  inset: 0;
+  background: url("/landing/hero-men-plate.jpg") center 22% / cover no-repeat;
+  filter: saturate(1.05);
 }
-.landing h1 {
-  font-size: clamp(80px, 16vw, 170px);
-  line-height: 0.9;
-  letter-spacing: 0.035em;
-  margin: 24px 0 10px;
+.landing-men .landing-art img {
+  position: relative;
+  object-fit: contain;
+  object-position: center bottom;
+  filter: drop-shadow(0 0 26px rgba(0, 0, 0, 0.55));
+}
+.landing-women .landing-art {
+  border-radius: 18px;
+  box-shadow: 0 0 60px color-mix(in srgb, var(--landing-pink) 32%, transparent);
+}
+.landing-badge {
+  position: relative;
+  z-index: 2;
+  margin-top: -26px;
+  border: 1px solid color-mix(in srgb, var(--gold) 70%, transparent);
+  border-radius: 999px;
+  padding: 7px 18px 7px 14px;
+  letter-spacing: 0.16em;
+  font-size: 11px;
+  background: #0b0709cc;
+  backdrop-filter: blur(4px);
+  box-shadow: 0 0 22px color-mix(in srgb, var(--gold) 30%, transparent);
+}
+.landing-wordmark {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  margin: 18px 0 2px;
+  font-size: clamp(56px, 14vw, 118px);
+  line-height: 0.84;
+  letter-spacing: 0.03em;
+  font-family: var(--display);
+  font-style: italic;
+  text-transform: uppercase;
+  filter: drop-shadow(0 6px 18px #000000aa);
+}
+.landing-wordmark-fight {
+  background: linear-gradient(180deg, #fdfaf4 0%, #e7d7bd 42%, #b99a6b 78%, #7c6136 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: 0 0 34px color-mix(in srgb, var(--gold) 30%, transparent);
+}
+.landing-wordmark-club {
+  background: linear-gradient(180deg, #ffd9e7 0%, var(--landing-pink) 46%, var(--landing-pink-deep) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: 0 0 40px color-mix(in srgb, var(--landing-pink) 55%, transparent);
+}
+@media (min-width: 760px) {
+  .landing-wordmark {
+    flex-direction: row;
+    justify-content: center;
+    gap: 0.16em;
+  }
 }
 .landing-sub {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 10px;
   font-family: var(--display);
-  font-size: clamp(22px, 4vw, 35px);
-  letter-spacing: 0.5em;
-  margin-left: 0.5em;
-  color: var(--muted);
+  font-size: clamp(16px, 3.4vw, 24px);
+  letter-spacing: 0.42em;
+  margin-left: 0.42em;
+  color: #efe6dd;
+}
+.landing-sub:before,
+.landing-sub:after {
+  content: "";
+  width: clamp(26px, 8vw, 64px);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #efe6dd88, transparent);
+}
+.landing-league {
+  margin-top: 12px;
+  font-family: var(--display);
+  font-size: clamp(20px, 4.4vw, 31px);
+  letter-spacing: 0.14em;
+  color: #fff;
+}
+.landing-combined .landing-league {
+  background: linear-gradient(90deg, #f7c34a 0%, #f7c34a 34%, var(--landing-pink) 60%, #ff7ab0 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.landing-women .landing-league,
+.landing-men .landing-league {
+  color: var(--landing-pink);
+  text-shadow: 0 0 24px color-mix(in srgb, var(--landing-pink) 55%, transparent);
 }
 .landing-hero p {
-  max-width: 410px;
-  margin: 25px 0;
+  max-width: 430px;
+  margin: 20px 0 14px;
+  font-size: 14px;
+  color: #d8cdd2;
 }
-.landing-hero .button {
-  padding: 15px 30px;
-  margin-top: 18px;
+.landing-hero p br + * {
+  color: #b9aeb3;
 }
 .landing-divisions {
   display: flex;
-  gap: 22px;
+  align-items: center;
+  gap: clamp(10px, 3vw, 26px);
+  margin: 6px 0 24px;
   font-family: var(--display);
-  font-size: 19px;
+  font-size: clamp(15px, 3.4vw, 20px);
   letter-spacing: 0.1em;
 }
+.landing-divisions .muted {
+  color: #6a5d63;
+}
+.landing-crown {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.landing-crown.gold {
+  color: #f2c14b;
+}
+.landing-crown.silver {
+  color: #d6d9df;
+}
+.landing-crown.bronze {
+  color: #d08a52;
+}
+.landing-cta {
+  width: min(430px, 100%);
+  justify-content: center;
+  padding: 16px 24px;
+  border-radius: 999px;
+  font-family: var(--display);
+  font-size: 20px;
+  letter-spacing: 0.12em;
+  color: #2b1a04;
+  background: linear-gradient(180deg, #ffd66b 0%, #f3b52f 55%, #e39a12 100%);
+  border: 1px solid #ffe6a3;
+  box-shadow:
+    0 0 0 5px color-mix(in srgb, var(--gold) 16%, transparent),
+    0 10px 34px color-mix(in srgb, #f3b52f 45%, transparent);
+}
+.landing-cta:hover {
+  transform: translateY(-1px);
+}
+.landing-motto {
+  margin-top: 20px;
+  font-style: italic;
+  font-size: 13px;
+  color: #cdbfc5;
+}
 .landing footer {
+  position: relative;
+  z-index: 2;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 9px;
-  padding: 22px;
+  padding: 20px 20px max(22px, calc(var(--safe-bottom) + 16px));
   text-align: center;
-  color: var(--muted);
+  color: #8d8187;
   font-size: 10px;
   letter-spacing: 0.15em;
+}
+.landing footer > span:first-child:after {
+  content: "";
+  display: block;
+  width: min(360px, 80vw);
+  height: 1px;
+  margin: 14px auto 0;
+  background: linear-gradient(90deg, transparent, var(--landing-pink), transparent);
 }
 .landing-credit {
   font-size: 9px;
@@ -1295,16 +1534,36 @@ td .row {
     right: 18px;
   }
   .landing header {
-    padding: 20px;
+    padding: 16px 18px 10px;
   }
-  .landing header .eyebrow {
-    display: none;
+  .landing-brand img {
+    width: 40px;
+    height: 40px;
   }
-  .landing-sub {
-    font-size: 21px;
+  .landing-brand strong {
+    font-size: 13px;
+  }
+  .landing-enter {
+    padding: 8px 15px;
   }
   .landing-hero {
-    min-height: 78dvh;
+    padding: 0 14px 30px;
+  }
+  .landing-wordmark {
+    font-size: clamp(52px, 17vw, 84px);
+  }
+  .landing-sub {
+    font-size: 15px;
+    letter-spacing: 0.3em;
+    gap: 10px;
+  }
+  .landing-divisions {
+    gap: 10px;
+    font-size: 15px;
+  }
+  .landing-cta {
+    font-size: 17px;
+    padding: 14px 18px;
   }
   .auth-panel {
     padding: 25px !important;
@@ -1464,13 +1723,6 @@ html[data-theme] .message {
 html[data-theme] .message.mine {
   background: color-mix(in srgb, var(--gold) 13%, var(--surface));
 }
-html[data-theme] .landing {
-  background: radial-gradient(
-    ellipse at 50% 40%,
-    color-mix(in srgb, var(--accent-secondary) 11%, transparent),
-    transparent 65%
-  );
-}
 html[data-theme] .belt {
   background:
     radial-gradient(
@@ -1490,17 +1742,6 @@ html[data-theme="fight-club"] .logo-mark {
 html[data-theme="fight-club"] .challenge-card {
   border-left: 2px solid
     color-mix(in srgb, var(--theme-danger) 70%, transparent);
-}
-html[data-theme="fight-club"] .landing-hero:before {
-  background:
-    linear-gradient(0deg, var(--bg), transparent 80%),
-    url("/fight-club-reference.png") center top/cover;
-  border: 0;
-  border-radius: 20px;
-  opacity: 0.16;
-  width: min(850px, 95vw);
-  height: 90%;
-  box-shadow: none;
 }
 .theme-trigger {
   position: fixed;

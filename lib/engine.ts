@@ -763,6 +763,7 @@ export const commandSchema = z.discriminatedUnion("type", [
     end: day,
     pauseStart: z.union([day, z.literal("")]),
     pauseEnd: z.union([day, z.literal("")]),
+    leagueType: z.enum(["men", "women", "both"]).default("both"),
   }),
   z.object({
     type: z.literal("admin.season.update"),
@@ -774,6 +775,8 @@ export const commandSchema = z.discriminatedUnion("type", [
     end: day,
     pauseStart: z.union([day, z.literal("")]),
     pauseEnd: z.union([day, z.literal("")]),
+    // Omitted on plain date/name edits; the season keeps its league type.
+    leagueType: z.enum(["men", "women", "both"]).optional(),
   }),
   z.object({
     type: z.literal("admin.season.status"),
@@ -5515,6 +5518,7 @@ function executeCommand(
         pauseStart: cmd.pauseStart,
         pauseEnd: cmd.pauseEnd,
         status: "draft",
+        leagueType: cmd.leagueType === "both" ? null : cmd.leagueType,
       });
       log("season.created", cmd);
       break;
@@ -5641,6 +5645,12 @@ function executeCommand(
         pauseStart: cmd.pauseStart,
         pauseEnd: cmd.pauseEnd,
         version: (target.version ?? 0) + 1,
+        ...(cmd.leagueType === undefined
+          ? {}
+          : {
+              leagueType:
+                cmd.leagueType === "both" ? null : cmd.leagueType,
+            }),
       });
       log("season.updated", {
         seasonId: target._id,

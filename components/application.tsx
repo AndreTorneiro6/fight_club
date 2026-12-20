@@ -1057,41 +1057,100 @@ export function Application({
 }
 
 function Landing() {
+  const [leagueType, setLeagueType] = useState<"men" | "women" | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    request("/api/auth/landing")
+      .then((data: { leagueType?: "men" | "women" | null }) => {
+        if (!cancelled)
+          setLeagueType(
+            data.leagueType === "men" || data.leagueType === "women"
+              ? data.leagueType
+              : null,
+          );
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const copy =
+    leagueType === "men"
+      ? {
+          hero: "/landing/hero-men.webp",
+          sub: "MEN'S LEAGUE",
+          badge: "A ARENA É TUA",
+          alt: "Jogador de padel em ação na arena do Neiva Padel Club",
+        }
+      : leagueType === "women"
+        ? {
+            hero: "/landing/hero-women.jpg",
+            sub: "WOMEN'S LEAGUE",
+            badge: "A ARENA É TUA",
+            alt: "Jogadora de padel em ação na arena do Neiva Padel Club",
+          }
+        : {
+            hero: "/landing/hero-combined.jpg",
+            sub: "MEN'S & WOMEN'S LEAGUE",
+            badge: "A ARENA É TUA",
+            alt: "Jogadores de padel em ação na arena do Neiva Padel Club",
+          };
+
   return (
-    <div className="landing">
+    <div className={`landing landing-${leagueType ?? "combined"}`}>
       <header>
-        <Logo />
-        <div className="row">
-          <span className="eyebrow muted">NEIVA PADEL CLUB · PORTUGAL</span>
-          <Link href="/auth" className="button">
-            Entrar <ArrowRight size={15} />
-          </Link>
-        </div>
+        <Link href="/" className="landing-brand" aria-label="Fight Club">
+          <img
+            src="/landing/neiva-mark-white.png"
+            alt=""
+            width={52}
+            height={52}
+          />
+          <span>
+            <strong>FIGHT CLUB</strong>
+            <small>NEIVA PADEL CLUB</small>
+          </span>
+        </Link>
+        <Link href="/auth" className="button landing-enter">
+          Entrar <ArrowRight size={15} />
+        </Link>
       </header>
       <main className="landing-hero">
-        <span className="badge gold">
-          <span className="dot" /> A ARENA É TUA
+        <div className="landing-art">
+          <img src={copy.hero} alt={copy.alt} fetchPriority="high" />
+        </div>
+        <span className="badge gold landing-badge">
+          <span className="dot" /> {copy.badge}
         </span>
-        <h1>
-          FIGHT <span className="gold">CLUB</span>
+        <h1 className="landing-wordmark">
+          <span className="landing-wordmark-fight">FIGHT</span>
+          <span className="landing-wordmark-club">CLUB</span>
         </h1>
         <div className="landing-sub">PADEL LEAGUE</div>
+        <div className="landing-league">{copy.sub}</div>
         <p>
           Desafia. Marca. Vence.
           <br />
           Sobe no ranking do Neiva Padel Club.
         </p>
         <div className="landing-divisions">
-          <span className="gold">OURO</span>
-          <span className="muted">·</span>
-          <span style={{ color: "var(--silver)" }}>PRATA</span>
-          <span className="muted">·</span>
-          <span style={{ color: "var(--bronze)" }}>BRONZE</span>
+          <span className="landing-crown gold">
+            <Crown size={18} /> OURO
+          </span>
+          <span className="muted">|</span>
+          <span className="landing-crown silver">
+            <Crown size={18} /> PRATA
+          </span>
+          <span className="muted">|</span>
+          <span className="landing-crown bronze">
+            <Crown size={18} /> BRONZE
+          </span>
         </div>
-        <Link className="button primary" href="/auth">
+        <Link className="button primary landing-cta" href="/auth">
           ENTRAR NA ARENA <ArrowRight size={17} />
         </Link>
-        <small style={{ marginTop: 22 }}>Uma vitória é uma vitória.</small>
+        <small className="landing-motto">Uma vitória é uma vitória.</small>
       </main>
       <footer>
         <span>TRÊS DIVISÕES. UM OBJETIVO. CONQUISTA O TEU LUGAR.</span>
@@ -1122,7 +1181,8 @@ function Auth({
     [invitationSetup, setInvitationSetup] = useState(false),
     [registrationDivisions, setRegistrationDivisions] = useState<
       { _id: string; name: string }[]
-    >([]);
+    >([]),
+    [leagueType, setLeagueType] = useState<"men" | "women" | null>(null);
   useEffect(() => {
     setReady(true);
     const q = new URLSearchParams(location.search),
@@ -1155,6 +1215,29 @@ function Auth({
         setMode("reset");
       }
     }
+    // The running season decides the men's, women's or combined look. It is
+    // also kept on this device so the app opens with the same arena next time.
+    const remembered = (() => {
+      try {
+        return localStorage.getItem("fightclub-leaguetype");
+      } catch {
+        return null;
+      }
+    })();
+    if (remembered === "men" || remembered === "women") setLeagueType(remembered);
+    request("/api/auth/landing")
+      .then((data: { leagueType?: "men" | "women" | null }) => {
+        const type =
+          data.leagueType === "men" || data.leagueType === "women"
+            ? data.leagueType
+            : null;
+        setLeagueType(type);
+        try {
+          if (type) localStorage.setItem("fightclub-leaguetype", type);
+          else localStorage.removeItem("fightclub-leaguetype");
+        } catch {}
+      })
+      .catch(() => {});
   }, []);
   useEffect(() => {
     setShowPassword(false);
@@ -1207,14 +1290,20 @@ function Auth({
     }
   }
   return (
-    <main className="center-screen">
+    <main className={`center-screen auth-main ${leagueType ? `auth-${leagueType}` : ""}`}>
       <div className="panel auth-panel stack">
         <Link href="/">
           <Logo />
         </Link>
         <div className="divider" />
         <div>
-          <div className="eyebrow gold">BEM-VINDO À ARENA</div>
+          <div className="eyebrow gold">
+            {leagueType === "men"
+              ? "BEM-VINDO À ARENA MASCULINA"
+              : leagueType === "women"
+                ? "BEM-VINDO À ARENA FEMININA"
+                : "BEM-VINDO À ARENA"}
+          </div>
           <h1 style={{ fontSize: 37, marginTop: 10 }}>
             {mode === "register"
               ? "Conquista o teu lugar"
@@ -6836,16 +6925,25 @@ function Seasons({ s, run, busy }: Actions) {
               key={season._id}
               title={season.name}
               right={
-                <span className="badge gold">
-                  {
+                <div className="row wrap" style={{ justifyContent: "flex-end" }}>
+                  {season.leagueType && (
+                    <span className="badge">
+                      {season.leagueType === "men"
+                        ? "Masculina"
+                        : "Feminina"}
+                    </span>
+                  )}
+                  <span className="badge gold">
                     {
-                      draft: "Preparação",
-                      active: "Em competição",
-                      paused: "Pausa",
-                      completed: "Arquivada",
-                    }[season.status]
-                  }
-                </span>
+                      {
+                        draft: "Preparação",
+                        active: "Em competição",
+                        paused: "Pausa",
+                        completed: "Arquivada",
+                      }[season.status]
+                    }
+                  </span>
+                </div>
               }
             >
               <div className="row between wrap">
@@ -6977,6 +7075,20 @@ function Seasons({ s, run, busy }: Actions) {
             <label>
               Nome
               <input name="name" placeholder="Season 2" required />
+            </label>
+            <label>
+              Liga desta época
+              <select name="leagueType" defaultValue="both">
+                <option value="both">
+                  Mista · masculina e feminina
+                </option>
+                <option value="men">Masculina</option>
+                <option value="women">Feminina</option>
+              </select>
+              <small>
+                Define a apresentação da arena (cartaz, cores e divisões) para
+                esta época.
+              </small>
             </label>
             <div className="form-grid">
               <label>
