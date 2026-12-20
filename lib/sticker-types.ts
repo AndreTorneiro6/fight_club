@@ -56,6 +56,7 @@ export interface StickerAlbumView {
   preview: boolean;
   isAdmin?: boolean;
   currentPlayerId?: string;
+  courts?: { id: string; name: string }[];
   seasons?: { id: string; name: string; active: boolean }[];
   backSettings?: Pick<GamificationSettings, "backTitle" | "labels">;
   trading?: import("./sticker-trade-types").StickerTradingView;

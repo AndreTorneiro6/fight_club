@@ -1,3 +1,12 @@
+## Version 2.8.1 LIVE verified — 20 December 2026
+
+- Apostas restores validated per-set game scores alongside set tally and per-set winners. The mobile form uses a compact attack/defense score grid, reveals the third set only at 1–1 and derives the winner server-side.
+- Exact-result bonus controls were removed from both administrator settings surfaces. New and re-submitted bets snapshot zero bonus; historical bets retain their stored scoring terms and remain readable/settleable.
+- The administrator-only Neivini album now includes a Neiva Padel Club sticker page and one page per active court before the division pages. Player access remains closed.
+- Local validation passed typecheck, all 743 tests, production build and isolated browser specs for betting options, shared match voting, official betting settlement and the sticker album. Desktop/mobile screenshots were reviewed.
+- GitHub Actions run 50615660689 passed all checks and the protected deployment for exact revision `242c3415118cb38dfe75cb2c2045c33372c63341`. The workflow deploy succeeded and an independent request to `https://fight-club.wbglabs.io/api/health` returned `{"ok":true}`.
+- No live prediction, result, ranking, sticker inventory or settings record was rewritten during deployment. Not checked through a real production administrator/player login.
+
 ## Version 2.8.0 LIVE verified — 19 December 2026
 
 - Neivini adds an administrator-only 3D album with cover, numbered division pages and reduced-motion support, following the supplied dark pink/orange design while retaining the original Ouro/Prata/Bronze artwork.

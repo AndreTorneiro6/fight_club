@@ -1,6 +1,16 @@
 /** Every release increments package.json and adds an immutable entry here. */
-export const applicationVersion = "2.8.0";
+export const applicationVersion = "2.8.1";
 export const releaseNotes = [
+  {
+    version: "2.8.1",
+    date: "2026-12-20",
+    title: "Marcadores por set e cromos do clube na Neivini",
+    changes: [
+      "As apostas voltam a permitir o marcador de jogos de cada set, com terceiro set dinâmico, validação de padel e vencedor calculado automaticamente.",
+      "A configuração de bónus por resultado exato foi retirada; novos palpites pontuam apenas pelo vencedor e os históricos mantêm as regras já guardadas.",
+      "A Neivini administrativa ganha um cromo do Neiva Padel Club e uma página própria para cada campo ativo.",
+    ],
+  },
   {
     version: "2.8.0",
     date: "2026-12-19",

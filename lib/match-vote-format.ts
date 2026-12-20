@@ -1,14 +1,11 @@
 import { formatSetScores, type SetScore } from "./set-scores";
 import { LeagueError } from "./rules";
 
-export type PredictionFormat = "set_tally" | "set_winners";
+export type PredictionFormat = "set_tally" | "set_winners" | "set_scores";
 export type PredictionFormatSetting = PredictionFormat | "both";
 export type PredictionEditPolicy = "editable" | "single";
 export type SetWinner = "attacker" | "defender";
-export type MatchVoteFormat =
-  | PredictionFormat
-  | "winner_only"
-  | "set_scores";
+export type MatchVoteFormat = PredictionFormat | "winner_only";
 
 export interface VotePredictionFields {
   winnerId: string;

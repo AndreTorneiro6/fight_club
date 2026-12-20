@@ -44,9 +44,9 @@ export default function AdminMatchVoting({
     ),
     [selected, setSelected] = useState<string>(),
     [clock, setClock] = useState(Date.now()),
-    [rulesDraft, setRulesDraft] = useState<
-      ReturnType<typeof matchVotingSettings> | null
-    >(null);
+    [rulesDraft, setRulesDraft] = useState<ReturnType<
+      typeof matchVotingSettings
+    > | null>(null);
   useEffect(() => {
     const selectedId =
       new URLSearchParams(window.location.search).get("jogo") ?? undefined;
@@ -163,16 +163,17 @@ export default function AdminMatchVoting({
             ? "Escolhe a dupla vencedora e o resultado final em sets (2-0 ou 2-1), sem marcador por set."
             : settings.predictionFormat === "set_winners"
               ? "Escolhe o vencedor de cada set, sem marcador de jogos."
-              : "Podes escolher entre vencedor + resultado final em sets ou vencedor de cada set."}{" "}
+              : settings.predictionFormat === "set_scores"
+                ? "Indica o marcador de jogos de cada set."
+                : "Podes escolher entre resultado final em sets, vencedor de cada set ou marcador de cada set."}{" "}
           {settings.editPolicy === "editable"
             ? "Podes alterar o palpite até ao fecho."
             : "Depois de guardar, só podes eliminar o palpite antes do fecho."}{" "}
           {settings.allowPublicPredictions
             ? "Podes tornar o teu palpite público; caso contrário, o teu nome não aparece e o palpite só entra nos totais agregados."
             : "Os nomes não são apresentados; os palpites só entram nos totais agregados."}{" "}
-          Vencedor certo: {settings.winnerPoints} pontos · resultado exato: +
-          {settings.exactScorePoints}. As previsões não alteram resultados
-          oficiais, moedas ou o ranking.
+          Vencedor certo: {settings.winnerPoints} pontos. As previsões não
+          alteram resultados oficiais, moedas ou o ranking.
         </p>
         {s.actor.role === "admin" && (
           <form
@@ -189,7 +190,6 @@ export default function AdminMatchVoting({
                   allowPublicPredictions: rules.allowPublicPredictions,
                   editPolicy: rules.editPolicy,
                   winnerPoints: rules.winnerPoints,
-                  exactScorePoints: rules.exactScorePoints,
                 },
                 "Regras das apostas atualizadas.",
               );
@@ -225,9 +225,7 @@ export default function AdminMatchVoting({
                     setRulesDraft({
                       ...rules,
                       predictionFormat: event.target.value as
-                        | "set_tally"
-                        | "set_winners"
-                        | "both",
+                        "set_tally" | "set_winners" | "set_scores" | "both",
                     })
                   }
                 >
@@ -235,7 +233,8 @@ export default function AdminMatchVoting({
                     Vencedor + resultado em sets (2-0 / 2-1)
                   </option>
                   <option value="set_winners">Vencedor de cada set</option>
-                  <option value="both">Ambos (o jogador escolhe)</option>
+                  <option value="set_scores">Resultado de cada set</option>
+                  <option value="both">Todos (o jogador escolhe)</option>
                 </select>
               </label>
               <label>
@@ -247,9 +246,7 @@ export default function AdminMatchVoting({
                   onChange={(event) =>
                     setRulesDraft({
                       ...rules,
-                      editPolicy: event.target.value as
-                        | "editable"
-                        | "single",
+                      editPolicy: event.target.value as "editable" | "single",
                     })
                   }
                 >
@@ -275,24 +272,6 @@ export default function AdminMatchVoting({
                     setRulesDraft({
                       ...rules,
                       winnerPoints: Number(event.target.value),
-                    })
-                  }
-                />
-              </label>
-              <label>
-                Bónus pelo resultado exato
-                <input
-                  aria-label="Bónus pelo resultado exato"
-                  type="number"
-                  required
-                  min="0"
-                  max="100"
-                  value={rules.exactScorePoints}
-                  disabled={busy}
-                  onChange={(event) =>
-                    setRulesDraft({
-                      ...rules,
-                      exactScorePoints: Number(event.target.value),
                     })
                   }
                 />

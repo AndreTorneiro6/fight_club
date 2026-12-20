@@ -410,7 +410,6 @@ export function EngagementAdmin({ revision }: { revision?: unknown }) {
             {(
               [
                 ["winnerPoints", "Vencedor certo", 100],
-                ["exactScorePoints", "Bónus por sets certos", 100],
                 ["lockMinutes", "Encerrar antes do jogo (minutos)", 1440],
               ] as const
             ).map(([key, label, max]) => (
