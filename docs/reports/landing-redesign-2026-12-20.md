@@ -1,7 +1,7 @@
 # Landing redesign and league-type aware arena
 
 Data: 20 de dezembro de 2026
-Ramo: `feature/landing-redesign` (a partir de `main` `f68d481`, versão 2.6.0)
+Ramo: `feature/landing-redesign` (rebaseado para `origin/main` `9cdac91`, versão 2.8.1)
 Estado: trabalho concluído e validado localmente. **Não implantado** — só o ramo `deploy` publica, através do fluxo de GitHub Actions.
 
 ## Objetivo
@@ -41,7 +41,7 @@ Estado: trabalho concluído e validado localmente. **Não implantado** — só o
   - `Auth()` obtém `/api/auth/landing`, grava `fightclub-leaguetype`, inicia o estado a partir dele e aplica as classes `auth-men`/`auth-women` no `main` (arte de fundo), com o texto de boas-vindas por variante.
   - `Logo()` aceita `league` e mostra `MEN'S LEAGUE`/`WOMEN'S LEAGUE` no submark; o sidebar passa o `leagueType` da época ativa.
 - `components/season-overview.tsx`: o rascunho do `SeasonEditor` inclui `leagueType` (inicialização, recarregar atual e controlo de seleção).
-- `app/globals.css`: bloco `.landing-*` completo (variantes `landing-men`, `landing-women`, `landing-combined`, banda de arte com máscara e `object-fit: cover`, wordmark metálico/rosa, CTA dourado), overrides para telemóvel, arte de fundo em `.auth-main.auth-men`/`.auth-main.auth-women` (sem nó DOM extra, sem deslocamento de layout), remoção do `:before` circular antigo e da regra de tema obsoleta, e fusão de uma regra `.next-card` duplicada. A regra `.belt` foi confirmada intacta.
+- `app/globals.css`: bloco `.landing-*` completo (variantes `landing-men`, `landing-women`, `landing-combined`, arte como fundo de página inteira com preenchimento desfocado e placa escura, grelha de altura `100dvh` sem scroll, wordmark metálico/rosa sem itálico sintético, CTA dourado), overrides para telemóvel, arte de fundo em `.auth-main.auth-men`/`.auth-main.auth-women` (sem nó DOM extra, sem deslocamento de layout), remoção do `:before` circular antigo e da regra de tema obsoleta, e fusão de uma regra `.next-card` duplicada. A regra `.belt` foi confirmada intacta.
 
 ### Assets derivados
 
@@ -63,11 +63,11 @@ A variante masculina usa uma moldura paisagem (`.landing-art`), mas a arte de or
 ## Validação executada
 
 - `npm run typecheck` — passou.
-- `TMPDIR=/dev/shm npm test` — 739/739 passaram.
+- `TMPDIR=/dev/shm npm test` — 744/744 passaram.
 - `TMPDIR=/dev/shm npm run build` — passou.
 - Playwright contra o build de produção (`npx playwright test`):
-  - `e2e/league.spec.ts -g "desktop and mobile league flows"` — passou uma vez (14.3s) e falhou depois por tempo limite no fluxo de desafio/calendário. Confirmado com as alterações em stash: falha também no HEAD, pelo que é instabilidade pré-existente e não uma regressão da landing.
-  - `e2e/admin-overview.spec.ts` — passou (7.1s).
+  - `e2e/league.spec.ts -g "desktop and mobile league flows"` — passou (17.2s) após o ajuste final de layout.
+  - `e2e/admin-overview.spec.ts` — passou (2 testes).
   - `e2e/champions-clear.spec.ts` — passou (3.0s).
 - Verificação visual ao vivo nas três variantes (masculina, feminina, mista) em `1440×1050` e `390×844`, na landing e no ecrã `/auth`, com o tipo de liga a ser trocado pela base de dados real (`admin.season.update`) e confirmação do valor devolvido por `GET /api/auth/landing`. A época de demonstração foi reposta em `null` (mista).
 

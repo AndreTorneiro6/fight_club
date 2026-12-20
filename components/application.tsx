@@ -1099,6 +1099,9 @@ function Landing() {
 
   return (
     <div className={`landing landing-${leagueType ?? "combined"}`}>
+      <div className="landing-art">
+        <img src={copy.hero} alt={copy.alt} fetchPriority="high" />
+      </div>
       <header>
         <Link href="/" className="landing-brand" aria-label="Fight Club">
           <img
@@ -1117,9 +1120,6 @@ function Landing() {
         </Link>
       </header>
       <main className="landing-hero">
-        <div className="landing-art">
-          <img src={copy.hero} alt={copy.alt} fetchPriority="high" />
-        </div>
         <span className="badge gold landing-badge">
           <span className="dot" /> {copy.badge}
         </span>

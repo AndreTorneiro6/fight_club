@@ -420,10 +420,10 @@ strong {
   --landing-pink: #f00064;
   --landing-pink-deep: #8c003c;
   position: relative;
-  min-height: 100dvh;
+  height: 100dvh;
   overflow: hidden;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
   isolation: isolate;
   background:
     radial-gradient(
@@ -445,6 +445,10 @@ strong {
 .landing-men {
   --landing-pink: #e7973a;
   --landing-pink-deep: #7a3f0d;
+}
+/* The floating theme button would sit on top of the CTA here. */
+body:has(.landing) .theme-trigger {
+  display: none;
 }
 .landing header {
   position: relative;
@@ -476,6 +480,7 @@ strong {
   font-size: 15px;
   letter-spacing: 0.12em;
   color: #fff;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.85);
 }
 .landing-brand small {
   font-size: 8px;
@@ -490,63 +495,84 @@ strong {
   padding: 9px 20px;
   box-shadow: 0 0 18px color-mix(in srgb, var(--gold) 28%, transparent);
 }
-.landing-hero {
-  position: relative;
-  z-index: 1;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  padding: 4px 20px 36px;
-}
+/* The artwork is the poster backdrop for the whole page, not a picture in a
+   box: a blurred copy covers every corner, the sharp art sits on top of it,
+   and a dark plate over both keeps the type legible towards the bottom. */
 .landing-art {
-  position: relative;
-  width: min(760px, 100%);
-  height: clamp(230px, 42dvh, 430px);
-  margin: 0 auto;
+  position: absolute;
+  z-index: 0;
+  inset: 0;
   overflow: hidden;
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    #000 0%,
-    #000 72%,
-    transparent 100%
-  );
-  mask-image: linear-gradient(to bottom, #000 0%, #000 72%, transparent 100%);
+  pointer-events: none;
+}
+.landing-art::before {
+  content: "";
+  position: absolute;
+  inset: -6%;
+  background-position: center 18%;
+  background-size: cover;
+  background-repeat: no-repeat;
+  filter: blur(28px) saturate(1.25) brightness(0.6);
+}
+.landing-combined .landing-art::before {
+  background-image: url("/landing/hero-combined.jpg");
+}
+.landing-women .landing-art::before {
+  background-image: url("/landing/hero-women.jpg");
+}
+/* The men's artwork is a portrait subject; the plate file is already blurred. */
+.landing-men .landing-art::before {
+  background-image: url("/landing/hero-men-plate.jpg");
+  filter: saturate(1.05) brightness(0.85);
 }
 .landing-art img {
+  position: relative;
+  z-index: 1;
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 30%;
+  object-position: center 14%;
 }
 .landing-women .landing-art img {
-  object-position: center 32%;
-}
-/* The men's artwork is a portrait subject; keep him sharp and let a blurred
-   copy of the same art fill the landscape frame instead of cropping his face. */
-.landing-men .landing-art::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: url("/landing/hero-men-plate.jpg") center 22% / cover no-repeat;
-  filter: saturate(1.05);
+  object-position: center 16%;
 }
 .landing-men .landing-art img {
-  position: relative;
   object-fit: contain;
   object-position: center bottom;
   filter: drop-shadow(0 0 26px rgba(0, 0, 0, 0.55));
 }
-.landing-women .landing-art {
-  border-radius: 18px;
-  box-shadow: 0 0 60px color-mix(in srgb, var(--landing-pink) 32%, transparent);
+/* A dark plate keeps the type legible where the artwork is bright. */
+.landing-art:after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    rgba(11, 7, 9, 0.12) 0%,
+    rgba(11, 7, 9, 0.3) 38%,
+    rgba(11, 7, 9, 0.78) 62%,
+    rgba(11, 7, 9, 0.96) 100%
+  );
+}
+.landing-hero {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  text-align: center;
+  min-height: 0;
+  padding: 8px 20px 12px;
+}
+.landing-hero > * {
+  flex: none;
 }
 .landing-badge {
   position: relative;
   z-index: 2;
-  margin-top: -26px;
   border: 1px solid color-mix(in srgb, var(--gold) 70%, transparent);
   border-radius: 999px;
   padding: 7px 18px 7px 14px;
@@ -561,13 +587,16 @@ strong {
   flex-direction: column;
   align-items: center;
   gap: 0;
-  margin: 18px 0 2px;
-  font-size: clamp(56px, 14vw, 118px);
+  margin: 14px 0 2px;
+  /* Bebas Neue ships upright only; skewing it would deform the T into a 7 and
+     the B, so the poster slant comes from a real transform instead. */
+  font-size: clamp(54px, min(15vw, 17dvh), 148px);
   line-height: 0.84;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.02em;
   font-family: var(--display);
-  font-style: italic;
+  font-style: normal;
   text-transform: uppercase;
+  transform: skewX(-9deg);
   filter: drop-shadow(0 6px 18px #000000aa);
 }
 .landing-wordmark-fight {
@@ -629,8 +658,9 @@ strong {
 }
 .landing-hero p {
   max-width: 430px;
-  margin: 20px 0 14px;
+  margin: 16px 0 10px;
   font-size: 14px;
+  line-height: 1.45;
   color: #d8cdd2;
 }
 .landing-hero p br + * {
@@ -640,7 +670,7 @@ strong {
   display: flex;
   align-items: center;
   gap: clamp(10px, 3vw, 26px);
-  margin: 6px 0 24px;
+  margin: 4px 0 18px;
   font-family: var(--display);
   font-size: clamp(15px, 3.4vw, 20px);
   letter-spacing: 0.1em;
@@ -681,7 +711,7 @@ strong {
   transform: translateY(-1px);
 }
 .landing-motto {
-  margin-top: 20px;
+  margin-top: 12px;
   font-style: italic;
   font-size: 13px;
   color: #cdbfc5;
@@ -692,8 +722,8 @@ strong {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 9px;
-  padding: 20px 20px max(22px, calc(var(--safe-bottom) + 16px));
+  gap: 7px;
+  padding: 12px 20px max(14px, calc(var(--safe-bottom) + 10px));
   text-align: center;
   color: #8d8187;
   font-size: 10px;
@@ -1547,10 +1577,24 @@ td .row {
     padding: 8px 15px;
   }
   .landing-hero {
-    padding: 0 14px 30px;
+    padding: 8px 14px 10px;
+  }
+  /* On a tall screen the landscape art is a banner across the top; the blurred
+     plate behind it still fills the rest of the page. Cropping into a banner
+     this wide keeps both faces in frame. */
+  .landing-art img {
+    height: 36dvh;
+    object-position: center 16%;
+  }
+  .landing-women .landing-art img {
+    object-position: center 18%;
+  }
+  .landing-men .landing-art img {
+    height: 100%;
+    object-position: center 10%;
   }
   .landing-wordmark {
-    font-size: clamp(52px, 17vw, 84px);
+    font-size: clamp(52px, min(17vw, 11dvh), 84px);
   }
   .landing-sub {
     font-size: 15px;
