@@ -1,3 +1,12 @@
+## Version 2.8.3 LIVE verified — 20 December 2026
+
+- Institutional cromo names now wrap with enough vertical room for the full glyphs instead of being clipped by the card edge.
+- The club cromo and every court cromo are native focusable controls that open in the existing enlarged-cromo dialog and close normally with Escape or the close button.
+- Opening an institutional cromo uses a short card-like entrance animation, disabled when the browser requests reduced motion.
+- Typecheck, all 743 tests, the production build and `e2e/sticker-album.spec.ts` pass. The browser regression measures name overflow, opens both institutional cromo types and verifies the animation.
+- GitHub Actions run 50659597602 passed every required check and deployed exact revision `ced0a3c4dd0178c611590d9a2ea360a9e223b70c` through the protected `deploy` workflow. Its health step and an independent request to `https://fight-club.wbglabs.io/api/health` returned `{"ok":true}`.
+- No album, league or production data was rewritten. Not checked through a real production administrator login.
+
 ## Version 2.8.2 LIVE verified — 20 December 2026
 
 - The Neivini club cromo and every active-court cromo are now grouped on one responsive `O NOSSO CLUBE` page before the division pages, instead of giving each court a separate page.

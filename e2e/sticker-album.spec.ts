@@ -54,8 +54,52 @@ test("private album supports daily packs, concurrent settings and one-time club 
   const institutional = await (await page.request.get("/api/album")).json();
   expect(institutional.courts.length).toBeGreaterThan(0);
   for (const court of institutional.courts) {
-    await expect(page.getByText(court.name, { exact: true })).toBeVisible();
+    const card = page.locator("[data-court-sticker]", {
+      hasText: court.name,
+    });
+    const name = card.locator("strong");
+    await expect(name).toBeVisible();
+    const dimensions = await name.evaluate((node) => ({
+      clientWidth: node.clientWidth,
+      scrollWidth: node.scrollWidth,
+      clientHeight: node.clientHeight,
+      scrollHeight: node.scrollHeight,
+    }));
+    expect(
+      dimensions.scrollWidth,
+      JSON.stringify(dimensions),
+    ).toBeLessThanOrEqual(dimensions.clientWidth);
+    expect(
+      dimensions.scrollHeight,
+      JSON.stringify(dimensions),
+    ).toBeLessThanOrEqual(dimensions.clientHeight);
+    await expect(
+      page.getByRole("button", { name: `Ampliar cromo de ${court.name}` }),
+    ).toBeVisible();
   }
+  const enlarged = page.getByRole("dialog", { name: "Cromo ampliado" });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page
+    .getByRole("button", { name: "Ampliar cromo do Neiva Padel Club" })
+    .click();
+  await expect(
+    enlarged.getByText("NEIVA PADEL CLUB", { exact: true }),
+  ).toBeVisible();
+  expect(
+    await enlarged.evaluate(
+      (dialog) => getComputedStyle(dialog).animationName !== "none",
+    ),
+  ).toBe(true);
+  await page.keyboard.press("Escape");
+  await page
+    .getByRole("button", {
+      name: `Ampliar cromo de ${institutional.courts[0].name}`,
+    })
+    .click();
+  await expect(
+    enlarged.getByText(institutional.courts[0].name, { exact: true }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Página seguinte →" }).click();
   await expect(page.getByText(/Rating base (80|70|60)/)).toBeVisible();
   await expect(

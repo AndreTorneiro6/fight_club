@@ -77,6 +77,9 @@ export function StickerAlbum({
     [turnDirection, setTurnDirection] = useState<"next" | "previous">("next");
   const previewRef = useRef<HTMLDialogElement>(null);
   const [focused, setFocused] = useState("");
+  const [focusedInstitution, setFocusedInstitution] = useState<
+    { kind: "club" } | { kind: "court"; name: string; number: number } | null
+  >(null);
   const [focusedBack, setFocusedBack] = useState(false);
   const focusedPlayer = data?.roster.find(
     (player) => player.playerId === focused,
@@ -426,6 +429,7 @@ export function StickerAlbum({
           className={styles.cromoButton}
           aria-label={`Ampliar cromo de ${p.name}`}
           onClick={() => {
+            setFocusedInstitution(null);
             setFocused(p.playerId);
             setFocusedBack(false);
             previewRef.current?.showModal();
@@ -770,6 +774,16 @@ export function StickerAlbum({
                       </header>
                       <div className={styles.institutionGrid}>
                         <article className={styles.clubSticker}>
+                          <button
+                            type="button"
+                            className={styles.institutionCromoButton}
+                            aria-label="Ampliar cromo do Neiva Padel Club"
+                            onClick={() => {
+                              setFocused("");
+                              setFocusedInstitution({ kind: "club" });
+                              previewRef.current?.showModal();
+                            }}
+                          />
                           <span className={styles.specialNumber}>
                             NPC · 001
                           </span>
@@ -786,8 +800,23 @@ export function StickerAlbum({
                         {(data.courts ?? []).map((court, index) => (
                           <article
                             className={styles.courtSticker}
+                            data-court-sticker
                             key={court.id}
                           >
+                            <button
+                              type="button"
+                              className={styles.institutionCromoButton}
+                              aria-label={`Ampliar cromo de ${court.name}`}
+                              onClick={() => {
+                                setFocused("");
+                                setFocusedInstitution({
+                                  kind: "court",
+                                  name: court.name,
+                                  number: index + 1,
+                                });
+                                previewRef.current?.showModal();
+                              }}
+                            />
                             <span className={styles.specialNumber}>
                               CAMPO · {String(index + 1).padStart(3, "0")}
                             </span>
@@ -1204,7 +1233,10 @@ export function StickerAlbum({
         ref={previewRef}
         className={styles.cromoDialog}
         aria-label="Cromo ampliado"
-        onClose={() => setFocused("")}
+        onClose={() => {
+          setFocused("");
+          setFocusedInstitution(null);
+        }}
         onClick={(event) => {
           if (event.target === event.currentTarget) previewRef.current?.close();
         }}
@@ -1267,6 +1299,33 @@ export function StickerAlbum({
               />
             )}
           </div>
+        )}
+        {focusedInstitution?.kind === "club" && (
+          <article className={styles.clubSticker}>
+            <span className={styles.specialNumber}>NPC · 001</span>
+            <Image
+              src="/neiva-club-transparent.png"
+              alt="Símbolo do Neiva Padel Club"
+              width={320}
+              height={320}
+            />
+            <small>CASA OFICIAL DA FIGHT CLUB</small>
+            <strong>NEIVA PADEL CLUB</strong>
+            <p>Competição, comunidade e paixão pelo padel.</p>
+          </article>
+        )}
+        {focusedInstitution?.kind === "court" && (
+          <article className={styles.courtSticker}>
+            <span className={styles.specialNumber}>
+              CAMPO · {String(focusedInstitution.number).padStart(3, "0")}
+            </span>
+            <div className={styles.courtIllustration} aria-hidden="true">
+              <span />
+            </div>
+            <small>NEIVA PADEL CLUB</small>
+            <strong>{focusedInstitution.name}</strong>
+            <p>Palco oficial dos jogos Fight Club.</p>
+          </article>
         )}
       </dialog>
     </section>
