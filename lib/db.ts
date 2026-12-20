@@ -229,6 +229,7 @@ export async function readState(
       ![
         "players",
         "divisions",
+        "courts",
         "seasons",
         "playerAttributes",
         "gamificationProfiles",

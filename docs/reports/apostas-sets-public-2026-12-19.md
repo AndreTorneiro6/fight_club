@@ -1,5 +1,7 @@
 # Apostas — vencedor por sets, palpites públicos e políticas configuráveis
 
+> Atualização de 20-12-2026: o marcador de jogos de cada set voltou a estar disponível para novos palpites e a configuração de bónus foi retirada. Ver `apostas-set-scores-neivini-clube-2026-12-20.md`.
+
 Data: 19 de dezembro de 2026
 Ramo: `feature/apostas-sets-public` (a partir de `main` `d22f9ff`, versão preparada 2.6.0)
 Estado: versão 2.6.0 implantada e verificada em produção pelo fluxo obrigatório do ramo `deploy` (Actions 50488083756, revisão `6d3f3db`).

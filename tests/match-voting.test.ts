@@ -355,7 +355,7 @@ test("default set-tally prediction stores only winner and 2-0/2-1 without writin
   ] as const)
     assert.deepEqual(s[key], before[key]);
 });
-test("prediction format is enforced, per-set game scores are rejected, and missing tally/winners fail validation", () => {
+test("prediction format is enforced and incomplete predictions fail validation", () => {
   const s = fixture();
   assert.throws(() =>
     execute(
@@ -386,7 +386,7 @@ test("prediction format is enforced, per-set game scores are rejected, and missi
         },
         at,
       ),
-    /formato ativo/,
+    /formatos de palpite ativos/,
   );
   assert.throws(
     () =>
@@ -610,7 +610,7 @@ test("admin can activate both formats and per-set winners derive the match winne
         },
         at + 5,
       ),
-    /formato ativo/,
+    /formatos de palpite ativos/,
   );
   execute(
     s,
@@ -623,9 +623,64 @@ test("admin can activate both formats and per-set winners derive the match winne
     },
     at + 5,
   );
-  assert.equal(
-    s.matchVotes!.find((v) => v.userId === "u4")!.winnerId,
-    "p2",
+  assert.equal(s.matchVotes!.find((v) => v.userId === "u4")!.winnerId, "p2");
+});
+test("per-set score mode accepts validated game scores and derives the winner", () => {
+  const s = fixture();
+  execute(
+    s,
+    admin,
+    {
+      type: "admin.match-vote.settings",
+      expectedVersion: 0,
+      lockMinutes: 30,
+      predictionFormat: "set_scores",
+    },
+    at,
+  );
+  execute(
+    s,
+    admin,
+    {
+      type: "admin.match-vote.predict",
+      challengeId: "c1",
+      format: "set_scores",
+      setScores: [
+        { attacker: 6, defender: 4 },
+        { attacker: 3, defender: 6 },
+        { attacker: 10, defender: 8 },
+      ],
+      expectedUpdatedAt: null,
+    },
+    at + 1,
+  );
+  assert.equal(s.matchVotes![0].format, "set_scores");
+  assert.equal(s.matchVotes![0].winnerId, "p3");
+  assert.deepEqual(s.matchVotes![0].setScores, [
+    { attacker: 6, defender: 4 },
+    { attacker: 3, defender: 6 },
+    { attacker: 10, defender: 8 },
+  ]);
+  assert.equal(s.matchVotes![0].setScore, undefined);
+  assert.equal(s.matchVotes![0].setWinners, undefined);
+  assert.equal(s.matchVotes![0].exactScorePoints, 0);
+  assert.throws(
+    () =>
+      execute(
+        s,
+        { userId: "u4", playerId: "p4", role: "player" },
+        {
+          type: "admin.match-vote.predict",
+          challengeId: "c1",
+          format: "set_scores",
+          setScores: [
+            { attacker: 6, defender: 5 },
+            { attacker: 6, defender: 4 },
+          ],
+        },
+        at + 2,
+      ),
+    /Pontuação inválida/,
   );
 });
 test("single-choice policy rejects edits until removal; editable policy edits in place with concurrency protection and format switches", () => {
@@ -764,7 +819,6 @@ test("re-submitting after removal snapshots the current scoring rules", () => {
       expectedVersion: 0,
       lockMinutes: 30,
       winnerPoints: 8,
-      exactScorePoints: 5,
     },
     at + 2,
   );
@@ -775,7 +829,7 @@ test("re-submitting after removal snapshots the current scoring rules", () => {
     at + 3,
   );
   assert.equal(s.matchVotes![0].winnerPoints, 8);
-  assert.equal(s.matchVotes![0].exactScorePoints, 5);
+  assert.equal(s.matchVotes![0].exactScorePoints, 0);
 });
 
 test("public bets show author and prediction while private bets stay anonymous and admin can disable the option", () => {
@@ -819,7 +873,10 @@ test("public bets show author and prediction while private bets stay anonymous a
       own: false,
     },
   ]);
-  assert.equal(JSON.stringify(view.matchPublicVotes).includes("Pessoa 1"), false);
+  assert.equal(
+    JSON.stringify(view.matchPublicVotes).includes("Pessoa 1"),
+    false,
+  );
   assert.equal(JSON.stringify(view.matchPublicVotes).includes("u1"), false);
   assert.equal(JSON.stringify(view.matchPublicVotes).includes("u4"), false);
   assert.equal(view.matchVoteSummaries![0].total, 2);
@@ -861,7 +918,7 @@ test("public bets show author and prediction while private bets stay anonymous a
   );
 });
 
-test("admin tunes public option, edit policy, formats and scoring; players receive only player-facing settings", () => {
+test("admin tunes public option, edit policy, formats and winner points without an exact-score bonus", () => {
   const s = fixture();
   execute(
     s,
@@ -874,7 +931,6 @@ test("admin tunes public option, edit policy, formats and scoring; players recei
       allowPublicPredictions: false,
       editPolicy: "single",
       winnerPoints: 5,
-      exactScorePoints: 3,
     },
     at,
   );
@@ -886,7 +942,6 @@ test("admin tunes public option, edit policy, formats and scoring; players recei
       allowPublicPredictions: s.matchVotingSettings![0].allowPublicPredictions,
       editPolicy: s.matchVotingSettings![0].editPolicy,
       winnerPoints: s.matchVotingSettings![0].winnerPoints,
-      exactScorePoints: s.matchVotingSettings![0].exactScorePoints,
     },
     {
       version: 1,
@@ -895,7 +950,6 @@ test("admin tunes public option, edit policy, formats and scoring; players recei
       allowPublicPredictions: false,
       editPolicy: "single",
       winnerPoints: 5,
-      exactScorePoints: 3,
     },
   );
   const audit = s.audit.at(-1)!;
@@ -911,29 +965,47 @@ test("admin tunes public option, edit policy, formats and scoring; players recei
     allowPublicPredictions: false,
     editPolicy: "single",
     winnerPoints: 5,
-    exactScorePoints: 3,
+    exactScorePoints: 2,
   });
-  assert.throws(
-    () =>
-      execute(
-        s,
-        admin,
-        {
-          type: "admin.match-vote.settings",
-          expectedVersion: 1,
-          lockMinutes: 30,
-          winnerPoints: -1,
-        },
-        at + 1,
-      ),
+  assert.throws(() =>
+    execute(
+      s,
+      admin,
+      {
+        type: "admin.match-vote.settings",
+        expectedVersion: 1,
+        lockMinutes: 30,
+        exactScorePoints: 9,
+      },
+      at + 1,
+    ),
+  );
+  assert.throws(() =>
+    execute(
+      s,
+      admin,
+      {
+        type: "admin.match-vote.settings",
+        expectedVersion: 1,
+        lockMinutes: 30,
+        winnerPoints: -1,
+      },
+      at + 1,
+    ),
   );
 });
 
-test("set settlement scores tally and per-set-winner predictions using admin scoring values", async () => {
+test("set settlement awards only winner points, without an exact-score bonus", async () => {
   const { settleMatchVotes } = await import("../lib/match-voting");
   const { matchVoteOutcome } = await import("../lib/match-vote-outcome");
   const s = fixture();
-  s.players.push({ ...s.players[0], _id: "p5", userId: "u5", name: "Pessoa 5", position: 5 });
+  s.players.push({
+    ...s.players[0],
+    _id: "p5",
+    userId: "u5",
+    name: "Pessoa 5",
+    position: 5,
+  });
   execute(
     s,
     admin,
@@ -943,7 +1015,6 @@ test("set settlement scores tally and per-set-winner predictions using admin sco
       lockMinutes: 30,
       predictionFormat: "both",
       winnerPoints: 4,
-      exactScorePoints: 2,
     },
     at,
   );
@@ -1027,7 +1098,8 @@ test("set settlement scores tally and per-set-winner predictions using admin sco
       seasonId: "season",
     },
   ];
-  const byUser = (n: number) => s.matchVotes!.find((v) => v.userId === `u${n}`)!;
+  const byUser = (n: number) =>
+    s.matchVotes!.find((v) => v.userId === `u${n}`)!;
   assert.equal(matchVoteOutcome(byUser(1), c.defenderId, sets), "exact");
   assert.equal(matchVoteOutcome(byUser(2), c.defenderId, sets), "winner");
   assert.equal(matchVoteOutcome(byUser(3), c.defenderId, sets), "exact");
@@ -1036,7 +1108,7 @@ test("set settlement scores tally and per-set-winner predictions using admin sco
   settleMatchVotes(s, at + 2, c._id);
   assert.deepEqual(
     [1, 2, 3, 4, 5].map((n) => byUser(n).points),
-    [6, 4, 6, 4, 0],
+    [4, 4, 4, 4, 0],
   );
   assert(
     s.notifications
