@@ -564,12 +564,12 @@ body:has(.landing) .theme-trigger {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-start;
+  justify-content: flex-end;
   text-align: center;
   min-height: 0;
-  /* The copy block (badge through motto) starts at the players' forehead
-     line; the artwork behind it stays put. */
-  padding: clamp(56px, 10dvh, 120px) 20px 12px;
+  /* The copy block (badge through motto) sits up from the footer, leaving
+     the artwork and a breathing gap below "Uma vitória é uma vitória.". */
+  padding: 8px 20px clamp(48px, 9dvh, 96px);
 }
 .landing-hero > * {
   flex: none;
@@ -594,7 +594,7 @@ body:has(.landing) .theme-trigger {
   margin: 14px 0 2px;
   /* Bebas Neue ships upright only; skewing it would deform the T into a 7 and
      the B, so the poster slant comes from a real transform instead. */
-  font-size: clamp(56px, min(17vw, 19dvh), 176px);
+  font-size: clamp(54px, min(15vw, 17dvh), 148px);
   line-height: 0.84;
   letter-spacing: 0.02em;
   font-family: var(--display);
@@ -1583,7 +1583,7 @@ td .row {
     font-size: 15px;
   }
   .landing-hero {
-    padding: clamp(48px, 9dvh, 84px) 14px 10px;
+    padding: 8px 14px clamp(40px, 8dvh, 72px);
   }
   /* On a tall screen the landscape art is a banner across the top; the blurred
      plate behind it still fills the rest of the page. Cropping into a banner
@@ -1602,7 +1602,7 @@ td .row {
     object-position: center 10%;
   }
   .landing-wordmark {
-    font-size: clamp(54px, min(20vw, 13dvh), 88px);
+    font-size: clamp(52px, min(17vw, 11dvh), 84px);
   }
   .landing-sub {
     font-size: 15px;
