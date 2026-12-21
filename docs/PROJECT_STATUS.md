@@ -1,9 +1,11 @@
-## Version 2.8.7 — deployment authorized — 21 December 2026
+## Version 2.8.7 LIVE verified — 21 December 2026
 
 - Detailed cromo faces now grow to fit their rows instead of forcing the footer over the final attributes. The supplied-template style is applied with the existing Bebas Neue display font, and badge/attribute labels wrap inside their frames rather than losing letters.
 - Administrators can edit `Nome do Vale Tudo` and a short emoji/symbol `Ícone do Vale Tudo` in Gamificação → Definições. Both values are validated, versioned and projected only to the private administrator album; existing saved settings remain compatible.
-- Typecheck, focused gamification/sticker tests, the production build and the focused gamification and album browser regressions pass. Front and back screenshots were visually reviewed and show the complete final rows and footer.
-- Deployment authorized through the protected `deploy` workflow. No player, league, album inventory or ranking data is rewritten by this release.
+- Typecheck, all 743 tests, the production build and the complete required browser matrix pass. Front and back screenshots were visually reviewed and show the complete final rows and footer.
+- GitHub Actions run 50924741820 deployed exact revision `26dbe322223267d527399f8dbca6c274407c4e12` through the protected `deploy` workflow. Its health step and an independent request to `https://fight-club.wbglabs.io/api/health` returned `{"ok":true}`.
+- The first deployment attempt was safely blocked before production because the album regression still expected the old default title after the gamification test configured a custom one. The regression now checks the projected configured title and icon, and the complete workflow passed on retry.
+- No player, league, album inventory or ranking data was rewritten by this release. Not checked through a real production administrator login.
 
 ## Version 2.8.6 LIVE verified — 21 December 2026
 
