@@ -57,9 +57,11 @@ const expandedAttributeLabels = [
 function ExpandedPlayerSticker({
   player,
   socialLabels,
+  face,
 }: {
   player: StickerAlbumView["roster"][number];
   socialLabels?: StickerAlbumView["backSettings"];
+  face: "front" | "back";
 }) {
   const theme =
     player.divisionCode === "ouro" || player.divisionCode === "prata"
@@ -109,6 +111,7 @@ function ExpandedPlayerSticker({
       className={styles.expandedCromo}
       data-cromo-detail
       data-theme={theme}
+      data-face={face}
       aria-label={`Cromo detalhado de ${player.name}`}
     >
       <section className={styles.detailFace} aria-label="Frente do cromo">
@@ -273,6 +276,7 @@ export function StickerAlbum({
     [turnDirection, setTurnDirection] = useState<"next" | "previous">("next");
   const previewRef = useRef<HTMLDialogElement>(null);
   const [focused, setFocused] = useState("");
+  const [focusedBack, setFocusedBack] = useState(false);
   const [focusedInstitution, setFocusedInstitution] = useState<
     { kind: "club" } | { kind: "court"; name: string; number: number } | null
   >(null);
@@ -625,6 +629,7 @@ export function StickerAlbum({
           aria-label={`Ampliar cromo de ${p.name}`}
           onClick={() => {
             setFocusedInstitution(null);
+            setFocusedBack(false);
             setFocused(p.playerId);
             previewRef.current?.showModal();
           }}
@@ -1415,6 +1420,7 @@ export function StickerAlbum({
         aria-label="Cromo ampliado"
         onClose={() => {
           setFocused("");
+          setFocusedBack(false);
           setFocusedInstitution(null);
         }}
         onClick={(event) => {
@@ -1430,10 +1436,34 @@ export function StickerAlbum({
           Fechar
         </button>
         {focusedPlayer && (
+          <div
+            className={styles.faceTabs}
+            role="group"
+            aria-label="Faces do cromo"
+          >
+            <button
+              type="button"
+              aria-pressed={!focusedBack}
+              onClick={() => setFocusedBack(false)}
+            >
+              Frente
+            </button>
+            <button
+              type="button"
+              aria-pressed={focusedBack}
+              disabled={focusedPlayer.count < 1}
+              onClick={() => setFocusedBack(true)}
+            >
+              Verso
+            </button>
+          </div>
+        )}
+        {focusedPlayer && (
           <div className={styles.expandedArtwork}>
             <ExpandedPlayerSticker
               player={focusedPlayer}
               socialLabels={data?.backSettings}
+              face={focusedBack ? "back" : "front"}
             />
           </div>
         )}

@@ -1,6 +1,14 @@
 /** Every release increments package.json and adds an immutable entry here. */
-export const applicationVersion = "2.8.5";
+export const applicationVersion = "2.8.6";
 export const releaseNotes = [
+  {
+    version: "2.8.6",
+    date: "2026-12-21",
+    title: "Frente e verso separados nos cromos Neivini",
+    changes: [
+      "Ao abrir um cromo, a frente e o verso VALE TUDO voltam a ser faces separadas: os controlos Frente e Verso alternam entre os dois desenhos detalhados sem os prender numa única composição.",
+    ],
+  },
   {
     version: "2.8.5",
     date: "2026-12-21",

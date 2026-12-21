@@ -257,7 +257,7 @@
   overflow: auto;
 }
 .playerCromoDialog {
-  width: min(1400px, calc(100vw - 24px), calc(138dvh - 18px));
+  width: min(720px, calc(100vw - 24px), calc(69dvh - 9px));
   padding: 6px;
 }
 .playerCromoDialog .closePreview {
@@ -266,6 +266,28 @@
   top: 14px;
   right: 14px;
   margin: 0;
+}
+.faceTabs {
+  display: flex;
+  gap: 8px;
+  margin: 4px 76px 8px 4px;
+}
+.faceTabs button {
+  flex: 1;
+  min-height: 40px;
+  border: 1px solid #ffffff30;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.faceTabs button[aria-pressed="true"] {
+  border-color: #d8bd73;
+  background: #d8bd7320;
+}
+.faceTabs button:disabled {
+  cursor: default;
+  opacity: 0.4;
 }
 .cromoDialog::backdrop {
   background: #000b;
@@ -321,12 +343,16 @@
   --cromo-mid: #d7a832;
   --cromo-dark: #72531d;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 3px;
   min-width: 0;
   padding: 0;
   background: #030405;
   color: #fff;
+}
+.expandedCromo[data-face="front"] .detailFace:last-child,
+.expandedCromo[data-face="back"] .detailFace:first-child {
+  display: none;
 }
 .expandedCromo[data-theme="prata"] {
   --cromo-light: #f4f7ff;
