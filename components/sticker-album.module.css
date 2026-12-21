@@ -256,6 +256,9 @@
   color: #fff;
   overflow: auto;
 }
+.playerCromoDialog {
+  width: min(1040px, calc(100vw - 24px));
+}
 .cromoDialog::backdrop {
   background: #000b;
 }
@@ -340,6 +343,163 @@
   display: block;
   width: 100%;
   height: auto;
+}
+.expandedArtwork {
+  width: 100%;
+}
+.expandedCromo {
+  --cromo-light: #ffeaaa;
+  --cromo-mid: #d7a832;
+  --cromo-dark: #72531d;
+  display: grid;
+  grid-template-columns: minmax(250px, 0.78fr) minmax(320px, 1.22fr);
+  gap: clamp(14px, 2.5vw, 28px);
+  padding: clamp(14px, 2.4vw, 26px);
+  border: 2px solid var(--cromo-mid);
+  border-radius: 20px;
+  background:
+    linear-gradient(
+      135deg,
+      transparent 0 47%,
+      #ffffff08 47% 49%,
+      transparent 49%
+    ),
+    radial-gradient(circle at 75% 15%, var(--cromo-dark), transparent 34%),
+    #07090c;
+  box-shadow:
+    inset 0 0 0 5px #050608,
+    inset 0 0 0 7px var(--cromo-dark),
+    0 18px 50px #000b;
+  color: #fff;
+}
+.expandedCromo[data-theme="prata"] {
+  --cromo-light: #f4f7ff;
+  --cromo-mid: #b6c3d2;
+  --cromo-dark: #45596f;
+}
+.expandedCromo[data-theme="bronze"] {
+  --cromo-light: #ffe0c0;
+  --cromo-mid: #c9824d;
+  --cromo-dark: #6f3f25;
+}
+.expandedCromoCard {
+  align-self: center;
+  aspect-ratio: 2 / 3;
+  min-width: 0;
+  filter: drop-shadow(0 14px 20px #000b);
+}
+.expandedCromoDetails {
+  min-width: 0;
+  display: grid;
+  align-content: center;
+  gap: 16px;
+}
+.expandedCromoDetails header {
+  display: grid;
+  gap: 5px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--cromo-mid);
+}
+.expandedCromoDetails header small {
+  color: var(--cromo-light);
+  font-weight: 900;
+  letter-spacing: 0.14em;
+}
+.expandedCromoDetails header span {
+  width: max-content;
+  max-width: 100%;
+  padding: 3px 10px;
+  background: var(--cromo-mid);
+  color: #08090b;
+  font-size: 0.75rem;
+  font-weight: 950;
+  letter-spacing: 0.1em;
+}
+.expandedCromoDetails h3 {
+  margin: 0;
+  color: var(--cromo-light);
+  font-size: clamp(1.7rem, 4vw, 3.2rem);
+  font-style: italic;
+  line-height: 1;
+  overflow-wrap: anywhere;
+  text-transform: uppercase;
+}
+.expandedRating {
+  display: flex;
+  align-items: end;
+  gap: 14px;
+}
+.expandedRating strong {
+  color: var(--cromo-light);
+  font-size: clamp(3.2rem, 8vw, 6.5rem);
+  font-style: italic;
+  line-height: 0.8;
+  text-shadow: 0 0 24px var(--cromo-dark);
+}
+.expandedRating span {
+  padding-bottom: 5px;
+  color: var(--cromo-mid);
+  font-size: 0.76rem;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+}
+.expandedCromoDetails h4 {
+  margin: 0 0 8px;
+  color: var(--cromo-light);
+  letter-spacing: 0.12em;
+}
+.expandedAttributes {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+}
+.expandedAttributes > div {
+  display: grid;
+  grid-template-columns: minmax(90px, 0.65fr) minmax(150px, 1.35fr);
+  align-items: center;
+  gap: 10px;
+}
+.expandedAttributes dt {
+  font-weight: 800;
+  font-style: italic;
+}
+.expandedAttributes dd {
+  position: relative;
+  height: 28px;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--cromo-dark);
+  background: #020304;
+}
+.expandedAttributes dd span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  max-width: 100%;
+  background: linear-gradient(90deg, var(--cromo-dark), var(--cromo-light));
+}
+.expandedAttributes dd strong {
+  position: absolute;
+  inset: 3px 8px auto auto;
+  color: #fff;
+  text-shadow: 0 1px 3px #000;
+}
+.expandedCromoDetails footer {
+  padding-top: 10px;
+  border-top: 1px solid var(--cromo-dark);
+  color: var(--cromo-mid);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+@media (max-width: 680px) {
+  .expandedCromo {
+    grid-template-columns: 1fr;
+  }
+  .expandedCromoCard {
+    width: min(100%, 340px);
+    justify-self: center;
+  }
 }
 .bookSection {
   display: grid;
