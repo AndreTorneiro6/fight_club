@@ -955,6 +955,23 @@ body:has(.landing) .theme-trigger {
   font-weight: 400;
   display: block;
 }
+.profile-stats strong.prata {
+  color: var(--silver);
+}
+.profile-stats strong.bronze {
+  color: var(--bronze);
+}
+.division-select {
+  width: auto;
+  max-width: 104px;
+  margin-top: 6px;
+  padding: 4px 8px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  border-radius: 6px;
+}
 .next-card {
   border-color: color-mix(in srgb, var(--gold) 20%, transparent);
   background: linear-gradient(

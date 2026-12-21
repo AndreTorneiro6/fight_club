@@ -1625,7 +1625,17 @@ function Dashboard(a: Actions) {
           <div className="profile-stats">
             <div>
               <small>DIVISÃO</small>
-              <strong className="gold">{div?.name.toUpperCase()}</strong>
+              <strong
+                className={
+                  div?.code === "ouro"
+                    ? "gold"
+                    : div?.code === "prata"
+                      ? "prata"
+                      : "bronze"
+                }
+              >
+                {div?.name.toUpperCase()}
+              </strong>
             </div>
             <div>
               <small>VITÓRIAS / DERROTAS</small>
@@ -5753,10 +5763,39 @@ function AdminPlayers(
                         {p.spectator ? (
                           <span className="badge">Espetador</span>
                         ) : (
-                          <DivisionBadge s={s} id={p.divisionId} />
-                        )}{" "}
-                        {!p.spectator && (
-                          <strong>#{teamPosition(s.players, p._id)}</strong>
+                          <>
+                            <DivisionBadge s={s} id={p.divisionId} />{" "}
+                            <strong>#{teamPosition(s.players, p._id)}</strong>
+                            <select
+                              className="division-select"
+                              aria-label={`Divisão de ${p.name}`}
+                              value={p.divisionId}
+                              disabled={busy}
+                              onChange={(e) => {
+                                const divisionId = e.target.value;
+                                if (divisionId === p.divisionId) return;
+                                void run(
+                                  {
+                                    type: "admin.player.save",
+                                    playerId: p._id,
+                                    ...playerData(p),
+                                    divisionId,
+                                    position: p.position || 1,
+                                    teamPosition:
+                                      rankingEntries(s.players, divisionId)
+                                        .length + 1,
+                                  },
+                                  "Divisão atualizada.",
+                                );
+                              }}
+                            >
+                              {s.divisions.map((d) => (
+                                <option key={d._id} value={d._id}>
+                                  {d.name}
+                                </option>
+                              ))}
+                            </select>
+                          </>
                         )}
                       </td>
                       <td>
