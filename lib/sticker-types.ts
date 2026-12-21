@@ -58,7 +58,10 @@ export interface StickerAlbumView {
   currentPlayerId?: string;
   courts?: { id: string; name: string }[];
   seasons?: { id: string; name: string; active: boolean }[];
-  backSettings?: Pick<GamificationSettings, "backTitle" | "labels">;
+  backSettings?: Pick<
+    GamificationSettings,
+    "backTitle" | "backIcon" | "labels"
+  >;
   trading?: import("./sticker-trade-types").StickerTradingView;
   season: { _id: string; name: string; active?: boolean } | null;
   settings: StickerSettings | null;

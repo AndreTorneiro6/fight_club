@@ -384,7 +384,14 @@ function Cards({ state, run, busy }: Props) {
   );
 }
 function SettingsEditor({ state, run, busy }: Props) {
-  const live = state.gamificationSettings?.[0] ?? defaultGamificationSettings;
+  const live = {
+    ...defaultGamificationSettings,
+    ...state.gamificationSettings?.[0],
+    labels: {
+      ...defaultGamificationSettings.labels,
+      ...state.gamificationSettings?.[0]?.labels,
+    },
+  };
   const [draft, setDraft] = useState<GamificationSettings | null>(null);
   const value = draft ?? live;
   const conflict = !!draft && draft.version !== live.version;
@@ -395,6 +402,7 @@ function SettingsEditor({ state, run, busy }: Props) {
         expectedVersion: value.version,
         frontTitle: value.frontTitle,
         backTitle: value.backTitle,
+        backIcon: value.backIcon,
         labels: value.labels,
       },
       "Definições da gamificação guardadas.",
@@ -441,7 +449,7 @@ function SettingsEditor({ state, run, busy }: Props) {
       )}
       <p>O cabeçalho da frente acompanha o modelo da divisão.</p>
       <label>
-        Título do verso
+        Nome do Vale Tudo
         <input
           disabled={busy}
           required
@@ -449,6 +457,19 @@ function SettingsEditor({ state, run, busy }: Props) {
           value={value.backTitle}
           onChange={(e) => setDraft({ ...value, backTitle: e.target.value })}
         />
+      </label>
+      <label>
+        Ícone do Vale Tudo
+        <input
+          aria-label="Ícone do Vale Tudo"
+          disabled={busy}
+          required
+          maxLength={8}
+          value={value.backIcon}
+          onChange={(e) => setDraft({ ...value, backIcon: e.target.value })}
+          placeholder="⚡"
+        />
+        <small>Usa um emoji ou símbolo curto, por exemplo ⚡, ♛ ou ★.</small>
       </label>
       {socialKeys.map((key, i) => (
         <label key={key}>

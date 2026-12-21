@@ -181,7 +181,10 @@ function ExpandedPlayerSticker({
       </section>
       <section className={styles.detailFace} aria-label="Verso do cromo">
         <header className={styles.detailBrand}>FIGHT CLUB · PADEL</header>
-        <strong className={styles.detailBackTitle}>VALE TUDO</strong>
+        <strong className={styles.detailBackTitle}>
+          <span aria-hidden="true">{socialLabels?.backIcon ?? "⚡"}</span>
+          {socialLabels?.backTitle || "VALE TUDO"}
+        </strong>
         <div className={styles.detailBackHero}>
           <blockquote>
             “

@@ -673,7 +673,12 @@ test("an archived published collection remains readable when a new private seaso
 test("album reverse projects saved social fields for administrators without profile metadata or public disclosure", () => {
   const s = state();
   s.gamificationSettings = [
-    { ...defaultGamificationSettings, updatedBy: "private-author" },
+    {
+      ...defaultGamificationSettings,
+      backTitle: "Vale Neiva",
+      backIcon: "♛",
+      updatedBy: "private-author",
+    },
   ];
   s.gamificationProfiles = [
     {
@@ -702,6 +707,8 @@ test("album reverse projects saved social fields for administrators without prof
   assert.equal(card.back!.signature!.length, 1);
   assert.equal("updatedBy" in card.back!, false);
   assert.equal("version" in card.back!, false);
+  assert.equal(management.backSettings!.backTitle, "Vale Neiva");
+  assert.equal(management.backSettings!.backIcon, "♛");
   assert.equal("updatedBy" in management.backSettings!, false);
   const publicView = stickerAlbumView(s, a, now);
   assert.equal(publicView.backSettings, undefined);

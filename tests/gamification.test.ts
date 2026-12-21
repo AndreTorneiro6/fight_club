@@ -41,6 +41,7 @@ const settings = {
   expectedVersion: 0,
   frontTitle: "Em campo",
   backTitle: "No clube",
+  backIcon: "⚡",
   labels: defaultGamificationSettings.labels,
 };
 test("gamification profiles are private, versioned, audited and never alter competition or coins", () => {
@@ -122,6 +123,7 @@ test("settings are configurable and stale label or profile versions cannot silen
   const s = state();
   execute(s, admin, settings);
   assert.equal(s.gamificationSettings![0].backTitle, "No clube");
+  assert.equal(s.gamificationSettings![0].backIcon, "⚡");
   assert.throws(() => execute(s, other, settings), /outro administrador/);
   assert.throws(() => execute(s, admin, profile), /nomes dos atributos/);
   execute(s, admin, { ...profile, expectedSettingsVersion: 1 });
@@ -158,6 +160,10 @@ test("removed, unapproved, rejected and nonexistent players cannot get profiles"
 });
 test("blank or oversized settings and unsupported game-mode commands are rejected", () => {
   assert.throws(() => execute(state(), admin, { ...settings, backTitle: " " }));
+  assert.throws(() => execute(state(), admin, { ...settings, backIcon: " " }));
+  assert.throws(() =>
+    execute(state(), admin, { ...settings, backIcon: "x".repeat(9) }),
+  );
   assert.throws(() =>
     execute(state(), admin, {
       ...settings,

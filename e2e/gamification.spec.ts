@@ -60,8 +60,9 @@ test("admin preview saves slogan/signature, renders division cards and exports b
   ).toBeVisible();
   await area.getByRole("button", { name: "Definições", exact: true }).click();
   await area
-    .getByLabel("Título do verso", { exact: true })
+    .getByLabel("Nome do Vale Tudo", { exact: true })
     .fill("No clube Neiva");
+  await area.getByLabel("Ícone do Vale Tudo", { exact: true }).fill("♛");
   await area
     .getByLabel("Nome do atributo social 1", { exact: true })
     .fill("Convívio");
@@ -145,6 +146,7 @@ test("admin preview saves slogan/signature, renders division cards and exports b
   expect(state.gamificationProfiles[0].signature[0].length).toBeGreaterThan(1);
   expect(state.gamificationProfiles[0].social.bar).toBe(80);
   expect(state.gamificationSettings[0].backTitle).toBe("No clube Neiva");
+  expect(state.gamificationSettings[0].backIcon).toBe("♛");
   const download = page.waitForEvent("download", { timeout: 15000 });
   await area
     .getByRole("button", { name: "Exportar as duas faces (PNG)", exact: true })
