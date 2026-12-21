@@ -294,7 +294,17 @@ test("match milestones count genuine confirmed historical participation and reje
             ? "Falta de comparência/recusa"
             : "6-4 6-3",
     }));
-  assert.equal(stickerAlbumView(s, admin, now).progress.matches, 2);
+  const album = stickerAlbumView(s, admin, now);
+  assert.equal(album.progress.matches, 2);
+  assert.deepEqual(album.roster.find((card) => card.playerId === "p1")?.stats, {
+    played: 2,
+    won: 0,
+    attacks: 2,
+    defenses: 0,
+    recent: ["D", "D"],
+    champion: false,
+    teamOfWeek: false,
+  });
   s.challenges.find((c) => c._id === "valid")!.status = "disputed";
   assert.equal(stickerAlbumView(s, admin, now).progress.matches, 1);
 });

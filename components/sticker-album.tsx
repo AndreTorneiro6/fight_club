@@ -8,7 +8,6 @@ import type {
 } from "@/lib/sticker-types";
 import { engagementCommand } from "./engagement-client";
 import styles from "./sticker-album.module.css";
-import { StickerReverse } from "./sticker-reverse";
 import { PlayerStickerArtwork } from "./player-sticker-artwork";
 import { StickerCommunity, type StickerQuery } from "./sticker-community";
 
@@ -57,14 +56,54 @@ const expandedAttributeLabels = [
 ] as const;
 function ExpandedPlayerSticker({
   player,
+  socialLabels,
 }: {
   player: StickerAlbumView["roster"][number];
+  socialLabels?: StickerAlbumView["backSettings"];
 }) {
   const theme =
     player.divisionCode === "ouro" || player.divisionCode === "prata"
       ? player.divisionCode
       : "bronze";
   const concealed = player.count < 1;
+  const attributes = player.assessment?.attributes;
+  const stats = player.stats;
+  const losses = Math.max(0, (stats?.played ?? 0) - (stats?.won ?? 0));
+  const winRate = stats?.played
+    ? Math.round(((stats?.won ?? 0) / stats.played) * 100)
+    : 0;
+  const social = player.back?.social;
+  const socialRows = [
+    ["fairplay", socialLabels?.labels.fairplay ?? "Fair play"],
+    ["partner", socialLabels?.labels.partner ?? "Parceiro de jogo"],
+    ["bar", socialLabels?.labels.bar ?? "Vida de bar"],
+    ["banter", socialLabels?.labels.banter ?? "Espírito social"],
+  ] as const;
+  const reputation = social
+    ? Math.round(
+        (social.bar + social.banter + social.partner + social.fairplay) / 4,
+      )
+    : null;
+  const initials = player.name
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join("");
+  const portrait = (label: string) => (
+    <div className={styles.detailPortrait} aria-label={label}>
+      {!concealed && player.photo ? (
+        <Image
+          src={player.photo}
+          alt={`Fotografia de ${player.name}`}
+          width={520}
+          height={520}
+          unoptimized
+        />
+      ) : (
+        <strong>{concealed ? "?" : initials}</strong>
+      )}
+    </div>
+  );
   return (
     <article
       className={styles.expandedCromo}
@@ -72,52 +111,135 @@ function ExpandedPlayerSticker({
       data-theme={theme}
       aria-label={`Cromo detalhado de ${player.name}`}
     >
-      <div className={styles.expandedCromoCard}>
-        <PlayerStickerArtwork
-          name={player.name}
-          photo={player.photo}
-          theme={theme}
-          assessment={player.assessment}
-          concealed={concealed}
-          competitive
-        />
-      </div>
-      <div className={styles.expandedCromoDetails}>
-        <header>
-          <small>FIGHT CLUB · PADEL</small>
-          <span>{player.division.toUpperCase()}</span>
-          <h3>{concealed ? "CROMO POR DESCOBRIR" : player.name}</h3>
-        </header>
-        <div className={styles.expandedRating}>
-          <strong>
-            {concealed ? "—" : (player.assessment?.overall ?? "—")}
-          </strong>
-          <span>RATING COMPETITIVO</span>
+      <section className={styles.detailFace} aria-label="Frente do cromo">
+        <header className={styles.detailBrand}>FIGHT CLUB · PADEL</header>
+        <div className={styles.detailHero}>
+          <div className={styles.detailRating}>
+            <strong>
+              {concealed ? "—" : (player.assessment?.overall ?? "—")}
+            </strong>
+            <span>RATING COMPETITIVO</span>
+          </div>
+          {portrait(`Frente de ${player.name}`)}
+          <div className={styles.detailDivision}>
+            <small>DIVISÃO ATUAL</small>
+            <strong>{player.division.toUpperCase()}</strong>
+            <span>FIGHT CLUB</span>
+          </div>
         </div>
-        <section aria-label="Atributos de padel">
-          <h4>ATRIBUTOS PADEL</h4>
-          <dl className={styles.expandedAttributes}>
-            {expandedAttributeLabels.map(([key, label]) => {
-              const value = concealed
-                ? null
-                : player.assessment?.attributes[key];
-              return (
+        <h3 className={styles.detailName}>
+          {concealed ? "CROMO POR DESCOBRIR" : player.name}
+        </h3>
+        <div className={styles.detailFrontBody}>
+          <section aria-label="Atributos de padel">
+            <h4>ATRIBUTOS PADEL</h4>
+            <dl className={styles.detailAttributes}>
+              {expandedAttributeLabels.map(([key, label]) => (
                 <div key={key}>
                   <dt>{label}</dt>
-                  <dd>
-                    <span
-                      aria-hidden="true"
-                      style={{ width: `${value ?? 0}%` }}
-                    />
-                    <strong>{value ?? "—"}</strong>
-                  </dd>
+                  <dd>{concealed ? "—" : (attributes?.[key] ?? "—")}</dd>
                 </div>
-              );
-            })}
-          </dl>
+              ))}
+            </dl>
+          </section>
+          <section className={styles.detailStats} aria-label="Estatísticas">
+            <h4>VITÓRIAS E DERROTAS</h4>
+            <dl>
+              <div>
+                <dt>Jogos</dt>
+                <dd>{concealed ? "—" : (stats?.played ?? 0)}</dd>
+              </div>
+              <div>
+                <dt>Vitórias</dt>
+                <dd>{concealed ? "—" : (stats?.won ?? 0)}</dd>
+              </div>
+              <div>
+                <dt>Derrotas</dt>
+                <dd>{concealed ? "—" : losses}</dd>
+              </div>
+              <div>
+                <dt>Win rate</dt>
+                <dd>{concealed ? "—" : `${winRate}%`}</dd>
+              </div>
+            </dl>
+            <h4>ÚLTIMAS JORNADAS</h4>
+            <div className={styles.detailForm}>
+              {concealed || !stats?.recent.length
+                ? "—"
+                : stats.recent.map((result, index) => (
+                    <span data-result={result} key={`${result}-${index}`}>
+                      {result}
+                    </span>
+                  ))}
+            </div>
+          </section>
+        </div>
+        <footer>NEIVA PADEL CLUB</footer>
+      </section>
+      <section className={styles.detailFace} aria-label="Verso do cromo">
+        <header className={styles.detailBrand}>FIGHT CLUB · PADEL</header>
+        <strong className={styles.detailBackTitle}>VALE TUDO</strong>
+        <div className={styles.detailBackHero}>
+          <blockquote>
+            “
+            {player.back?.slogan ||
+              "MAIS JOGOS, MELHORES AMIGOS, MAIS HISTÓRIAS"}
+            ”
+          </blockquote>
+          {portrait(`Verso de ${player.name}`)}
+          <span>{player.back?.nickname || player.name}</span>
+        </div>
+        <section className={styles.detailBadges} aria-label="Distintivos">
+          <h4>DISTINTIVOS</h4>
+          <div>
+            <span data-active={!!stats?.champion}>
+              ♛<small>REI DO CAMPO</small>
+            </span>
+            <span data-active={!!stats?.teamOfWeek}>
+              ★<small>VALE TUDO</small>
+            </span>
+            <span data-active={!!player.back}>
+              ✓<small>PERFIL COMPLETO</small>
+            </span>
+            <span data-active={(player.count ?? 0) > 1}>
+              ⇄<small>TROCA DE CROMOS</small>
+            </span>
+          </div>
         </section>
-        <footer>Valores calculados pelos resultados oficiais · 0–99</footer>
-      </div>
+        <div className={styles.detailBackBody}>
+          <section>
+            <h4>ATRIBUTOS VALE TUDO</h4>
+            <dl className={styles.detailSocial}>
+              {socialRows.map(([key, label]) => {
+                const value = concealed ? null : social?.[key];
+                return (
+                  <div key={key}>
+                    <dt>{label}</dt>
+                    <dd>
+                      <span style={{ width: `${value ?? 0}%` }} />
+                      <strong>{value ?? "—"}</strong>
+                    </dd>
+                  </div>
+                );
+              })}
+            </dl>
+          </section>
+          <aside className={styles.detailReputation}>
+            <small>REPUTAÇÃO</small>
+            <strong>{reputation ?? "—"}</strong>
+            <span>
+              {reputation === null
+                ? "POR DESCOBRIR"
+                : reputation >= 85
+                  ? "LENDÁRIO"
+                  : reputation >= 65
+                    ? "GUERREIRO"
+                    : "COMPETIDOR"}
+            </span>
+          </aside>
+        </div>
+        <footer>NEIVA PADEL CLUB</footer>
+      </section>
     </article>
   );
 }
@@ -154,7 +276,6 @@ export function StickerAlbum({
   const [focusedInstitution, setFocusedInstitution] = useState<
     { kind: "club" } | { kind: "court"; name: string; number: number } | null
   >(null);
-  const [focusedBack, setFocusedBack] = useState(false);
   const focusedPlayer = data?.roster.find(
     (player) => player.playerId === focused,
   );
@@ -505,7 +626,6 @@ export function StickerAlbum({
           onClick={() => {
             setFocusedInstitution(null);
             setFocused(p.playerId);
-            setFocusedBack(false);
             previewRef.current?.showModal();
           }}
         >
@@ -524,20 +644,6 @@ export function StickerAlbum({
             />
           </div>
         </button>
-        {p.count > 0 && (
-          <button
-            type="button"
-            className={styles.turnCromo}
-            aria-label={`Ver verso de ${p.name}`}
-            onClick={() => {
-              setFocused(p.playerId);
-              setFocusedBack(true);
-              previewRef.current?.showModal();
-            }}
-          >
-            Ver verso
-          </button>
-        )}
         <span className={styles.quantity}>
           {reveal
             ? repeats
@@ -1305,7 +1411,7 @@ export function StickerAlbum({
       )}
       <dialog
         ref={previewRef}
-        className={`${styles.cromoDialog} ${focusedPlayer && !focusedBack ? styles.playerCromoDialog : ""}`}
+        className={`${styles.cromoDialog} ${focusedPlayer ? styles.playerCromoDialog : ""}`}
         aria-label="Cromo ampliado"
         onClose={() => {
           setFocused("");
@@ -1324,44 +1430,11 @@ export function StickerAlbum({
           Fechar
         </button>
         {focusedPlayer && (
-          <div
-            className={styles.faceTabs}
-            role="group"
-            aria-label="Faces do cromo"
-          >
-            <button
-              type="button"
-              aria-pressed={!focusedBack}
-              onClick={() => setFocusedBack(false)}
-            >
-              Frente
-            </button>
-            <button
-              type="button"
-              aria-pressed={focusedBack}
-              disabled={focusedPlayer.count < 1}
-              onClick={() => setFocusedBack(true)}
-            >
-              Verso
-            </button>
-          </div>
-        )}
-        {focusedPlayer && (
-          <div
-            className={
-              focusedBack ? styles.reverseArtwork : styles.expandedArtwork
-            }
-          >
-            {focusedBack && focusedPlayer.count > 0 ? (
-              <StickerReverse
-                key={focusedPlayer.playerId}
-                card={focusedPlayer}
-                settings={data?.backSettings}
-                isAdmin={!!data?.isAdmin}
-              />
-            ) : (
-              <ExpandedPlayerSticker player={focusedPlayer} />
-            )}
+          <div className={styles.expandedArtwork}>
+            <ExpandedPlayerSticker
+              player={focusedPlayer}
+              socialLabels={data?.backSettings}
+            />
           </div>
         )}
         {focusedInstitution?.kind === "club" && (

@@ -78,6 +78,16 @@ export interface StickerAlbumView {
     reserved?: number;
     availableDuplicates?: number;
     assessment?: Pick<PlayerAttributes, "overall" | "attributes">;
+    stats?: Pick<
+      import("./player-cards").PlayerCard,
+      | "played"
+      | "won"
+      | "attacks"
+      | "defenses"
+      | "recent"
+      | "champion"
+      | "teamOfWeek"
+    >;
   }[];
   ownPacks: StickerPack[];
   ownRewards: StickerReward[];
