@@ -15,6 +15,7 @@ export interface GamificationSettings {
   version: number;
   frontTitle: string;
   backTitle: string;
+  backIcon?: string;
   labels: Record<SocialKey, string>;
   updatedAt?: string;
   updatedBy?: string;
@@ -37,7 +38,8 @@ export const defaultGamificationSettings: GamificationSettings = {
   _id: "gamification",
   version: 0,
   frontTitle: "Dentro de campo",
-  backTitle: "Fora de campo",
+  backTitle: "Vale Tudo",
+  backIcon: "⚡",
   labels: {
     bar: "Bebida",
     banter: "Trash talk",

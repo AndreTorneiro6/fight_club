@@ -402,6 +402,8 @@ export function stickerAlbumView(
       ? {
           backSettings: {
             backTitle: backSettings.backTitle,
+            backIcon:
+              backSettings.backIcon ?? defaultGamificationSettings.backIcon,
             labels: { ...backSettings.labels },
           },
         }

@@ -157,6 +157,12 @@ test("private album supports daily packs, concurrent settings and one-time club 
   const backFace = detailedCromo.locator('[aria-label="Verso do cromo"]');
   await expect(frontFace).toBeVisible();
   await expect(backFace).toBeHidden();
+  const frontOverflow = await frontFace.evaluate((face) => ({
+    horizontal: face.scrollWidth - face.clientWidth,
+    vertical: face.scrollHeight - face.clientHeight,
+  }));
+  expect(frontOverflow.horizontal).toBeLessThanOrEqual(0);
+  expect(frontOverflow.vertical).toBeLessThanOrEqual(0);
   await expect(
     preview.getByRole("button", { name: "Frente", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
@@ -167,9 +173,15 @@ test("private album supports daily packs, concurrent settings and one-time club 
   await expect(
     backFace
       .locator("strong")
-      .filter({ hasText: /^VALE TUDO$/ })
+      .filter({ hasText: /Vale Tudo/i })
       .first(),
   ).toBeVisible();
+  const backOverflow = await backFace.evaluate((face) => ({
+    horizontal: face.scrollWidth - face.clientWidth,
+    vertical: face.scrollHeight - face.clientHeight,
+  }));
+  expect(backOverflow.horizontal).toBeLessThanOrEqual(0);
+  expect(backOverflow.vertical).toBeLessThanOrEqual(0);
   await detailedCromo.screenshot({
     path: "/var/tmp/neivini-cromo-back.png",
   });

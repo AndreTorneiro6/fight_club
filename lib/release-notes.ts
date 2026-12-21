@@ -1,6 +1,14 @@
 /** Every release increments package.json and adds an immutable entry here. */
-export const applicationVersion = "2.8.6";
+export const applicationVersion = "2.8.7";
 export const releaseNotes = [
+  {
+    version: "2.8.7",
+    date: "2026-12-21",
+    title: "Cromos completos e identidade Vale Tudo editável",
+    changes: [
+      "As faces detalhadas dos cromos deixam de cortar atributos, letras e rodapés, passam a acompanhar a tipografia dos modelos e permitem ao administrador editar o nome e o ícone Vale Tudo.",
+    ],
+  },
   {
     version: "2.8.6",
     date: "2026-12-21",

@@ -13,6 +13,7 @@ const schema = z.discriminatedUnion("type", [
       expectedVersion: z.number().int().min(0),
       frontTitle: label,
       backTitle: label,
+      backIcon: z.string().trim().min(1).max(8).optional(),
       labels: z
         .object({ bar: label, banter: label, partner: label, fairplay: label })
         .strict(),
@@ -87,6 +88,10 @@ export function executeGamification(
     version = settings.version + 1;
     const updated = {
       ...fields,
+      backIcon:
+        fields.backIcon ??
+        settings.backIcon ??
+        defaultGamificationSettings.backIcon,
       _id: "gamification",
       version,
       updatedAt: now,
