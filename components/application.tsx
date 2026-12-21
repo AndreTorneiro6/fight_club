@@ -68,6 +68,7 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type FormEvent,
@@ -477,11 +478,45 @@ export function Application({
   demo: boolean;
 }) {
   const router = useRouter(),
-    [s, setS] = useState<View | null>(null),
+    [rawS, setS] = useState<View | null>(null),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [menu, setMenu] = useState(false),
+    [previewDivision, setPreviewDivision] = useState(""),
     [toast, setToast] = useState<{ text: string; bad: boolean } | null>(null);
+  const previewPlayerId = rawS?.actor.playerId ?? "";
+  useEffect(() => {
+    try {
+      setPreviewDivision(
+        previewPlayerId
+          ? (localStorage.getItem(`fightclub:demo:division:${previewPlayerId}`) ??
+              "")
+          : "",
+      );
+    } catch {
+      setPreviewDivision("");
+    }
+  }, [previewPlayerId]);
+  // Demo-only visual preview: show the player in another division's metal
+  // without touching their real ranking (used to compare OURO/PRATA/BRONZE).
+  const s = useMemo(() => {
+    if (
+      !rawS ||
+      !rawS.demo ||
+      rawS.actor.role !== "player" ||
+      !previewDivision ||
+      !rawS.divisions.some((d) => d._id === previewDivision)
+    )
+      return rawS;
+    return {
+      ...rawS,
+      players: rawS.players.map((pl) =>
+        pl._id === rawS.actor.playerId
+          ? { ...pl, divisionId: previewDivision }
+          : pl,
+      ),
+    };
+  }, [rawS, previewDivision]);
   const notify = useCallback(
     (text: string, bad = false) => setToast({ text, bad }),
     [],
@@ -835,6 +870,34 @@ export function Application({
             >
               <Menu size={20} />
             </button>
+            {s.demo && !admin && !spectator && (
+              <label
+                className="preview-division"
+                title="Pré-visualizar divisão (só demonstração)"
+              >
+                <span className="hide-mobile">DIVISÃO</span>
+                <select
+                  aria-label="Pré-visualizar divisão"
+                  value={p.divisionId}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    setPreviewDivision(value);
+                    try {
+                      localStorage.setItem(
+                        `fightclub:demo:division:${p._id}`,
+                        value,
+                      );
+                    } catch {}
+                  }}
+                >
+                  {s.divisions.map((d) => (
+                    <option key={d._id} value={d._id}>
+                      {d.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <span className="badge gold desktop-meta">
               <span className="dot" />
               {s.seasons.find((x) => x.status === "active")?.name ??

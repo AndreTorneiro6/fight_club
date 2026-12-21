@@ -972,6 +972,24 @@ body:has(.landing) .theme-trigger {
   letter-spacing: 0.06em;
   border-radius: 6px;
 }
+.preview-division {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+}
+.preview-division select {
+  width: auto;
+  padding: 5px 8px;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  border-radius: 6px;
+}
 .next-card {
   border-color: color-mix(in srgb, var(--gold) 20%, transparent);
   background: linear-gradient(
