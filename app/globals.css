@@ -1686,10 +1686,10 @@ td .row {
    hot pink accents for the women's league (sampled from templates/woman),
    warm amber for the men's. The season is the source of truth. */
 .league-women {
-  --bg: #0a0508;
-  --surface: #120a10;
-  --surface-raised: #1c0f16;
-  --surface-deep: #070308;
+  --bg: #0d0509;
+  --surface: #14080f;
+  --surface-raised: #1e0d16;
+  --surface-deep: #080305;
   --panel: var(--surface);
   --panel2: var(--surface-raised);
   --gold: #ff2f8e;
@@ -1860,38 +1860,72 @@ html[data-theme="fight-club"] .challenge-card {
    it. templates/woman (main_view, pallete_2) shows near-black glass cards
    edged with a bright neon pink line and outward glow, pink-bordered avatar,
    pink labels, while OURO/PRATA/BRONZE keep their metal colours. */
+/* The template's cards are near-black glass edged by a bright pink line that
+   bleeds outward in a soft haze. Three stacked shadows reproduce it: a tight
+   ring on the border, a mid haze, and a faint wide bloom. */
 body .league-women .panel {
-  background: linear-gradient(
-    135deg,
-    rgba(255, 47, 142, 0.1),
-    rgba(24, 5, 14, 0.96) 55%
-  );
-  border-color: #ff2f8e;
+  background:
+    radial-gradient(
+      120% 90% at 0% 0%,
+      rgba(255, 47, 142, 0.08),
+      transparent 55%
+    ),
+    radial-gradient(
+      90% 70% at 100% 100%,
+      rgba(255, 47, 142, 0.07),
+      transparent 60%
+    ),
+    linear-gradient(160deg, #1a0813, #0a0409 70%);
+  border-color: rgba(255, 90, 165, 0.9);
   box-shadow:
-    0 0 18px rgba(255, 47, 142, 0.35),
-    inset 0 0 24px rgba(255, 47, 142, 0.07);
+    0 0 0 1px rgba(255, 47, 142, 0.4),
+    0 0 22px rgba(255, 47, 142, 0.42),
+    0 0 60px rgba(255, 47, 142, 0.16),
+    inset 0 0 34px rgba(255, 47, 142, 0.1);
 }
 body .league-women .stat-card,
 body .league-women .quick,
 body .league-women .challenge-card {
-  background: linear-gradient(160deg, #1c0813, #12060d 70%);
-  border-color: rgba(255, 47, 142, 0.85);
+  background:
+    radial-gradient(
+      130% 120% at 50% 0%,
+      rgba(255, 47, 142, 0.09),
+      transparent 60%
+    ),
+    linear-gradient(160deg, #180711, #090306 75%);
+  border-color: rgba(255, 90, 165, 0.85);
   box-shadow:
-    0 0 14px rgba(255, 47, 142, 0.28),
-    inset 0 0 18px rgba(255, 47, 142, 0.06);
+    0 0 0 1px rgba(255, 47, 142, 0.34),
+    0 0 16px rgba(255, 47, 142, 0.36),
+    0 0 44px rgba(255, 47, 142, 0.12),
+    inset 0 0 24px rgba(255, 47, 142, 0.08);
 }
 body .league-women .stat-card svg,
 body .league-women .quick svg {
-  color: #ff2f8e;
+  color: #ff5aa5;
+  filter: drop-shadow(0 0 6px rgba(255, 47, 142, 0.55));
+}
+/* The template floats the icons in the open, without a boxed plate. */
+body .league-women .stat-icon {
+  background: transparent;
+  border-color: transparent;
+  color: #ff5aa5;
+  filter: drop-shadow(0 0 7px rgba(255, 47, 142, 0.6));
+}
+body .league-women .eyebrow.muted {
+  color: #f0e6ea;
 }
 body .league-women .avatar {
   background: linear-gradient(145deg, #3a1024, #1a0812);
-  border-color: #ff2f8e;
+  border-color: rgba(255, 90, 165, 0.9);
   color: #ffd7e6;
+  box-shadow: 0 0 12px rgba(255, 47, 142, 0.4);
 }
 body .league-women .avatar.large {
   border-width: 2px;
-  box-shadow: 0 0 18px rgba(255, 47, 142, 0.45);
+  box-shadow:
+    0 0 16px rgba(255, 47, 142, 0.5),
+    0 0 40px rgba(255, 47, 142, 0.2);
 }
 body .league-women .profile-stats {
   border-top-color: rgba(255, 47, 142, 0.45);
@@ -1901,7 +1935,7 @@ body .league-women .profile-stats > div + div {
 }
 body .league-women .profile-stats small,
 body .league-women .stat-card small {
-  color: #d98aa8;
+  color: #f0e6ea;
 }
 body .league-women input,
 body .league-women select,
