@@ -1,6 +1,14 @@
 /** Every release increments package.json and adds an immutable entry here. */
-export const applicationVersion = "2.8.4";
+export const applicationVersion = "2.8.5";
 export const releaseNotes = [
+  {
+    version: "2.8.5",
+    date: "2026-12-21",
+    title: "Frente e verso dos cromos Neivini",
+    changes: [
+      "Ao abrir um cromo, a frente competitiva aparece à esquerda e o verso VALE TUDO à direita, juntos numa apresentação inspirada nas referências fornecidas e adaptada a ecrãs estreitos.",
+    ],
+  },
   {
     version: "2.8.4",
     date: "2026-12-21",
