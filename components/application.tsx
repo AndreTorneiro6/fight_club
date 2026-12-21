@@ -235,7 +235,11 @@ async function request(
     );
   return data;
 }
-function Logo() {
+function Logo({
+  leagueType,
+}: {
+  leagueType?: "men" | "women" | null;
+}) {
   return (
     <div className="logo">
       <div className="logo-mark">
@@ -243,7 +247,13 @@ function Logo() {
       </div>
       <div>
         <div className="wordmark">FIGHT CLUB</div>
-        <div className="submark">PADEL LEAGUE</div>
+        <div className="submark">
+          {leagueType === "women"
+            ? "WOMEN'S LEAGUE"
+            : leagueType === "men"
+              ? "MEN'S LEAGUE"
+              : "PADEL LEAGUE"}
+        </div>
       </div>
     </div>
   );
@@ -684,8 +694,18 @@ export function Application({
       apostas: "Central de Apostas",
     }[route] ??
     "Desafio";
+  const activeLeague =
+    s.seasons.find((x) => x.status === "active")?.leagueType ?? null;
   return (
-    <>
+    <div
+      className={
+        activeLeague === "women"
+          ? "league-women"
+          : activeLeague === "men"
+            ? "league-men"
+            : undefined
+      }
+    >
       {!spectator &&
         !route.startsWith("ajuda") &&
         (!admin || route === "admin") && (
@@ -697,7 +717,7 @@ export function Application({
         )}
       <aside className="sidebar">
         <Link href={admin ? "/admin" : spectator ? "/ranking" : "/inicio"}>
-          <Logo />
+          <Logo leagueType={activeLeague} />
         </Link>
         {admin ? (
           <>
@@ -1052,7 +1072,7 @@ export function Application({
           {toast.text}
         </div>
       )}
-    </>
+    </div>
   );
 }
 

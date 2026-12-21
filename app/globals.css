@@ -1682,6 +1682,67 @@ td .row {
   --accent-secondary: var(--gold);
   --theme-danger: #f08c8d;
 }
+/* The running season's league tints the whole app: plum-black surfaces with
+   hot pink accents for the women's league (sampled from templates/woman),
+   warm amber for the men's. The season is the source of truth. */
+.league-women {
+  --bg: #0a0508;
+  --surface: #120a10;
+  --surface-raised: #1c0f16;
+  --surface-deep: #070308;
+  --panel: var(--surface);
+  --panel2: var(--surface-raised);
+  --gold: #ff2f8e;
+  --accent-secondary: #ff7ab0;
+  --text: #fff2f7;
+  --muted: #c9a7b8;
+  --theme-danger: #f08c8d;
+}
+.league-men {
+  --bg: #140d07;
+  --surface: #211509;
+  --surface-raised: #2e1d0e;
+  --surface-deep: #0f0803;
+  --panel: var(--surface);
+  --panel2: var(--surface-raised);
+  --gold: #e8a34c;
+  --accent-secondary: #ff8b3d;
+  --text: #f7efe6;
+  --muted: #bfae9d;
+  --theme-danger: #f08c8d;
+}
+body:has(.league-women) {
+  --bg: #0a0508;
+}
+body:has(.league-men) {
+  --bg: #140d07;
+}
+.league-women .sidebar,
+.league-men .sidebar {
+  background: var(--surface-deep);
+}
+.league-women .app-main {
+  background: radial-gradient(
+    ellipse at 80% 0,
+    rgba(255, 47, 142, 0.14),
+    transparent 55%
+  );
+}
+.league-men .app-main {
+  background: radial-gradient(
+    ellipse at 80% 0,
+    rgba(232, 163, 76, 0.14),
+    transparent 55%
+  );
+}
+.league-women .button.primary:hover,
+.league-women button.primary:hover {
+  background: #ff5aa5;
+}
+.league-men .button.primary:hover,
+.league-men button.primary:hover {
+  background: #f2b96e;
+}
 html[data-theme="fight-club"] {
   --bg: #0c0a09;
   --surface: #191513;
@@ -1794,6 +1855,119 @@ html[data-theme="fight-club"] .logo-mark {
 html[data-theme="fight-club"] .challenge-card {
   border-left: 2px solid
     color-mix(in srgb, var(--theme-danger) 70%, transparent);
+}
+/* League look lives after the colour themes so a saved theme cannot flatten
+   it. templates/woman (main_view, pallete_2) shows near-black glass cards
+   edged with a bright neon pink line and outward glow, pink-bordered avatar,
+   pink labels, while OURO/PRATA/BRONZE keep their metal colours. */
+body .league-women .panel {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 47, 142, 0.1),
+    rgba(24, 5, 14, 0.96) 55%
+  );
+  border-color: #ff2f8e;
+  box-shadow:
+    0 0 18px rgba(255, 47, 142, 0.35),
+    inset 0 0 24px rgba(255, 47, 142, 0.07);
+}
+body .league-women .stat-card,
+body .league-women .quick,
+body .league-women .challenge-card {
+  background: linear-gradient(160deg, #1c0813, #12060d 70%);
+  border-color: rgba(255, 47, 142, 0.85);
+  box-shadow:
+    0 0 14px rgba(255, 47, 142, 0.28),
+    inset 0 0 18px rgba(255, 47, 142, 0.06);
+}
+body .league-women .stat-card svg,
+body .league-women .quick svg {
+  color: #ff2f8e;
+}
+body .league-women .avatar {
+  background: linear-gradient(145deg, #3a1024, #1a0812);
+  border-color: #ff2f8e;
+  color: #ffd7e6;
+}
+body .league-women .avatar.large {
+  border-width: 2px;
+  box-shadow: 0 0 18px rgba(255, 47, 142, 0.45);
+}
+body .league-women .profile-stats {
+  border-top-color: rgba(255, 47, 142, 0.45);
+}
+body .league-women .profile-stats > div + div {
+  border-left-color: rgba(255, 47, 142, 0.45);
+}
+body .league-women .profile-stats small,
+body .league-women .stat-card small {
+  color: #d98aa8;
+}
+body .league-women input,
+body .league-women select,
+body .league-women textarea {
+  background: #0d0509;
+  border-color: rgba(255, 47, 142, 0.45);
+}
+body .league-women input:focus,
+body .league-women select:focus,
+body .league-women textarea:focus {
+  border-color: #ff2f8e;
+  box-shadow: 0 0 0 3px rgba(255, 47, 142, 0.18);
+}
+body .league-women .nav-link.active {
+  color: #ff5aa5;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 47, 142, 0.16),
+    rgba(255, 47, 142, 0.02)
+  );
+  border-color: rgba(255, 47, 142, 0.35);
+}
+body .league-women .nav-link.active:after {
+  background: #ff2f8e;
+}
+/* Metal divisions stay metal inside the pink theme. */
+body .league-women .rank-number.top,
+body .league-women .belt-icon,
+body .league-women .badge.gold,
+body .league-women .profile-stats strong.gold,
+body .league-women .tabs .active {
+  color: #f3c34d;
+}
+body .league-women .badge.gold {
+  border-color: rgba(243, 195, 77, 0.45);
+  background: rgba(243, 195, 77, 0.08);
+}
+body .league-women .tabs .active {
+  border-color: rgba(255, 47, 142, 0.6);
+  background: rgba(255, 47, 142, 0.1);
+}
+body .league-women .badge.prata {
+  color: var(--silver);
+}
+body .league-women .badge.bronze {
+  color: var(--bronze);
+}
+body .league-men .panel {
+  background: linear-gradient(
+    135deg,
+    rgba(232, 163, 76, 0.09),
+    rgba(20, 13, 7, 0.96) 55%
+  );
+  border-color: rgba(232, 163, 76, 0.85);
+  box-shadow:
+    0 0 18px rgba(232, 163, 76, 0.28),
+    inset 0 0 24px rgba(232, 163, 76, 0.05);
+}
+body .league-men .stat-card,
+body .league-men .quick,
+body .league-men .challenge-card {
+  background: linear-gradient(160deg, #1e140a, #140d07 70%);
+  border-color: rgba(232, 163, 76, 0.7);
+  box-shadow:
+    0 0 14px rgba(232, 163, 76, 0.2),
+    inset 0 0 18px rgba(232, 163, 76, 0.04);
 }
 .theme-trigger {
   position: fixed;
