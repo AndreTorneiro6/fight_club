@@ -1,3 +1,10 @@
+## Version 2.8.5 — deployment authorized — 21 December 2026
+
+- Opening a player cromo now shows the supplied collector layout as one spread: the competitive front is always on the left and the `VALE TUDO` back is always on the right. The compact caderneta preview remains separate.
+- The front uses the player's live rating, division, six padel attributes and match record. The back uses the player's profile slogan, nickname and social values, with the matching Ouro, Prata or Bronze metal palette.
+- The opened spread is sized to remain side by side on desktop and stacks front then back on narrow phones. The browser regression asserts both faces and their left-to-right order.
+- Typecheck, all 743 tests, the production build and the focused album browser regression pass. Deployment is authorized through the protected `deploy` workflow and has not yet been verified live with production accounts.
+
 ## Version 2.8.4 LIVE verified — 21 December 2026
 
 - Player cromos keep the compact `Pasted image (3)`-inspired artwork inside the caderneta. Opening one now shows a wider collector layout guided by the supplied `Pasted image (4)` through `(9)` references, with live name, division, rating and all six competitive attributes.

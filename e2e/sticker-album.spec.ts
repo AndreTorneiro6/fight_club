@@ -153,10 +153,26 @@ test("private album supports daily packs, concurrent settings and one-time club 
   await expect(
     detailedCromo.getByRole("heading", { name: "ATRIBUTOS PADEL" }),
   ).toBeVisible();
+  const frontFace = detailedCromo.locator('[aria-label="Frente do cromo"]');
+  const backFace = detailedCromo.locator('[aria-label="Verso do cromo"]');
+  await expect(frontFace).toBeVisible();
+  await expect(backFace).toBeVisible();
+  await expect(
+    backFace
+      .locator("strong")
+      .filter({ hasText: /^VALE TUDO$/ })
+      .first(),
+  ).toBeVisible();
+  const [frontBox, backBox] = await Promise.all([
+    frontFace.boundingBox(),
+    backFace.boundingBox(),
+  ]);
+  expect(frontBox).not.toBeNull();
+  expect(backBox).not.toBeNull();
+  expect(frontBox!.x).toBeLessThan(backBox!.x);
   await detailedCromo.screenshot({
     path: "/var/tmp/neivini-cromo-detail.png",
   });
-  await expect(preview.locator("svg[data-cromo-template]")).toBeVisible();
   const artworkIds = await page
     .locator("svg[data-cromo-template] [id]")
     .evaluateAll((nodes) => nodes.map((node) => node.id));
@@ -192,21 +208,27 @@ test("private album supports daily packs, concurrent settings and one-time club 
     },
   });
   expect(backSaved.ok()).toBe(true);
+  await page.reload();
+  await expect(
+    page.getByRole("heading", { name: "Caderneta Neivini", exact: true }),
+  ).toBeVisible();
   await page
-    .getByRole("button", { name: `Ver verso de ${owned.name}`, exact: true })
+    .getByRole("button", { name: `Ir para ${owned.division}`, exact: true })
+    .click();
+  await page
+    .getByRole("button", {
+      name: `Ampliar cromo de ${owned.name}`,
+      exact: true,
+    })
     .first()
     .click();
+  await expect(preview.locator('[aria-label="Frente do cromo"]')).toBeVisible();
+  await expect(preview.locator('[aria-label="Verso do cromo"]')).toBeVisible();
   await expect(
-    preview.getByRole("img", { name: /^Verso cartoon/ }),
+    preview.locator("blockquote", {
+      hasText: "O verso também faz parte da coleção",
+    }),
   ).toBeVisible();
-  await expect(
-    preview.getByText("O verso também faz parte da coleção", { exact: true }),
-  ).toBeVisible();
-  await expect(preview.locator("polyline")).toHaveCount(1);
-  await expect(preview.getByText("0", { exact: true })).toBeVisible();
-  await preview.getByRole("button", { name: "Frente", exact: true }).click();
-  await expect(preview.locator("[data-cromo-detail]")).toBeVisible();
-  await preview.getByRole("button", { name: "Verso", exact: true }).click();
   await expect(
     preview.getByText("Cromo de teste", { exact: true }),
   ).toBeVisible();

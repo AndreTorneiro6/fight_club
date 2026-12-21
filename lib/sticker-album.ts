@@ -121,6 +121,70 @@ export function stickerSettings(
     }
   );
 }
+function competitiveStickerMatches(
+  state: State,
+  playerId: string,
+  seasonId: string,
+) {
+  const includes = (
+    main: string,
+    snapshot: { playerId: string }[] | undefined,
+    id: string,
+  ) =>
+    snapshot?.length
+      ? snapshot.some((player) => player.playerId === id)
+      : main === id;
+  return state.results
+    .filter(
+      (result) =>
+        result.seasonId === seasonId &&
+        Number.isFinite(Date.parse(result.confirmedAt)),
+    )
+    .flatMap((result) => {
+      const challenge = state.challenges.find(
+        (candidate) =>
+          candidate._id === result.challengeId &&
+          candidate.seasonId === seasonId &&
+          candidate.status === "completed",
+      );
+      if (
+        !challenge ||
+        challenge.refusalReason ||
+        /falta de comparência|recusa|forfeit|walkover|w\/o|autom[aá]tic/i.test(
+          result.score,
+        )
+      )
+        return [];
+      const attacking = includes(
+        challenge.challengerId,
+        challenge.challengerTeam,
+        playerId,
+      );
+      const defending = includes(
+        challenge.defenderId,
+        challenge.defenderTeam,
+        playerId,
+      );
+      if (!attacking && !defending) return [];
+      return [
+        {
+          challengeId: challenge._id,
+          confirmedAt: result.confirmedAt,
+          attacking,
+          won: includes(
+            attacking ? challenge.challengerId : challenge.defenderId,
+            attacking ? challenge.challengerTeam : challenge.defenderTeam,
+            result.winnerId,
+          ),
+        },
+      ];
+    })
+    .sort(
+      (a, b) =>
+        a.confirmedAt.localeCompare(b.confirmedAt) ||
+        a.challengeId.localeCompare(b.challengeId),
+    );
+}
 function progress(
   state: State,
   userId: string,
@@ -137,41 +201,7 @@ function progress(
   const collected = [...available].filter(
     (id) => (counts.get(id) ?? 0) > 0,
   ).length;
-  const matches = new Set(
-    state.results
-      .filter(
-        (r) =>
-          r.seasonId === seasonId && Number.isFinite(Date.parse(r.confirmedAt)),
-      )
-      .filter((r) => {
-        const c = state.challenges.find(
-          (c) =>
-            c._id === r.challengeId &&
-            c.seasonId === seasonId &&
-            c.status === "completed",
-        );
-        if (
-          !c ||
-          c.refusalReason ||
-          /falta de comparência|recusa|forfeit|walkover|w\/o|autom[aá]tic/i.test(
-            r.score,
-          )
-        )
-          return false;
-        const side = (
-          main: string,
-          snapshot: { playerId: string }[] | undefined,
-        ) =>
-          snapshot?.length
-            ? snapshot.some((p) => p.playerId === playerId)
-            : main === playerId;
-        return (
-          side(c.challengerId, c.challengerTeam) ||
-          side(c.defenderId, c.defenderTeam)
-        );
-      })
-      .map((r) => r.challengeId),
-  ).size;
+  const matches = competitiveStickerMatches(state, playerId, seasonId).length;
   return {
     visits: new Set(packs.map((p) => p.day)).size,
     matches,
@@ -323,8 +353,36 @@ export function stickerAlbumView(
               (profile) => profile.playerId === card.playerId,
             )
           : undefined;
+      const matches = season
+        ? competitiveStickerMatches(state, card.playerId, season._id)
+        : [];
+      const player = state.players.find(
+        (candidate) => candidate._id === card.playerId,
+      );
+      const topPosition = Math.min(
+        ...state.players
+          .filter(
+            (candidate) =>
+              candidate.divisionId === player?.divisionId &&
+              Number.isFinite(candidate.position),
+          )
+          .map((candidate) => candidate.position),
+      );
       return {
         ...card,
+        stats: {
+          played: matches.length,
+          won: matches.filter((match) => match.won).length,
+          attacks: matches.filter((match) => match.attacking).length,
+          defenses: matches.filter((match) => !match.attacking).length,
+          recent: matches
+            .slice(-5)
+            .map((match) => (match.won ? ("V" as const) : ("D" as const))),
+          champion:
+            Number.isFinite(player?.position) &&
+            player?.position === topPosition,
+          teamOfWeek: false,
+        },
         ...(profile
           ? {
               back: {
