@@ -144,6 +144,18 @@ test("private album supports daily packs, concurrent settings and one-time club 
     .click();
   const preview = page.getByRole("dialog", { name: "Cromo ampliado" });
   await expect(preview).toBeVisible();
+  const detailedCromo = preview.locator("[data-cromo-detail]");
+  await expect(detailedCromo).toBeVisible();
+  await expect(detailedCromo).toHaveAttribute(
+    "data-theme",
+    /^(ouro|prata|bronze)$/,
+  );
+  await expect(
+    detailedCromo.getByRole("heading", { name: "ATRIBUTOS PADEL" }),
+  ).toBeVisible();
+  await detailedCromo.screenshot({
+    path: "/var/tmp/neivini-cromo-detail.png",
+  });
   await expect(preview.locator("svg[data-cromo-template]")).toBeVisible();
   const artworkIds = await page
     .locator("svg[data-cromo-template] [id]")
@@ -193,7 +205,7 @@ test("private album supports daily packs, concurrent settings and one-time club 
   await expect(preview.locator("polyline")).toHaveCount(1);
   await expect(preview.getByText("0", { exact: true })).toBeVisible();
   await preview.getByRole("button", { name: "Frente", exact: true }).click();
-  await expect(preview.locator("svg[data-cromo-template]")).toBeVisible();
+  await expect(preview.locator("[data-cromo-detail]")).toBeVisible();
   await preview.getByRole("button", { name: "Verso", exact: true }).click();
   await expect(
     preview.getByText("Cromo de teste", { exact: true }),
@@ -248,6 +260,17 @@ test("private album supports daily packs, concurrent settings and one-time club 
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
+  await page
+    .getByRole("button", { name: /^Ampliar cromo de/ })
+    .first()
+    .click();
+  await expect(preview.locator("[data-cromo-detail]")).toBeVisible();
+  expect(
+    await preview.evaluate(
+      (dialog) => dialog.scrollWidth <= dialog.clientWidth,
+    ),
+  ).toBe(true);
+  await page.keyboard.press("Escape");
   await page
     .getByRole("region", { name: "Álbum Neivini" })
     .screenshot({ path: "/var/tmp/neivini-mobile.png" });
