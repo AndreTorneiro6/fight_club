@@ -156,6 +156,13 @@ test("private album supports daily packs, concurrent settings and one-time club 
   const frontFace = detailedCromo.locator('[aria-label="Frente do cromo"]');
   const backFace = detailedCromo.locator('[aria-label="Verso do cromo"]');
   await expect(frontFace).toBeVisible();
+  await expect(backFace).toBeHidden();
+  await expect(
+    preview.getByRole("button", { name: "Frente", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await detailedCromo.screenshot({ path: "/var/tmp/neivini-cromo-front.png" });
+  await preview.getByRole("button", { name: "Verso", exact: true }).click();
+  await expect(frontFace).toBeHidden();
   await expect(backFace).toBeVisible();
   await expect(
     backFace
@@ -163,15 +170,8 @@ test("private album supports daily packs, concurrent settings and one-time club 
       .filter({ hasText: /^VALE TUDO$/ })
       .first(),
   ).toBeVisible();
-  const [frontBox, backBox] = await Promise.all([
-    frontFace.boundingBox(),
-    backFace.boundingBox(),
-  ]);
-  expect(frontBox).not.toBeNull();
-  expect(backBox).not.toBeNull();
-  expect(frontBox!.x).toBeLessThan(backBox!.x);
   await detailedCromo.screenshot({
-    path: "/var/tmp/neivini-cromo-detail.png",
+    path: "/var/tmp/neivini-cromo-back.png",
   });
   const artworkIds = await page
     .locator("svg[data-cromo-template] [id]")
@@ -223,6 +223,9 @@ test("private album supports daily packs, concurrent settings and one-time club 
     .first()
     .click();
   await expect(preview.locator('[aria-label="Frente do cromo"]')).toBeVisible();
+  await expect(preview.locator('[aria-label="Verso do cromo"]')).toBeHidden();
+  await preview.getByRole("button", { name: "Verso", exact: true }).click();
+  await expect(preview.locator('[aria-label="Frente do cromo"]')).toBeHidden();
   await expect(preview.locator('[aria-label="Verso do cromo"]')).toBeVisible();
   await expect(
     preview.locator("blockquote", {
