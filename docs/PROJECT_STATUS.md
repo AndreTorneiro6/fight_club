@@ -1,8 +1,9 @@
-## Version 2.8.6 — deployment authorized — 21 December 2026
+## Version 2.8.6 LIVE verified — 21 December 2026
 
 - The detailed player cromo keeps the reference-based front and `VALE TUDO` back as separate faces. Opening starts on `Frente`; the explicit `Frente` and `Verso` controls switch one face at a time, matching the earlier workflow instead of tying both into one spread.
-- The focused browser regression verifies that only the selected face is visible, switches both ways and still checks saved verso profile content. Typecheck and the production build pass; the full protected workflow remains required before deployment.
+- The focused browser regression verifies that only the selected face is visible, switches both ways and still checks saved verso profile content. Typecheck, all 743 tests, the production build and the complete required browser matrix pass.
 - Version 2.8.5 completed deployment before this corrected requirement arrived. Version 2.8.6 supersedes that presentation without rewriting album or league data.
+- GitHub Actions run 50822949037 deployed exact revision `8aa4cafd83f143f297649962b9ae46b4c66e52a1` through the protected `deploy` workflow. Its health step and an independent request to `https://fight-club.wbglabs.io/api/health` returned `{"ok":true}`.
 
 ## Version 2.8.5 LIVE verified — 21 December 2026
 
