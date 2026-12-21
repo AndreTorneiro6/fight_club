@@ -1924,10 +1924,9 @@ body .league-women .panel {
   border: 1px solid rgba(255, 62, 152, 0.95);
   border-radius: 18px;
   box-shadow:
-    0 0 0 1px rgba(255, 47, 142, 0.34),
-    0 0 15px rgba(255, 47, 142, 0.72),
-    0 0 42px rgba(255, 47, 142, 0.36),
-    inset 0 0 20px rgba(255, 47, 142, 0.12);
+    0 0 0 1px rgba(255, 47, 142, 0.28),
+    0 0 6px rgba(255, 47, 142, 0.45),
+    inset 0 0 16px rgba(255, 47, 142, 0.08);
 }
 body .league-women .stat-card,
 body .league-women .quick,
@@ -1942,10 +1941,9 @@ body .league-women .challenge-card {
   border: 1px solid rgba(255, 62, 152, 0.92);
   border-radius: 14px;
   box-shadow:
-    0 0 0 1px rgba(255, 47, 142, 0.28),
-    0 0 12px rgba(255, 47, 142, 0.64),
-    0 0 32px rgba(255, 47, 142, 0.3),
-    inset 0 0 14px rgba(255, 47, 142, 0.09);
+    0 0 0 1px rgba(255, 47, 142, 0.22),
+    0 0 5px rgba(255, 47, 142, 0.38),
+    inset 0 0 12px rgba(255, 47, 142, 0.06);
 }
 /* Hot-pink neon line icons like the template's crown, trophy and flame. */
 body .league-women .stat-card .stat-icon svg,
