@@ -173,9 +173,14 @@ test("private album supports daily packs, concurrent settings and one-time club 
   await expect(
     backFace
       .locator("strong")
-      .filter({ hasText: /Vale Tudo/i })
+      .filter({ hasText: institutional.backSettings.backTitle })
       .first(),
   ).toBeVisible();
+  await expect(
+    backFace.locator("strong span").filter({
+      hasText: institutional.backSettings.backIcon,
+    }),
+  ).toBeAttached();
   const backOverflow = await backFace.evaluate((face) => ({
     horizontal: face.scrollWidth - face.clientWidth,
     vertical: face.scrollHeight - face.clientHeight,
