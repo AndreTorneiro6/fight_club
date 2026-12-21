@@ -47,6 +47,80 @@ const metricNames = {
   matches: "Jogos oficiais confirmados",
   collection: "Coleção completa (%)",
 };
+const expandedAttributeLabels = [
+  ["speed", "Velocidade"],
+  ["smash", "Smash"],
+  ["lob", "Lob"],
+  ["volley", "Voleio"],
+  ["defense", "Defesa"],
+  ["physic", "Físico"],
+] as const;
+function ExpandedPlayerSticker({
+  player,
+}: {
+  player: StickerAlbumView["roster"][number];
+}) {
+  const theme =
+    player.divisionCode === "ouro" || player.divisionCode === "prata"
+      ? player.divisionCode
+      : "bronze";
+  const concealed = player.count < 1;
+  return (
+    <article
+      className={styles.expandedCromo}
+      data-cromo-detail
+      data-theme={theme}
+      aria-label={`Cromo detalhado de ${player.name}`}
+    >
+      <div className={styles.expandedCromoCard}>
+        <PlayerStickerArtwork
+          name={player.name}
+          photo={player.photo}
+          theme={theme}
+          assessment={player.assessment}
+          concealed={concealed}
+          competitive
+        />
+      </div>
+      <div className={styles.expandedCromoDetails}>
+        <header>
+          <small>FIGHT CLUB · PADEL</small>
+          <span>{player.division.toUpperCase()}</span>
+          <h3>{concealed ? "CROMO POR DESCOBRIR" : player.name}</h3>
+        </header>
+        <div className={styles.expandedRating}>
+          <strong>
+            {concealed ? "—" : (player.assessment?.overall ?? "—")}
+          </strong>
+          <span>RATING COMPETITIVO</span>
+        </div>
+        <section aria-label="Atributos de padel">
+          <h4>ATRIBUTOS PADEL</h4>
+          <dl className={styles.expandedAttributes}>
+            {expandedAttributeLabels.map(([key, label]) => {
+              const value = concealed
+                ? null
+                : player.assessment?.attributes[key];
+              return (
+                <div key={key}>
+                  <dt>{label}</dt>
+                  <dd>
+                    <span
+                      aria-hidden="true"
+                      style={{ width: `${value ?? 0}%` }}
+                    />
+                    <strong>{value ?? "—"}</strong>
+                  </dd>
+                </div>
+              );
+            })}
+          </dl>
+        </section>
+        <footer>Valores calculados pelos resultados oficiais · 0–99</footer>
+      </div>
+    </article>
+  );
+}
 export function StickerAlbum({
   revision,
   queryKey = "",
@@ -1231,7 +1305,7 @@ export function StickerAlbum({
       )}
       <dialog
         ref={previewRef}
-        className={styles.cromoDialog}
+        className={`${styles.cromoDialog} ${focusedPlayer && !focusedBack ? styles.playerCromoDialog : ""}`}
         aria-label="Cromo ampliado"
         onClose={() => {
           setFocused("");
@@ -1274,7 +1348,9 @@ export function StickerAlbum({
         )}
         {focusedPlayer && (
           <div
-            className={focusedBack ? styles.reverseArtwork : styles.cardArtwork}
+            className={
+              focusedBack ? styles.reverseArtwork : styles.expandedArtwork
+            }
           >
             {focusedBack && focusedPlayer.count > 0 ? (
               <StickerReverse
@@ -1284,19 +1360,7 @@ export function StickerAlbum({
                 isAdmin={!!data?.isAdmin}
               />
             ) : (
-              <PlayerStickerArtwork
-                name={focusedPlayer.name}
-                photo={focusedPlayer.photo}
-                theme={
-                  focusedPlayer.divisionCode === "ouro" ||
-                  focusedPlayer.divisionCode === "prata"
-                    ? focusedPlayer.divisionCode
-                    : "bronze"
-                }
-                assessment={focusedPlayer.assessment}
-                concealed={focusedPlayer.count < 1}
-                competitive
-              />
+              <ExpandedPlayerSticker player={focusedPlayer} />
             )}
           </div>
         )}

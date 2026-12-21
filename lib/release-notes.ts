@@ -1,6 +1,14 @@
 /** Every release increments package.json and adds an immutable entry here. */
-export const applicationVersion = "2.8.3";
+export const applicationVersion = "2.8.4";
 export const releaseNotes = [
+  {
+    version: "2.8.4",
+    date: "2026-12-21",
+    title: "Cromos detalhados ao abrir a Neivini",
+    changes: [
+      "Os cromos mantêm a versão compacta na caderneta e, ao abrir, mostram uma apresentação detalhada inspirada nas referências fornecidas, com a paleta da divisão, o rating e os seis atributos competitivos reais.",
+    ],
+  },
   {
     version: "2.8.3",
     date: "2026-12-20",

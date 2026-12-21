@@ -1,3 +1,11 @@
+## Version 2.8.4 LIVE verified — 21 December 2026
+
+- Player cromos keep the compact `Pasted image (3)`-inspired artwork inside the caderneta. Opening one now shows a wider collector layout guided by the supplied `Pasted image (4)` through `(9)` references, with live name, division, rating and all six competitive attributes.
+- The detailed view uses the matching Ouro, Prata or Bronze metal palette, retains concealed unowned cromos and keeps the existing separate verso. No supplied placeholder player values are copied into live cards.
+- Typecheck, all 743 tests, the production build and `e2e/sticker-album.spec.ts` pass. The browser regression verifies the detailed view, division theme, verso and mobile width.
+- GitHub Actions run 50768646185 passed every required check and deployed exact revision `9d81a2e6fa1f6d5d2edc170f6685db90e3d60860` through the protected `deploy` workflow. Its health step and an independent request to `https://fight-club.wbglabs.io/api/health` returned `{"ok":true}`.
+- No album, league or production data was rewritten. Not checked through a real production administrator login.
+
 ## Version 2.8.3 LIVE verified — 20 December 2026
 
 - Institutional cromo names now wrap with enough vertical room for the full glyphs instead of being clipped by the card edge.
