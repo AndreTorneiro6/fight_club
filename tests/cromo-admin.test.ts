@@ -57,7 +57,6 @@ const save = (s: State, extra: object) =>
       playerId: "p2",
       expectedVersion: s.gamificationProfiles?.[0]?.version ?? 0,
       expectedSettingsVersion: 0,
-      nickname: "",
       avatar: defaultAvatar,
       social: defaultSocial,
       ...extra,

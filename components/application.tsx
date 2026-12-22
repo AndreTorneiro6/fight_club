@@ -3656,6 +3656,22 @@ function Profile(a: Actions) {
                   <input value={"#" + p.number} readOnly />
                 </label>
               </div>
+              <label>
+                Alcunha no cromo
+                <input
+                  name="cardNickname"
+                  defaultValue={p.cardNickname}
+                  maxLength={40}
+                />
+              </label>
+              <label>
+                Slogan no cromo
+                <input
+                  name="cardSlogan"
+                  defaultValue={p.cardSlogan}
+                  maxLength={100}
+                />
+              </label>
               <button className="primary" disabled={busy}>
                 Guardar perfil
               </button>

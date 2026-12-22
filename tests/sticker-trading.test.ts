@@ -700,9 +700,16 @@ test("album reverse projects saved social fields for administrators without prof
       updatedBy: "private-author",
     },
   ];
+  Object.assign(
+    s.players.find((p) => p._id === "p1")!,
+    {
+      cardNickname: "Apelido",
+      cardSlogan: "O meu slogan",
+    },
+  );
   const management = stickerAlbumView(s, admin, now),
     card = management.roster.find((card) => card.playerId === "p1")!;
-  assert.equal(card.back!.social.bar, 0);
+  assert.equal(card.back!.social!.bar, 0);
   assert.equal(card.back!.slogan, "O meu slogan");
   assert.equal(card.back!.signature!.length, 1);
   assert.equal("updatedBy" in card.back!, false);
@@ -712,5 +719,10 @@ test("album reverse projects saved social fields for administrators without prof
   assert.equal("updatedBy" in management.backSettings!, false);
   const publicView = stickerAlbumView(s, a, now);
   assert.equal(publicView.backSettings, undefined);
-  assert.ok(publicView.roster.every((card) => card.back === undefined));
+  // Players see only what players wrote; ratings and signature stay private.
+  assert.ok(
+    publicView.roster.every(
+      (card) => Object.keys(card.back!).sort().join() === "nickname,slogan",
+    ),
+  );
 });

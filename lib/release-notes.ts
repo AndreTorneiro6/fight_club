@@ -1,6 +1,14 @@
 /** Every release increments package.json and adds an immutable entry here. */
-export const applicationVersion = "2.9.0";
+export const applicationVersion = "2.9.1";
 export const releaseNotes = [
+  {
+    version: "2.9.1",
+    date: "2026-12-22",
+    title: "Alcunha e slogan escritos pelo jogador",
+    changes: [
+      "Cada jogador escreve a sua alcunha e o seu slogan no Perfil; aparecem no verso do cromo e o administrador deixa de os editar.",
+    ],
+  },
   {
     version: "2.9.0",
     date: "2026-12-22",
