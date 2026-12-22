@@ -68,7 +68,7 @@ export function StickerReverse({
         }
         back
         photo={cartoon?.source === source ? cartoon.url : ""}
-        unknownSocial={!profile}
+        unknownSocial={!profile?.social}
       />
       {source &&
         /^\/api\/photos\//.test(source) &&

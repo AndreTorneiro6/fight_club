@@ -10,7 +10,10 @@ import type {
 } from "./sticker-trade-types";
 import type { TeamSpace, TeamMessage } from "./team-space";
 import type { LiveScore } from "./live-score";
-import type { MatchVoteSummary, PublicMatchVote } from "./anonymous-match-votes";
+import type {
+  MatchVoteSummary,
+  PublicMatchVote,
+} from "./anonymous-match-votes";
 import type { ClubPhoto, ClubPhotoUnlock } from "./club-photo-types";
 import type { MatchVotingSettings } from "./match-voting-targets";
 import type { MatchVote, MatchDiscussionMessage } from "./match-voting";
@@ -83,6 +86,9 @@ export interface Player extends Entity {
   email: string;
   phone: string;
   photo: string;
+  /** Written by the player for the back of their cromo. */
+  cardNickname?: string;
+  cardSlogan?: string;
   number: number;
   divisionId: string;
   position: number;

@@ -1,3 +1,7 @@
+## Version 2.9.1 — deployment authorized — 22 December 2026
+
+- Cromo nickname and slogan are now `Player.cardNickname` / `cardSlogan`, written by the player in Perfil (`profile.save`) and visible on the card. The admin command no longer accepts them; older admin-typed values are not shown.
+
 ## Version 2.9.0 — deployment authorized — 22 December 2026
 
 - Admins manage cromos fully: Gamificação sets front rating/attributes (blank = from results), eight badges (automatic/awarded/removed), player type, division history and the back; Caderneta grants specific cromos (`admin.stickers.grant`, a dayless pack).

@@ -73,10 +73,9 @@ export interface StickerAlbumView {
     photo: string;
     division: string;
     divisionCode: string;
-    back?: Pick<
-      GamificationProfile,
-      "nickname" | "slogan" | "signature" | "social"
-    >;
+    /** Nickname and slogan come from the player; the rest is admin-only. */
+    back?: Pick<GamificationProfile, "nickname" | "slogan"> &
+      Partial<Pick<GamificationProfile, "signature" | "social">>;
     count: number;
     reserved?: number;
     availableDuplicates?: number;

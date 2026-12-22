@@ -637,6 +637,8 @@ export const commandSchema = z.discriminatedUnion("type", [
     phone: z.string().max(40),
     partner: short,
     photo: playerFields.photo,
+    cardNickname: z.string().trim().max(40).optional(),
+    cardSlogan: z.string().trim().max(100).optional(),
   }),
   z.object({
     type: z.literal("availability.save"),
@@ -4311,6 +4313,8 @@ function executeCommand(
         name: cmd.name,
         phone: cmd.phone,
         photo: cmd.photo,
+        cardNickname: cmd.cardNickname ?? me().cardNickname,
+        cardSlogan: cmd.cardSlogan ?? me().cardSlogan,
       });
       if (previousName !== cmd.name) {
         const changes = [];

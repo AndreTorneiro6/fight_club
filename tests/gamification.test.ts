@@ -32,7 +32,6 @@ const profile = {
   playerId: "p1",
   expectedVersion: 0,
   expectedSettingsVersion: 0,
-  nickname: "O parceiro",
   avatar: defaultAvatar,
   social: { ...defaultSocial, partner: 90 },
 };
@@ -64,17 +63,14 @@ test("gamification profiles are private, versioned, audited and never alter comp
   execute(s, other, {
     ...profile,
     expectedVersion: 1,
-    nickname: "Outra alcunha",
+    social: { ...profile.social, partner: 10 },
   });
-  assert.equal(
-    JSON.parse(s.audit[1].details).before.nickname,
-    profile.nickname,
-  );
+  assert.equal(JSON.parse(s.audit[1].details).before.social.partner, 90);
   assert.throws(
     () => execute(s, admin, { ...profile, expectedVersion: 1 }),
     /outro administrador/,
   );
-  assert.equal(s.gamificationProfiles![0].nickname, "Outra alcunha");
+  assert.equal(s.gamificationProfiles![0].social.partner, 10);
 });
 test("admin in player workspace cannot create or edit profiles or settings", () => {
   for (const cmd of [profile, settings])
@@ -115,9 +111,9 @@ test("avatar colors, enums and social scores are strictly validated", () => {
       social: { ...profile.social, ranking: 1 },
     }),
   );
-  assert.throws(() =>
-    execute(state(), admin, { ...profile, nickname: "x".repeat(41) }),
-  );
+  // Nickname and slogan belong to the player (profile.save), not the admin.
+  for (const patch of [{ nickname: "Do admin" }, { slogan: "Do admin" }])
+    assert.throws(() => execute(state(), admin, { ...profile, ...patch }));
 });
 test("settings are configurable and stale label or profile versions cannot silently overwrite", () => {
   const s = state();
@@ -177,7 +173,7 @@ test("blank or oversized settings and unsupported game-mode commands are rejecte
     assert.throws(() => execute(state(), admin, { type }));
 });
 
-test("card slogans and drawn signatures are validated, audited and preserved by legacy edits", () => {
+test("drawn signatures are validated, audited and preserved by legacy edits", () => {
   const s = state();
   const signature = [
     [
@@ -185,21 +181,17 @@ test("card slogans and drawn signatures are validated, audited and preserved by 
       { x: 0.8, y: 0.9 },
     ],
   ];
-  execute(s, admin, { ...profile, slogan: "Jogar e evoluir", signature });
-  assert.equal(s.gamificationProfiles![0].slogan, "Jogar e evoluir");
+  execute(s, admin, { ...profile, signature });
   assert.deepEqual(s.gamificationProfiles![0].signature, signature);
   execute(s, admin, { ...profile, expectedVersion: 1 });
   assert.deepEqual(s.gamificationProfiles![0].signature, signature);
-  assert.equal(s.gamificationProfiles![0].slogan, "Jogar e evoluir");
   execute(s, admin, {
     ...profile,
     expectedVersion: 2,
-    slogan: "",
     signature: [],
   });
   assert.deepEqual(s.gamificationProfiles![0].signature, []);
   for (const patch of [
-    { slogan: "a".repeat(101) },
     { signature: [[{ x: -1, y: 0 }]] },
     { signature: [[{ x: 0, y: Infinity }]] },
     { signature: [[{ x: 0, y: 0, extra: true }]] },

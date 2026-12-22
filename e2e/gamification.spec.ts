@@ -44,6 +44,8 @@ test("admin preview saves slogan/signature, renders division cards and exports b
       phone: profile.phone,
       partner: profile.partner,
       photo,
+      cardNickname: "Parceiro do clube",
+      cardSlogan: "Joga com alma. Cresce com a equipa.",
     },
   });
   expect(updated.ok()).toBe(true);
@@ -86,12 +88,6 @@ test("admin preview saves slogan/signature, renders division cards and exports b
       .getByRole("article", { name: "Frente da carta", exact: true })
       .locator('image[aria-label^="Fotografia"]'),
   ).toHaveAttribute("href", photo);
-  await area
-    .getByLabel("Alcunha no verso", { exact: true })
-    .fill("Parceiro do clube");
-  await area
-    .getByLabel("Slogan da carta", { exact: true })
-    .fill("Joga com alma. Cresce com a equipa.");
   const signature = area.getByRole("img", {
     name: "Assinatura na carta",
     exact: true,
@@ -140,9 +136,10 @@ test("admin preview saves slogan/signature, renders division cards and exports b
   ).toBeVisible();
   const state = await (await page.request.get("/api/league")).json();
   expect(state.gamificationProfiles).toHaveLength(1);
-  expect(state.gamificationProfiles[0].slogan).toBe(
-    "Joga com alma. Cresce com a equipa.",
-  );
+  expect(
+    state.players.find((p: { cardSlogan?: string }) => p.cardSlogan)
+      ?.cardSlogan,
+  ).toBe("Joga com alma. Cresce com a equipa.");
   expect(state.gamificationProfiles[0].signature[0].length).toBeGreaterThan(1);
   expect(state.gamificationProfiles[0].social.bar).toBe(80);
   expect(state.gamificationSettings[0].backTitle).toBe("No clube Neiva");
@@ -171,9 +168,6 @@ test("admin preview saves slogan/signature, renders division cards and exports b
     .click();
   await page.reload();
   await openAdminSection(page, "Gamificação");
-  await expect(
-    area.getByLabel("Alcunha no verso", { exact: true }),
-  ).toHaveValue("Parceiro do clube");
   await area.getByRole("button", { name: /^Virar carta/ }).click();
   await page.setViewportSize({ width: 390, height: 844 });
   expect(
@@ -244,7 +238,6 @@ test("admin preview saves slogan/signature, renders division cards and exports b
       playerId: hidden.actor.playerId,
       expectedVersion: 1,
       expectedSettingsVersion: 1,
-      nickname: "Forbidden",
       avatar: state.gamificationProfiles[0].avatar,
       social: state.gamificationProfiles[0].social,
     },

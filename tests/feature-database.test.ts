@@ -399,7 +399,6 @@ test("additive feature collections preserve legacy data and private drafts acros
       playerId: player._id,
       expectedVersion: 0,
       expectedSettingsVersion: 0,
-      nickname: "Teste privado",
       avatar: defaultAvatar,
       social: defaultSocial,
     };
@@ -407,7 +406,7 @@ test("additive feature collections preserve legacy data and private drafts acros
       mutate(admin, gamificationCommand),
       mutate(secondCollector, {
         ...gamificationCommand,
-        nickname: "Outro teste",
+        social: { ...defaultSocial, bar: 1 },
       }),
     ]);
     assert.equal(

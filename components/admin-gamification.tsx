@@ -60,8 +60,8 @@ function Cards({ state, run, busy }: Props) {
   const player = players.find((p) => p._id === playerId),
     saved = state.gamificationProfiles?.find((p) => p.playerId === playerId);
   const live: CardDraft = {
-    nickname: saved?.nickname ?? "",
-    slogan: saved?.slogan ?? "",
+    nickname: player?.cardNickname ?? "",
+    slogan: player?.cardSlogan ?? "",
     signature: saved?.signature ?? [],
     avatar: saved?.avatar ?? defaultAvatar,
     overall: saved?.overall,
@@ -126,8 +126,6 @@ function Cards({ state, run, busy }: Props) {
         playerId,
         expectedVersion: value.version,
         expectedSettingsVersion: value.settingsVersion,
-        nickname: value.nickname,
-        slogan: value.slogan,
         signature: value.signature,
         avatar: value.avatar,
         social: value.social,
@@ -322,26 +320,9 @@ function Cards({ state, run, busy }: Props) {
                 </button>
               </div>
             )}
-            <label>
-              Alcunha no verso
-              <input
-                disabled={busy}
-                maxLength={40}
-                value={value.nickname}
-                onChange={(e) => change({ nickname: e.target.value })}
-              />
-            </label>
-            <label>
-              Slogan da carta
-              <textarea
-                disabled={busy}
-                maxLength={100}
-                rows={3}
-                value={value.slogan}
-                placeholder="Escolhe a frase que te representa"
-                onChange={(e) => change({ slogan: e.target.value })}
-              />
-            </label>
+            <p className="muted">
+              A alcunha e o slogan são escritos pelo jogador no Perfil.
+            </p>
             <CardSignature
               value={value.signature}
               disabled={busy}

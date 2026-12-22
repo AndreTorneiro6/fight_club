@@ -41,8 +41,6 @@ const schema = z.discriminatedUnion("type", [
       playerId: z.string().min(1).max(100),
       expectedVersion: z.number().int().min(0),
       expectedSettingsVersion: z.number().int().min(0),
-      nickname: z.string().trim().max(40),
-      slogan: z.string().trim().max(100).optional(),
       signature: z
         .array(
           z
@@ -162,8 +160,9 @@ export function executeGamification(
       _id: existing?._id ?? randomUUID(),
       playerId: cmd.playerId,
       version,
-      nickname: cmd.nickname,
-      slogan: cmd.slogan ?? existing?.slogan ?? "",
+      // Written by the player now (profile.save); old values are only kept.
+      nickname: existing?.nickname ?? "",
+      slogan: existing?.slogan ?? "",
       signature: cmd.signature ?? existing?.signature ?? [],
       avatar: cmd.avatar,
       social: cmd.social,

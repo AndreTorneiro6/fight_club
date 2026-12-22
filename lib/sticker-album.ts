@@ -398,16 +398,16 @@ export function stickerAlbumView(
             player?.position === topPosition,
           teamOfWeek: false,
         },
-        ...(profile
-          ? {
-              back: {
-                nickname: profile.nickname,
-                slogan: profile.slogan,
+        back: {
+          nickname: player?.cardNickname ?? "",
+          slogan: player?.cardSlogan ?? "",
+          ...(profile
+            ? {
                 signature: profile.signature,
                 social: { ...profile.social },
-              },
-            }
-          : {}),
+              }
+            : {}),
+        },
         count,
         reserved,
         availableDuplicates: Math.max(0, count - 1 - reserved),

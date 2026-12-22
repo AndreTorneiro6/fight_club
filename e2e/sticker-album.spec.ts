@@ -221,8 +221,6 @@ test("private album supports daily packs, concurrent settings and one-time club 
       playerId: owned.playerId,
       expectedVersion: existing?.version ?? 0,
       expectedSettingsVersion: league.gamificationSettings[0]?.version ?? 0,
-      nickname: "Cromo de teste",
-      slogan: "O verso também faz parte da coleção",
       signature: [
         [
           { x: 0.1, y: 0.2 },
@@ -253,14 +251,7 @@ test("private album supports daily packs, concurrent settings and one-time club 
   await preview.getByRole("button", { name: "Verso", exact: true }).click();
   await expect(preview.locator('[aria-label="Frente do cromo"]')).toBeHidden();
   await expect(preview.locator('[aria-label="Verso do cromo"]')).toBeVisible();
-  await expect(
-    preview.locator("blockquote", {
-      hasText: "O verso também faz parte da coleção",
-    }),
-  ).toBeVisible();
-  await expect(
-    preview.getByText("Cromo de teste", { exact: true }),
-  ).toBeVisible();
+  await expect(preview.getByRole("img", { name: "Assinatura" })).toBeVisible();
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Obter vale", exact: true }).click();
   await expect(page.getByText(/Vale disponível — apresenta/)).toBeVisible();
