@@ -841,7 +841,10 @@ function executeCommand(
     return executeAdminTest(s, actor, raw, timestamp);
   if (featureType.startsWith("admin.placement."))
     return executePlacement(s, actor, raw, timestamp);
-  if (featureType.startsWith("admin.gamification."))
+  if (
+    featureType.startsWith("admin.gamification.") ||
+    featureType === "gamification.profile.save"
+  )
     return executeGamification(s, actor, raw, timestamp);
   if (featureType.startsWith("admin.sponsors."))
     return executeSponsors(s, actor, raw, timestamp);

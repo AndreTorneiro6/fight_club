@@ -2,7 +2,10 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import type { State, Actor } from "./types";
 import { ensure } from "./rules";
-import { defaultGamificationSettings } from "./gamification-types";
+import {
+  defaultAvatar,
+  defaultGamificationSettings,
+} from "./gamification-types";
 import { cromoBadgeIds, playerTypes } from "./cromo-extras";
 const color = z.string().regex(/^#[a-fA-F0-9]{6}$/, "Cor inválida.");
 const score = z.number().int().min(0).max(99);
@@ -22,6 +25,56 @@ const extras = z
       .optional(),
   })
   .strict();
+const avatar = z
+  .object({
+    skin: color,
+    hairColor: color,
+    shirt: color,
+    background: color,
+    hair: z.enum(["short", "wave", "long", "bald"]),
+    expression: z.enum(["smile", "focused"]),
+    glasses: z.boolean(),
+    beard: z.boolean(),
+  })
+  .strict();
+const cardFields = {
+  expectedVersion: z.number().int().min(0),
+  expectedSettingsVersion: z.number().int().min(0),
+  signature: z
+    .array(
+      z
+        .array(
+          z
+            .object({
+              x: z.number().min(0).max(1),
+              y: z.number().min(0).max(1),
+            })
+            .strict(),
+        )
+        .min(1)
+        .max(160),
+    )
+    .max(40)
+    .optional(),
+  social: z
+    .object({ bar: score, banter: score, partner: score, fairplay: score })
+    .strict(),
+  // Omitted keeps the saved value; null returns it to automatic.
+  overall: score.nullable().optional(),
+  attributes: z
+    .object({
+      speed: score,
+      smash: score,
+      lob: score,
+      volley: score,
+      defense: score,
+      physic: score,
+    })
+    .strict()
+    .nullable()
+    .optional(),
+  extras: extras.optional(),
+};
 const schema = z.discriminatedUnion("type", [
   z
     .object({
@@ -39,55 +92,13 @@ const schema = z.discriminatedUnion("type", [
     .object({
       type: z.literal("admin.gamification.profile"),
       playerId: z.string().min(1).max(100),
-      expectedVersion: z.number().int().min(0),
-      expectedSettingsVersion: z.number().int().min(0),
-      signature: z
-        .array(
-          z
-            .array(
-              z
-                .object({
-                  x: z.number().min(0).max(1),
-                  y: z.number().min(0).max(1),
-                })
-                .strict(),
-            )
-            .min(1)
-            .max(160),
-        )
-        .max(40)
-        .optional(),
-      avatar: z
-        .object({
-          skin: color,
-          hairColor: color,
-          shirt: color,
-          background: color,
-          hair: z.enum(["short", "wave", "long", "bald"]),
-          expression: z.enum(["smile", "focused"]),
-          glasses: z.boolean(),
-          beard: z.boolean(),
-        })
-        .strict(),
-      social: z
-        .object({ bar: score, banter: score, partner: score, fairplay: score })
-        .strict(),
-      // Omitted keeps the saved value; null returns it to automatic.
-      overall: score.nullable().optional(),
-      attributes: z
-        .object({
-          speed: score,
-          smash: score,
-          lob: score,
-          volley: score,
-          defense: score,
-          physic: score,
-        })
-        .strict()
-        .nullable()
-        .optional(),
-      extras: extras.optional(),
+      ...cardFields,
+      avatar,
     })
+    .strict(),
+  // The player's own card: no playerId, the target is always the actor.
+  z
+    .object({ type: z.literal("gamification.profile.save"), ...cardFields })
     .strict(),
 ]);
 export function executeGamification(
@@ -96,8 +107,13 @@ export function executeGamification(
   raw: unknown,
   timestamp = Date.now(),
 ) {
+  const own =
+    !!raw &&
+    typeof raw === "object" &&
+    "type" in raw &&
+    raw.type === "gamification.profile.save";
   ensure(
-    actor.role === "admin",
+    own || actor.role === "admin",
     "A gamificação está em teste privado para administradores.",
     403,
   );
@@ -134,10 +150,13 @@ export function executeGamification(
       "Os nomes dos atributos foram alterados. Revê as definições antes de guardar o cartão.",
       409,
     );
+    const playerId =
+      cmd.type === "admin.gamification.profile" ? cmd.playerId : actor.playerId;
     ensure(
       state.players.some(
         (p) =>
-          p._id === cmd.playerId &&
+          p._id === playerId &&
+          (actor.role === "admin" || (p.status === "active" && !p.spectator)) &&
           p.status !== "removed" &&
           !p.awaitingApproval &&
           !p.registrationRejectedAt,
@@ -147,24 +166,36 @@ export function executeGamification(
     );
     state.gamificationProfiles ??= [];
     const existing = state.gamificationProfiles.find(
-      (p) => p.playerId === cmd.playerId,
+      (p) => p.playerId === playerId,
     );
     ensure(
       (existing?.version ?? 0) === cmd.expectedVersion,
-      "Este cartão foi alterado por outro administrador. O rascunho foi mantido.",
+      "Este cartão foi alterado noutra sessão. O rascunho foi mantido.",
       409,
     );
     previous = existing ?? null;
     version = (existing?.version ?? 0) + 1;
+    // Vale Tudo is awarded by admins: a player's save keeps the saved value.
+    let savedExtras = cmd.extras ?? existing?.extras;
+    if (cmd.type === "gamification.profile.save" && cmd.extras) {
+      const badges = { ...cmd.extras.badges };
+      delete badges["vale-tudo"];
+      const awarded = existing?.extras?.badges?.["vale-tudo"];
+      if (awarded !== undefined) badges["vale-tudo"] = awarded;
+      savedExtras = { ...cmd.extras, badges };
+    }
     const updated = {
       _id: existing?._id ?? randomUUID(),
-      playerId: cmd.playerId,
+      playerId,
       version,
       // Written by the player now (profile.save); old values are only kept.
       nickname: existing?.nickname ?? "",
       slogan: existing?.slogan ?? "",
       signature: cmd.signature ?? existing?.signature ?? [],
-      avatar: cmd.avatar,
+      avatar:
+        cmd.type === "admin.gamification.profile"
+          ? cmd.avatar
+          : (existing?.avatar ?? defaultAvatar),
       social: cmd.social,
       overall:
         cmd.overall === undefined
@@ -174,14 +205,14 @@ export function executeGamification(
         cmd.attributes === undefined
           ? existing?.attributes
           : (cmd.attributes ?? undefined),
-      extras: cmd.extras ?? existing?.extras,
+      extras: savedExtras,
       createdAt: existing?.createdAt ?? now,
       updatedAt: now,
       updatedBy: actor.userId,
     };
     next = updated;
     state.gamificationProfiles = [
-      ...state.gamificationProfiles.filter((p) => p.playerId !== cmd.playerId),
+      ...state.gamificationProfiles.filter((p) => p.playerId !== playerId),
       updated,
     ];
   }

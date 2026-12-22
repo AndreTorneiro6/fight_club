@@ -17,3 +17,4 @@ test-results/
 .deployed-revision
 .deployed-image
 .deploy-env-*
+.gstack/

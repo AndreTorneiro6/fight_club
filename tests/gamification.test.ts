@@ -68,7 +68,7 @@ test("gamification profiles are private, versioned, audited and never alter comp
   assert.equal(JSON.parse(s.audit[1].details).before.social.partner, 90);
   assert.throws(
     () => execute(s, admin, { ...profile, expectedVersion: 1 }),
-    /outro administrador/,
+    /noutra sessão/,
   );
   assert.equal(s.gamificationProfiles![0].social.partner, 10);
 });
@@ -79,8 +79,10 @@ test("admin in player workspace cannot create or edit profiles or settings", () 
   execute(s, admin, profile);
   execute(s, admin, settings);
   filterFeatureView(s, player);
-  assert.deepEqual(s.gamificationProfiles, []);
-  assert.deepEqual(s.gamificationSettings, []);
+  assert.ok(
+    s.gamificationProfiles!.every((p) => p.playerId === player.playerId),
+  );
+  assert.ok(s.gamificationSettings!.every((x) => !("updatedBy" in x)));
   assert.deepEqual(s.audit, []);
 });
 test("avatar colors, enums and social scores are strictly validated", () => {

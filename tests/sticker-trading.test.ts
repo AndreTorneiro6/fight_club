@@ -670,7 +670,7 @@ test("an archived published collection remains readable when a new private seaso
   assert.equal(publicState.stickerAccess!.enabled, true);
 });
 
-test("album reverse projects saved social fields for administrators without profile metadata or public disclosure", () => {
+test("album reverse projects saved social fields for every viewer without profile metadata", () => {
   const s = state();
   s.gamificationSettings = [
     {
@@ -717,12 +717,11 @@ test("album reverse projects saved social fields for administrators without prof
   assert.equal(management.backSettings!.backTitle, "Vale Neiva");
   assert.equal(management.backSettings!.backIcon, "♛");
   assert.equal("updatedBy" in management.backSettings!, false);
-  const publicView = stickerAlbumView(s, a, now);
-  assert.equal(publicView.backSettings, undefined);
-  // Players see only what players wrote; ratings and signature stay private.
-  assert.ok(
-    publicView.roster.every(
-      (card) => Object.keys(card.back!).sort().join() === "nickname,slogan",
-    ),
-  );
+  const publicView = stickerAlbumView(s, a, now),
+    shown = publicView.roster.find((card) => card.playerId === "p1")!;
+  assert.equal(publicView.backSettings!.backTitle, "Vale Neiva");
+  assert.equal("updatedBy" in publicView.backSettings!, false);
+  assert.equal(shown.back!.social!.partner, 22);
+  assert.equal(shown.back!.signature!.length, 1);
+  assert.equal("updatedBy" in shown.back!, false);
 });

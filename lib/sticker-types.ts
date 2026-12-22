@@ -73,7 +73,7 @@ export interface StickerAlbumView {
     photo: string;
     division: string;
     divisionCode: string;
-    /** Nickname and slogan come from the player; the rest is admin-only. */
+    /** Everything here is visible to whoever can see the album. */
     back?: Pick<GamificationProfile, "nickname" | "slogan"> &
       Partial<Pick<GamificationProfile, "signature" | "social">>;
     count: number;

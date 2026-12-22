@@ -415,8 +415,15 @@ test("additive feature collections preserve legacy data and private drafts acros
     );
     assert.equal((await readState(db)).gamificationProfiles?.length, 1);
     assert.equal((await view(admin)).gamificationProfiles?.length, 1);
-    assert.deepEqual((await view(actor)).gamificationProfiles, []);
-    assert.deepEqual((await view(actor)).gamificationSettings, []);
+    assert.deepEqual(
+      (await view(actor)).gamificationProfiles!.map((p) => p.playerId),
+      [actor.playerId],
+    );
+    assert.ok(
+      (await view(actor)).gamificationSettings!.every(
+        (x) => !("updatedBy" in x),
+      ),
+    );
     await assert.rejects(
       mutate(actor, { ...gamificationCommand, expectedVersion: 1 }),
       { status: 403 },

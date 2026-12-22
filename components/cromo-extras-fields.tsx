@@ -22,6 +22,15 @@ const attributeLabels = {
   defense: "Defesa",
   physic: "Físico",
 };
+/** The server only accepts years in range; drop half-typed ones. */
+export const savableExtras = (extras: CromoExtras): CromoExtras => ({
+  ...extras,
+  history: Object.fromEntries(
+    Object.entries(extras.history ?? {}).filter(
+      ([, year]) => year >= 2000 && year <= 2100,
+    ),
+  ),
+});
 const clamp = (value: string) => Math.max(0, Math.min(99, Number(value) || 0));
 
 /** Front rating, attributes, badges, player type and division history. */
@@ -29,10 +38,13 @@ export default function CromoExtrasFields({
   value,
   disabled,
   onChange,
+  player,
 }: {
   value: CardOverrides;
   disabled: boolean;
   onChange: (patch: Partial<CardOverrides>) => void;
+  /** The player's own form: admin-only badges are not offered. */
+  player?: boolean;
 }) {
   const extras = value.extras;
   const patch = (next: Partial<CromoExtras>) =>
@@ -95,28 +107,30 @@ export default function CromoExtrasFields({
       </fieldset>
       <fieldset disabled={disabled} className="stack">
         <legend>Distintivos</legend>
-        {cromoBadgeIds.map((id) => (
-          <label key={id}>
-            {cromoBadges[id]}
-            <select
-              value={
-                extras.badges?.[id] === undefined
-                  ? ""
-                  : String(extras.badges[id])
-              }
-              onChange={(e) => {
-                const badges = { ...extras.badges };
-                if (e.target.value === "") delete badges[id];
-                else badges[id] = e.target.value === "true";
-                patch({ badges });
-              }}
-            >
-              <option value="">Automático</option>
-              <option value="true">Atribuído</option>
-              <option value="false">Retirado</option>
-            </select>
-          </label>
-        ))}
+        {cromoBadgeIds
+          .filter((id) => !player || id !== "vale-tudo")
+          .map((id) => (
+            <label key={id}>
+              {cromoBadges[id]}
+              <select
+                value={
+                  extras.badges?.[id] === undefined
+                    ? ""
+                    : String(extras.badges[id])
+                }
+                onChange={(e) => {
+                  const badges = { ...extras.badges };
+                  if (e.target.value === "") delete badges[id];
+                  else badges[id] = e.target.value === "true";
+                  patch({ badges });
+                }}
+              >
+                <option value="">Automático</option>
+                <option value="true">Atribuído</option>
+                <option value="false">Retirado</option>
+              </select>
+            </label>
+          ))}
       </fieldset>
       <fieldset disabled={disabled} className="stack">
         <legend>Tipo de jogador</legend>

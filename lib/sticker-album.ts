@@ -358,12 +358,9 @@ export function stickerAlbumView(
             row.userId === actor.userId &&
             row.stickerPlayerId === card.playerId,
         )?.reserved ?? 0;
-      const profile =
-        actor.role === "admin"
-          ? state.gamificationProfiles?.find(
-              (profile) => profile.playerId === card.playerId,
-            )
-          : undefined;
+      const profile = state.gamificationProfiles?.find(
+        (profile) => profile.playerId === card.playerId,
+      );
       const matches = season
         ? competitiveStickerMatches(state, card.playerId, season._id)
         : [];
@@ -413,16 +410,11 @@ export function stickerAlbumView(
         availableDuplicates: Math.max(0, count - 1 - reserved),
       };
     }),
-    ...(actor.role === "admin"
-      ? {
-          backSettings: {
-            backTitle: backSettings.backTitle,
-            backIcon:
-              backSettings.backIcon ?? defaultGamificationSettings.backIcon,
-            labels: { ...backSettings.labels },
-          },
-        }
-      : {}),
+    backSettings: {
+      backTitle: backSettings.backTitle,
+      backIcon: backSettings.backIcon ?? defaultGamificationSettings.backIcon,
+      labels: { ...backSettings.labels },
+    },
     ownPacks,
     ownRewards: (state.stickerRewards ?? []).filter(
       (r) => r.userId === actor.userId,
