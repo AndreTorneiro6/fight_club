@@ -19,12 +19,14 @@ import { useEngagement } from "./engagement-client";
 import LeagueCardArtwork from "./league-card-artwork";
 import CardSignature from "./card-signature";
 import AdminCoins from "./admin-coins";
+import AdminBadges from "./admin-badges";
 import { exportTwoSidedCard } from "./gamification-export";
 import styles from "./gamification.module.css";
 type Props = {
   state: View;
   run: (command: unknown, message?: string) => Promise<unknown>;
   busy: boolean;
+  refresh: () => Promise<void>;
 };
 type CardDraft = CardOverrides & {
   nickname: string;
@@ -352,6 +354,7 @@ function Cards({ state, run, busy }: Props) {
               Definições.
             </small>
             <CromoExtrasFields
+              names={settings.badges}
               value={value}
               disabled={busy}
               onChange={change}
@@ -561,6 +564,7 @@ export default function AdminGamification(
       </div>
       <div hidden={tab !== "settings"}>
         <SettingsEditor {...props} />
+        <AdminBadges {...props} />
       </div>
     </section>
   );

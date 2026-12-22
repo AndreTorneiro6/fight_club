@@ -12,6 +12,7 @@ import CromoExtrasFields, {
   type CardOverrides,
 } from "./cromo-extras-fields";
 import CardSignature from "./card-signature";
+import styles from "./my-cromo.module.css";
 
 type Draft = CardOverrides & {
   signature: NonNullable<GamificationProfile["signature"]>;
@@ -63,7 +64,7 @@ export default function MyCromo({
   }
   return (
     <form
-      className="stack"
+      className={`stack ${styles.form}`}
       onSubmit={(e) => {
         e.preventDefault();
         void save().catch(() => {});
@@ -106,6 +107,7 @@ export default function MyCromo({
       </fieldset>
       <CromoExtrasFields
         player
+        names={settings.badges}
         value={value}
         disabled={busy}
         onChange={change}

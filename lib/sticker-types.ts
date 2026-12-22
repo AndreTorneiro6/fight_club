@@ -60,7 +60,7 @@ export interface StickerAlbumView {
   seasons?: { id: string; name: string; active: boolean }[];
   backSettings?: Pick<
     GamificationSettings,
-    "backTitle" | "backIcon" | "labels"
+    "backTitle" | "backIcon" | "labels" | "badges"
   >;
   trading?: import("./sticker-trade-types").StickerTradingView;
   season: { _id: string; name: string; active?: boolean } | null;

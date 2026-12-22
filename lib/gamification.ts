@@ -90,6 +90,17 @@ const schema = z.discriminatedUnion("type", [
     .strict(),
   z
     .object({
+      type: z.literal("admin.gamification.badge"),
+      expectedVersion: z.number().int().min(0),
+      badge: z.enum(cromoBadgeIds),
+      // Empty returns to the name drawn on the template.
+      name: z.string().trim().max(24),
+      // Omitted keeps the image; null returns to the template art.
+      image: z.string().uuid().nullable().optional(),
+    })
+    .strict(),
+  z
+    .object({
       type: z.literal("admin.gamification.profile"),
       playerId: z.string().min(1).max(100),
       ...cardFields,
@@ -133,11 +144,40 @@ export function executeGamification(
     version = settings.version + 1;
     const updated = {
       ...fields,
+      ...(settings.badges ? { badges: settings.badges } : {}),
       backIcon:
         fields.backIcon ??
         settings.backIcon ??
         defaultGamificationSettings.backIcon,
       _id: "gamification",
+      version,
+      updatedAt: now,
+      updatedBy: actor.userId,
+    };
+    next = updated;
+    state.gamificationSettings = [updated];
+  } else if (cmd.type === "admin.gamification.badge") {
+    ensure(
+      cmd.expectedVersion === settings.version,
+      "As definições foram alteradas por outro administrador. O rascunho foi mantido.",
+      409,
+    );
+    const image =
+      cmd.image === undefined
+        ? settings.badges?.[cmd.badge]?.image
+        : (cmd.image ?? undefined);
+    const badges = { ...settings.badges };
+    if (cmd.name || image)
+      badges[cmd.badge] = {
+        ...(cmd.name ? { name: cmd.name } : {}),
+        ...(image ? { image } : {}),
+      };
+    else delete badges[cmd.badge];
+    previous = settings;
+    version = settings.version + 1;
+    const updated = {
+      ...settings,
+      badges,
       version,
       updatedAt: now,
       updatedBy: actor.userId,

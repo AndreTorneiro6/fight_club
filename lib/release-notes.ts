@@ -1,6 +1,16 @@
 /** Every release increments package.json and adds an immutable entry here. */
-export const applicationVersion = "2.10.0";
+export const applicationVersion = "2.11.0";
 export const releaseNotes = [
+  {
+    version: "2.11.0",
+    date: "2026-12-22",
+    title: "Distintivos à medida do clube",
+    changes: [
+      "O administrador pode mudar o nome e a imagem de cada um dos oito distintivos, em Gamificação → Definições.",
+      "Os vistos aparecem apenas nos distintivos conquistados e a arte dos cromos foi limpa.",
+      "O formulário O meu cromo ficou mais compacto no Perfil.",
+    ],
+  },
   {
     version: "2.10.0",
     date: "2026-12-22",

@@ -414,6 +414,7 @@ export function stickerAlbumView(
       backTitle: backSettings.backTitle,
       backIcon: backSettings.backIcon ?? defaultGamificationSettings.backIcon,
       labels: { ...backSettings.labels },
+      badges: { ...backSettings.badges },
     },
     ownPacks,
     ownRewards: (state.stickerRewards ?? []).filter(

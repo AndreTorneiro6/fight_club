@@ -282,13 +282,26 @@ function ExpandedPlayerSticker({
           {cromoBadgeIds.map((key) => {
             const active =
               !concealed && (extras?.badges?.[key] ?? automatic[key] ?? false);
+            const custom = socialLabels?.badges?.[key];
             return (
-              <figure key={key} data-active={active}>
+              <figure
+                key={key}
+                data-active={active}
+                data-custom={!!custom?.image}
+              >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={`/cromos/detail/badge-${key}.webp`}
-                  alt={cromoBadges[key]}
+                  src={
+                    custom?.image
+                      ? `/api/badges/${custom.image}`
+                      : `/cromos/detail/badge-${key}.webp`
+                  }
+                  alt={custom?.name ?? cromoBadges[key]}
                 />
+                {custom?.name && (
+                  // Drawn over the ribbon, which has the old name baked in.
+                  <span aria-hidden="true">{custom.name}</span>
+                )}
                 <figcaption className={styles.srOnly}>
                   {active ? "Conquistado" : "Por conquistar"}
                 </figcaption>
