@@ -1,6 +1,14 @@
 /** Every release increments package.json and adds an immutable entry here. */
-export const applicationVersion = "2.8.9";
+export const applicationVersion = "2.8.10";
 export const releaseNotes = [
+  {
+    version: "2.8.10",
+    date: "2026-12-22",
+    title: "Cromos como os modelos, sem deslocamento",
+    changes: [
+      "O cromo ampliado usa agora a arte dos modelos do clube em Ouro, Prata e Bronze e ajusta-se ao ecrã, frente e verso, sem precisar de deslocar.",
+    ],
+  },
   {
     version: "2.8.9",
     date: "2026-12-22",

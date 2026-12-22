@@ -40,3 +40,7 @@ Referência: `templates/cromo_prata_bronze.jpeg`
 ## Verificação
 
 Teste de igualdade binária dos originais e geometria dos campos. Comparação no navegador de cada cromo renderizado contra o JPEG original: zero píxeis alterados fora dos campos dinâmicos, fotografia e dois recortes competitivos, com pequena margem para antialias. Verifica valores 0–99, nome completo dentro da moldura, fotos privadas, exportação das duas faces, cromo pessoal, filtros e caderneta privada/saquetas/ampliação/recompensas. As operações de teste usam apenas dados da demonstração isolada, sem alterar coleções reais.
+
+## Cromo ampliado (22 dezembro 2026)
+
+`scripts/build-cromo-detail-art.py` (OpenCV, execução local) apaga o jogador e os valores de exemplo de `templates/caderneta/Pasted image (5|8|10).png` e recorta quatro distintivos. Os valores reais são texto HTML posicionado em percentagem sobre a arte, dimensionado em `cqw`.

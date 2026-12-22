@@ -57,8 +57,10 @@ const expandedAttributeLabels = [
 function ExpandedPlayerSticker({
   player,
   socialLabels,
+  season,
   face,
 }: {
+  season?: string;
   player: StickerAlbumView["roster"][number];
   socialLabels?: StickerAlbumView["backSettings"];
   face: "front" | "back";
@@ -91,6 +93,15 @@ function ExpandedPlayerSticker({
     .slice(0, 2)
     .map((part) => part[0])
     .join("");
+  const art = (side: "front" | "back") => (
+    // Decorative template art; every value on it is real text above.
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      className={styles.detailArt}
+      src={`/cromos/detail/${theme}-${side}.webp`}
+      alt=""
+    />
+  );
   const portrait = (label: string) => (
     <div className={styles.detailPortrait} aria-label={label}>
       {!concealed && player.photo ? (
@@ -106,6 +117,14 @@ function ExpandedPlayerSticker({
       )}
     </div>
   );
+  const shown = (value: number | string) => (concealed ? "—" : value);
+  const name = concealed ? "CROMO POR DESCOBRIR" : player.name;
+  const badges = [
+    ["champion", "Rei do campo", !!stats?.champion],
+    ["vale-tudo", "Vale tudo", !!stats?.teamOfWeek],
+    ["profile", "Perfil completo", !!player.back],
+    ["trade", "Troca de cromos", (player.count ?? 0) > 1],
+  ] as const;
   return (
     <article
       className={styles.expandedCromo}
@@ -115,136 +134,144 @@ function ExpandedPlayerSticker({
       aria-label={`Cromo detalhado de ${player.name}`}
     >
       <section className={styles.detailFace} aria-label="Frente do cromo">
-        <header className={styles.detailBrand}>FIGHT CLUB · PADEL</header>
-        <div className={styles.detailHero}>
-          <div className={styles.detailRating}>
-            <strong>
-              {concealed ? "—" : (player.assessment?.overall ?? "—")}
-            </strong>
-            <span>RATING COMPETITIVO</span>
-          </div>
-          {portrait(`Frente de ${player.name}`)}
-          <div className={styles.detailDivision}>
-            <small>DIVISÃO ATUAL</small>
-            <strong>{player.division.toUpperCase()}</strong>
-            <span>FIGHT CLUB</span>
-          </div>
+        {art("front")}
+        <div className={styles.detailRating}>
+          <strong>{shown(player.assessment?.overall ?? "—")}</strong>
+          <b>{concealed ? "" : initials}</b>
+          <span>
+            RATING
+            <br />
+            COMPETITIVO
+          </span>
         </div>
-        <h3 className={styles.detailName}>
-          {concealed ? "CROMO POR DESCOBRIR" : player.name}
+        {portrait(`Frente de ${player.name}`)}
+        <div className={styles.detailSeason}>
+          <small>ÉPOCA</small>
+          <strong>{season ?? "—"}</strong>
+          <span>{player.division.toUpperCase()}</span>
+        </div>
+        <h3
+          className={styles.detailName}
+          style={{
+            fontSize: `min(10.4cqw, ${Math.floor(130 / name.length)}cqw)`,
+          }}
+        >
+          {name}
         </h3>
-        <div className={styles.detailFrontBody}>
-          <section aria-label="Atributos de padel">
-            <h4>ATRIBUTOS PADEL</h4>
-            <dl className={styles.detailAttributes}>
-              {expandedAttributeLabels.map(([key, label]) => (
-                <div key={key}>
-                  <dt>{label}</dt>
-                  <dd>{concealed ? "—" : (attributes?.[key] ?? "—")}</dd>
-                </div>
-              ))}
-            </dl>
-          </section>
-          <section className={styles.detailStats} aria-label="Estatísticas">
-            <h4>VITÓRIAS E DERROTAS</h4>
-            <dl>
-              <div>
-                <dt>Jogos</dt>
-                <dd>{concealed ? "—" : (stats?.played ?? 0)}</dd>
+        <section aria-label="Atributos de padel">
+          <h4 className={styles.srOnly}>ATRIBUTOS PADEL</h4>
+          <dl className={styles.detailAttributes}>
+            {expandedAttributeLabels.map(([key, label]) => (
+              <div key={key}>
+                <dt>{label}</dt>
+                <dd>{shown(attributes?.[key] ?? "—")}</dd>
               </div>
-              <div>
-                <dt>Vitórias</dt>
-                <dd>{concealed ? "—" : (stats?.won ?? 0)}</dd>
+            ))}
+          </dl>
+        </section>
+        <section aria-label="Estatísticas">
+          <h4 className={styles.srOnly}>VITÓRIAS E DERROTAS</h4>
+          <dl className={styles.detailResults}>
+            {(
+              [
+                ["Jogos", stats?.played ?? 0],
+                ["Vitórias", stats?.won ?? 0],
+                ["Derrotas", losses],
+                ["Win rate", `${winRate}%`],
+              ] as const
+            ).map(([label, value]) => (
+              <div key={label}>
+                <dt className={styles.srOnly}>{label}</dt>
+                <dd>{shown(value)}</dd>
               </div>
-              <div>
-                <dt>Derrotas</dt>
-                <dd>{concealed ? "—" : losses}</dd>
+            ))}
+          </dl>
+          <dl className={styles.detailClub}>
+            {(
+              [
+                ["Ataques", stats?.attacks ?? 0],
+                ["Defesas", stats?.defenses ?? 0],
+                ["Fair play", social?.fairplay ?? "—"],
+              ] as const
+            ).map(([label, value]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{shown(value)}</dd>
               </div>
-              <div>
-                <dt>Win rate</dt>
-                <dd>{concealed ? "—" : `${winRate}%`}</dd>
-              </div>
-            </dl>
-            <h4>ÚLTIMAS JORNADAS</h4>
-            <div className={styles.detailForm}>
-              {concealed || !stats?.recent.length
-                ? "—"
-                : stats.recent.map((result, index) => (
-                    <span data-result={result} key={`${result}-${index}`}>
-                      {result}
-                    </span>
-                  ))}
-            </div>
-          </section>
-        </div>
-        <footer>NEIVA PADEL CLUB</footer>
+            ))}
+          </dl>
+          <h4 className={styles.srOnly}>ÚLTIMAS JORNADAS</h4>
+          <div className={styles.detailForm}>
+            {concealed || !stats?.recent.length
+              ? "—"
+              : stats.recent.slice(-5).map((result, index) => (
+                  <span data-result={result} key={`${result}-${index}`}>
+                    {result}
+                  </span>
+                ))}
+          </div>
+        </section>
+        <span className={styles.detailLeague}>DIVISÕES DA LIGA</span>
       </section>
       <section className={styles.detailFace} aria-label="Verso do cromo">
-        <header className={styles.detailBrand}>FIGHT CLUB · PADEL</header>
+        {art("back")}
         <strong className={styles.detailBackTitle}>
           <span aria-hidden="true">{socialLabels?.backIcon ?? "⚡"}</span>
           {socialLabels?.backTitle || "VALE TUDO"}
         </strong>
-        <div className={styles.detailBackHero}>
-          <blockquote>
-            “
-            {player.back?.slogan ||
-              "MAIS JOGOS, MELHORES AMIGOS, MAIS HISTÓRIAS"}
-            ”
-          </blockquote>
-          {portrait(`Verso de ${player.name}`)}
-          <span>{player.back?.nickname || player.name}</span>
-        </div>
+        {portrait(`Verso de ${player.name}`)}
+        <blockquote className={styles.detailQuote}>
+          “
+          {player.back?.slogan || "MAIS JOGOS, MELHORES AMIGOS, MAIS HISTÓRIAS"}
+          ”
+        </blockquote>
+        <span className={styles.detailSignature}>
+          {player.back?.nickname || player.name}
+        </span>
         <section className={styles.detailBadges} aria-label="Distintivos">
-          <h4>DISTINTIVOS</h4>
-          <div>
-            <span data-active={!!stats?.champion}>
-              ♛<small>REI DO CAMPO</small>
-            </span>
-            <span data-active={!!stats?.teamOfWeek}>
-              ★<small>VALE TUDO</small>
-            </span>
-            <span data-active={!!player.back}>
-              ✓<small>PERFIL COMPLETO</small>
-            </span>
-            <span data-active={(player.count ?? 0) > 1}>
-              ⇄<small>TROCA DE CROMOS</small>
-            </span>
-          </div>
+          <h4 className={styles.srOnly}>DISTINTIVOS</h4>
+          {badges.map(([key, label, active]) => (
+            <figure key={key} data-active={active}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`/cromos/detail/badge-${key}.webp`} alt={label} />
+              <figcaption className={styles.srOnly}>
+                {active ? "Conquistado" : "Por conquistar"}
+              </figcaption>
+            </figure>
+          ))}
         </section>
-        <div className={styles.detailBackBody}>
-          <section>
-            <h4>ATRIBUTOS VALE TUDO</h4>
-            <dl className={styles.detailSocial}>
-              {socialRows.map(([key, label]) => {
-                const value = concealed ? null : social?.[key];
-                return (
-                  <div key={key}>
-                    <dt>{label}</dt>
-                    <dd>
-                      <span style={{ width: `${value ?? 0}%` }} />
-                      <strong>{value ?? "—"}</strong>
-                    </dd>
-                  </div>
-                );
-              })}
-            </dl>
-          </section>
-          <aside className={styles.detailReputation}>
-            <small>REPUTAÇÃO</small>
-            <strong>{reputation ?? "—"}</strong>
-            <span>
-              {reputation === null
-                ? "POR DESCOBRIR"
-                : reputation >= 85
-                  ? "LENDÁRIO"
-                  : reputation >= 65
-                    ? "GUERREIRO"
-                    : "COMPETIDOR"}
-            </span>
-          </aside>
+        <section aria-label="Atributos Vale Tudo">
+          <h4 className={styles.srOnly}>ATRIBUTOS VALE TUDO</h4>
+          <dl className={styles.detailSocial}>
+            {socialRows.map(([key, label]) => {
+              const value = concealed ? null : social?.[key];
+              return (
+                <div key={key}>
+                  <dt>{label}</dt>
+                  <dd>
+                    <span>
+                      <i style={{ width: `${value ?? 0}%` }} />
+                    </span>
+                    <strong>{value ?? "—"}</strong>
+                  </dd>
+                </div>
+              );
+            })}
+          </dl>
+        </section>
+        <span className={styles.detailRank}>
+          {reputation === null || concealed
+            ? "POR DESCOBRIR"
+            : reputation >= 85
+              ? "LENDÁRIO"
+              : reputation >= 65
+                ? "GUERREIRO"
+                : "COMPETIDOR"}
+        </span>
+        <div className={styles.detailScore}>
+          <small>PONTUAÇÃO</small>
+          <strong>{shown(reputation ?? "—")}</strong>
         </div>
-        <footer>NEIVA PADEL CLUB</footer>
       </section>
     </article>
   );
@@ -1466,6 +1493,7 @@ export function StickerAlbum({
             <ExpandedPlayerSticker
               player={focusedPlayer}
               socialLabels={data?.backSettings}
+              season={data?.season?.name}
               face={focusedBack ? "back" : "front"}
             />
           </div>
