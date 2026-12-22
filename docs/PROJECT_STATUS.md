@@ -1,9 +1,10 @@
-## Version 2.8.9 — deployment authorized — 22 December 2026
+## Version 2.8.9 LIVE verified — 22 December 2026
 
 - Administrators can pair two previously unpaired players after challenges open when they have at most one compatible ordinary active challenge. That challenge's saved team and restricted chat audience are extended to both partners.
 - If that week's roles are already published, the new partner takes the role of the player who already held the challenge. The change is audited. With published roles, pairing is refused if either already completed an ordinary game on the other side that week.
 - Existing pairs, conflicting active challenges, managed/official matches, live games and result-stage games remain protected from implicit participant changes.
-- Deployment authorized by the user. No existing pair or challenge is rewritten automatically; reconciliation occurs only when an administrator saves a compatible new pair.
+- No existing pair or challenge is rewritten automatically; reconciliation occurs only when an administrator saves a compatible new pair.
+- GitHub Actions run 51117581008 passed all required checks, deployed revision `9d198578f63796547b3f45c1ad4125a906198117` and passed public health.
 
 ## Version 2.8.8 LIVE verified — 22 December 2026
 
