@@ -17,6 +17,13 @@ export interface GamificationSettings {
   backTitle: string;
   backIcon?: string;
   labels: Record<SocialKey, string>;
+  /** Admin overrides for the card badges; absent keeps the template art. */
+  badges?: Partial<
+    Record<
+      import("./cromo-extras").CromoBadge,
+      { name?: string; image?: string }
+    >
+  >;
   updatedAt?: string;
   updatedBy?: string;
 }

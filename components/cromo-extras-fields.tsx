@@ -6,6 +6,7 @@ import {
   playerTypes,
   type CromoExtras,
 } from "@/lib/cromo-extras";
+import type { GamificationSettings } from "@/lib/gamification-types";
 import { attributeKeys } from "@/lib/padel-attributes";
 import type { PadelAttributes } from "@/lib/padel-attributes";
 
@@ -39,12 +40,15 @@ export default function CromoExtrasFields({
   disabled,
   onChange,
   player,
+  names,
 }: {
   value: CardOverrides;
   disabled: boolean;
   onChange: (patch: Partial<CardOverrides>) => void;
   /** The player's own form: admin-only badges are not offered. */
   player?: boolean;
+  /** Admin-chosen badge names. */
+  names?: GamificationSettings["badges"];
 }) {
   const extras = value.extras;
   const patch = (next: Partial<CromoExtras>) =>
@@ -111,7 +115,7 @@ export default function CromoExtrasFields({
           .filter((id) => !player || id !== "vale-tudo")
           .map((id) => (
             <label key={id}>
-              {cromoBadges[id]}
+              {names?.[id]?.name ?? cromoBadges[id]}
               <select
                 value={
                   extras.badges?.[id] === undefined

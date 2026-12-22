@@ -151,6 +151,45 @@ test("only admins award the Vale Tudo badge", () => {
   });
 });
 
+test("admins rename and re-image badges; other settings saves keep them", () => {
+  const s = fixture(),
+    image = randomUUID();
+  const badge = (fields: object, actor = admin) =>
+    executeGamification(
+      s,
+      actor,
+      {
+        type: "admin.gamification.badge",
+        expectedVersion: s.gamificationSettings?.[0]?.version ?? 0,
+        badge: "vale-tudo",
+        ...fields,
+      },
+      now,
+    );
+  assert.throws(() => badge({ name: "X" }, player), /teste privado/);
+  badge({ name: "Tudo", image });
+  badge({ name: "Tudo ou nada" });
+  const { labels, frontTitle, backTitle } = s.gamificationSettings![0];
+  executeGamification(s, admin, {
+    type: "admin.gamification.settings",
+    expectedVersion: 2,
+    frontTitle,
+    backTitle,
+    labels,
+  });
+  assert.deepEqual(stickerAlbumView(s, admin, now).backSettings!.badges, {
+    "vale-tudo": { name: "Tudo ou nada", image },
+  });
+  executeGamification(s, admin, {
+    type: "admin.gamification.badge",
+    expectedVersion: 3,
+    badge: "vale-tudo",
+    name: "",
+    image: null,
+  });
+  assert.deepEqual(s.gamificationSettings![0].badges, {});
+});
+
 test("players edit only their own cromo, and others see it", () => {
   const s = fixture();
   own(s, { overall: 90, extras: { badges: { bar: true } } });

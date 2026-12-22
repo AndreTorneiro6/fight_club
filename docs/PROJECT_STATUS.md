@@ -1,4 +1,11 @@
-## Version 2.10.0 — not yet released — 22 December 2026
+## Version 2.11.0 — not yet released — 22 December 2026
+
+- Admins set name and image per badge (`admin.gamification.badge`, `/api/badges`, files in `badgeFiles`, ≤512 KB PNG/JPG/WebP). Settings saves keep the overrides; players cannot edit them.
+- Detail art rebuilt with `scripts/build-cromo-detail-art.py` (needs opencv-python-headless): no baked-in ticks, fewer cleaning smudges. The app draws the earned tick.
+
+## Version 2.10.0 LIVE verified — 22 December 2026
+
+- GitHub Actions run 51199668168 passed all required checks, deployed revision `39ff358` and passed public health.
 
 - Players edit their own cromo in Perfil (`gamification.profile.save`, always the actor's card): rating, attributes, badges (except Vale Tudo, which only admins manage), type, history, signature and social values. Admins can still overwrite; same version check and audit.
 - Signature, social values and their labels are now visible to every album viewer, including values admins typed earlier. Grants and labels stay admin-only; rankings are unaffected.

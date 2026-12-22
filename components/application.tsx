@@ -4055,6 +4055,7 @@ function Admin(a: Actions) {
           state={s}
           run={a.run}
           busy={a.busy}
+          refresh={a.refresh}
           onOpenAlbum={() => setTab("album")}
         />
       ) : tab === "voting" ? (

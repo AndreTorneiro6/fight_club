@@ -27,11 +27,12 @@ BACK = [
 # Large areas are covered by live content, so fade to the panel black instead.
 FRONT_DARK = [
     (58, 152, 228, 394),
-    (256, 144, 506, 410),
+    (256, 136, 506, 410),
+    (334, 806, 522, 856),
     (531, 199, 697, 352),
     (140, 414, 628, 508),
 ]
-BACK_DARK = [(808, 140, 1500, 362), (848, 384, 1492, 624), (850, 682, 1276, 908), (1296, 803, 1488, 913)]
+BACK_DARK = [(808, 140, 1500, 362), (848, 384, 1492, 624), (850, 682, 1276, 913), (1296, 803, 1488, 913)]
 
 
 def darken(image, rects):
@@ -84,4 +85,8 @@ for row, names in enumerate(
 ):
     for name, x in zip(names, (866, 1016, 1166, 1315)):
         y = 383 + row * 127
-        save(f"badge-{name}", gold[y : y + 120, x : x + 138])
+        badge = gold[y : y + 120, x : x + 138].copy()
+        # The sample player's tick is drawn on some badges: mirror the clean
+        # left corner over it. The app draws its own tick on earned badges.
+        badge[0:34, 100:138] = badge[0:34, 0:38][:, ::-1]
+        save(f"badge-{name}", badge)

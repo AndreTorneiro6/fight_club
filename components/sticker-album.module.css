@@ -264,8 +264,9 @@
 .playerCromoDialog .closePreview {
   position: absolute;
   z-index: 4;
-  top: 14px;
+  top: 10px;
   right: 14px;
+  min-height: 40px;
   margin: 0;
 }
 .faceTabs {
@@ -525,9 +526,15 @@
   font-size: 2.9cqw;
 }
 .detailAttributes dd {
-  left: 33.6%;
-  top: 18%;
-  width: 7%;
+  left: 32.6%;
+  top: 9%;
+  width: 9.2%;
+  height: 80%;
+  display: grid;
+  place-items: center;
+  /* Opaque chevron: hides what cleaning the template left in the cell. */
+  background: linear-gradient(var(--cromo-light), var(--cromo-mid));
+  clip-path: polygon(24% 0, 100% 0, 76% 100%, 0 100%);
   color: #07080a;
   font-size: 3.6cqw;
   text-align: center;
@@ -682,6 +689,43 @@
   min-height: 0;
   object-fit: contain;
   mix-blend-mode: screen;
+}
+.detailBadges figure {
+  position: relative;
+}
+.detailBadges figure[data-custom="true"] img {
+  mix-blend-mode: normal;
+}
+.detailBadges figure > span {
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  bottom: 3%;
+  padding: 0.3cqw;
+  border: 1px solid var(--cromo-light);
+  border-radius: 1cqw;
+  background: #090808;
+  color: #fff;
+  font-size: 2.1cqw;
+  line-height: 1.05;
+  text-align: center;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+.detailBadges figure[data-active="true"]::after {
+  content: "✓" / "";
+  position: absolute;
+  top: 2%;
+  right: 6%;
+  width: 4.2cqw;
+  height: 4.2cqw;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: linear-gradient(var(--cromo-light), var(--cromo-mid));
+  color: #07080a;
+  font-size: 2.8cqw;
+  font-weight: 900;
 }
 .detailBadges figure[data-active="false"] {
   filter: grayscale(1);
