@@ -69,7 +69,7 @@ jobs:
               expectedVersion: round.version ?? 0,
               opensAt: openedAt,
               reason: 'Abrir desafios autorizados pela organização; jogos congelados não bloqueiam',
-            });
+            }, Date.parse(openedAt));
             ensure(weeklyOpeningAt(round, division._id) === openedAt, 'Opening was not applied');
             for (const [key, before] of Object.entries(protectedState))
               ensure(before === JSON.stringify(s[key]), key + ' changed unexpectedly');
