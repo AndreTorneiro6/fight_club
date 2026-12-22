@@ -1,3 +1,8 @@
+## Version 2.8.10 — deployment authorized — 22 December 2026
+
+- The detailed cromo is a fixed template face (art derived by `scripts/build-cromo-detail-art.py` into `public/cromos/detail/`) that fits the dialog without scrolling.
+- Template panels with no app data were mapped to real data: season, attacks/defences/fair play, four badges and the reputation score. Division history, player type and the other four badges are not tracked.
+
 ## Version 2.8.9 LIVE verified — 22 December 2026
 
 - Administrators can pair two previously unpaired players after challenges open when they have at most one compatible ordinary active challenge. That challenge's saved team and restricted chat audience are extended to both partners.
