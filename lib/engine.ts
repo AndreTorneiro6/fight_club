@@ -1101,12 +1101,90 @@ function executeCommand(
           .join(":") ?? pid
       );
     };
-    for (const pid of patches.keys())
-      if (membersOf(before, pid) !== membersOf(after, pid))
-        ensure(
-          !activeChallenges(s, pid, timestamp).length,
-          "Resolve os desafios ativos antes de alterar os parceiros da equipa.",
-        );
+    const changedTeams = [...patches.keys()].filter(
+      (pid) => membersOf(before, pid) !== membersOf(after, pid),
+    );
+    const active = [
+      ...new Map(
+        changedTeams
+          .flatMap((pid) => activeChallenges(s, pid, timestamp))
+          .map((c) => [c._id, c]),
+      ).values(),
+    ];
+    const reconciledChallenges: string[] = [];
+    if (active.length) {
+      ensure(
+        target &&
+          !p.partnerId &&
+          !target.partnerId &&
+          changedTeams.every((pid) => [p._id, target._id].includes(pid)) &&
+          active.length === 1,
+        "Resolve os desafios ativos antes de alterar os parceiros da equipa.",
+      );
+      const c = active[0];
+      const sides = [
+        ...new Set(
+          [p._id, target._id]
+            .map((pid) => challengeSide(c, pid, before))
+            .filter((side): side is "attack" | "defense" => !!side),
+        ),
+      ];
+      ensure(
+        sides.length === 1 &&
+          !c.competitionRoundId &&
+          !c.officialPublication &&
+          effectiveStatus(c, timestamp) !== "live" &&
+          !["result_pending", "disputed"].includes(c.status),
+        "Este desafio não permite alterar a dupla. Resolve-o primeiro.",
+      );
+      const side = sides[0];
+      const weekOf = (row: (typeof s.challenges)[number]) =>
+        row.weekStart ?? clubWeek(row.createdAt).start;
+      ensure(
+        !weeklyPublishedAt(
+          s.weeklyRounds.find((r) => r.weekStart === weekOf(c)),
+          c.divisionId,
+        ) ||
+          !s.challenges.some(
+            (other) =>
+              other.status === "completed" &&
+              !other.competitionRoundId &&
+              weekOf(other) === weekOf(c) &&
+              [p._id, target._id].some((pid) => {
+                const played = challengeSide(other, pid, before);
+                return played && played !== side;
+              }),
+          ),
+        "Um dos jogadores já jogou no papel contrário nesta jornada.",
+      );
+      const members = rankingEntries(after, p.divisionId).find((entry) =>
+        entry.members.some((member) => member._id === p._id),
+      )!.members;
+      const snapshot = members.map((member) => ({
+        playerId: member._id,
+        name: member.name,
+      }));
+      if (side === "attack") {
+        c.challengerTeam = snapshot;
+        c.challengerTeamId = members
+          .map((member) => member._id)
+          .sort()
+          .join(":");
+      } else {
+        c.defenderTeam = snapshot;
+        c.defenderTeamId = members
+          .map((member) => member._id)
+          .sort()
+          .join(":");
+      }
+      for (const message of s.messages.filter(
+        (message) => message.challengeId === c._id && message.audienceIds,
+      ))
+        message.audienceIds = [
+          ...new Set([...message.audienceIds!, ...members.map((m) => m._id)]),
+        ];
+      reconciledChallenges.push(c._id);
+    }
     const changes = [];
     for (const [pid, patch] of patches) {
       const member = player(pid),
@@ -1121,7 +1199,41 @@ function executeCommand(
       if (patch.partnerId) member.partnerId = patch.partnerId;
       else delete member.partnerId;
     }
-    if (changes.length) log("partners.updated", { changes });
+    if (changes.length)
+      log("partners.updated", { changes, reconciledChallenges });
+    // The new partner takes the published role of whoever already held the game.
+    const shared = s.challenges.find((c) => c._id === reconciledChallenges[0]);
+    if (!shared) return;
+    const weekStart = shared.weekStart ?? clubWeek(shared.createdAt).start;
+    const round = s.weeklyRounds.find((r) => r.weekStart === weekStart);
+    if (!round || !weeklyPublishedAt(round, shared.divisionId)) return;
+    const holder = [p._id, target!._id].find((pid) =>
+      challengeSide(shared, pid, before),
+    );
+    const roles = effectiveRoles(round);
+    const role = roles.find((r) => r.playerId === holder)?.role;
+    const pairIds = [p._id, target!._id];
+    if (
+      !role ||
+      pairIds.every(
+        (pid) => roles.find((r) => r.playerId === pid)?.role === role,
+      )
+    )
+      return;
+    round.dynamicAssignments = [
+      ...roles.filter((r) => !pairIds.includes(r.playerId)),
+      ...pairIds.map((playerId) => ({ playerId, role })),
+    ];
+    round.version = (round.version ?? 0) + 1;
+    notifyRoleChanges(s, round, roles, round.dynamicAssignments, timestamp);
+    log("week.effective-roles.synchronized", {
+      weekStart,
+      divisionId: shared.divisionId,
+      triggerChallengeId: shared._id,
+      before: roles,
+      after: round.dynamicAssignments,
+      version: round.version,
+    });
   };
   const notify = (
     pid: string,

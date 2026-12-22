@@ -1,3 +1,4 @@
+import { effectiveRoles } from "../lib/effective-roles";
 import { clubWeek } from "../lib/calendar";
 import { frozenRanking, weeklyBookingReason } from "../lib/weekly";
 import { test } from "node:test";
@@ -2201,12 +2202,71 @@ test("general admin editing and account renaming preserve the reciprocal partner
     /atribuído pelo administrador/,
   );
 });
-test("partner changes cannot replace the participants of an active challenge indirectly", () => {
+test("two unpaired players can form a team around their one active challenge", () => {
   const s = fixture();
-  create(s, 8, 6);
+  const c = create(s, 8, 6);
+  assignPair(s, 8, 7);
+  assert.equal(s.players[7].partnerId, "p7");
+  assert.equal(s.players[6].partnerId, "p8");
+  assert.deepEqual(c.challengerTeam?.map((member) => member.playerId).sort(), [
+    "p7",
+    "p8",
+  ]);
+  assert.equal(c.challengerTeamId, "p7:p8");
+  assert.deepEqual(JSON.parse(s.audit.at(-1)!.details).reconciledChallenges, [
+    c._id,
+  ]);
+  assert.throws(() => assignPair(s, 8), /desafios ativos/);
+});
+test("a late partner takes the published weekly role of the shared challenge", () => {
+  const s = fixture();
+  publishWeek(s);
+  const c = create(s, 8, 6);
+  const role = () =>
+    effectiveRoles(s.weeklyRounds[0]).find((a) => a.playerId === "p7")!.role;
+  assert.equal(role(), "attack");
+  const conflicting = structuredClone(s);
+  conflicting.challenges.push({
+    ...structuredClone(c),
+    _id: "played",
+    status: "completed",
+    challengerTeam: [{ playerId: "p7", name: "p7" }],
+    defenderTeam: [{ playerId: "p5", name: "p5" }],
+  });
+  assert.throws(() => assignPair(conflicting, 6, 7), /papel contrário/);
+  assignPair(s, 6, 7);
+  assert.equal(c.defenderTeamId, "p6:p7");
+  assert.equal(role(), "defense");
+  assert.equal(s.audit.at(-1)!.action, "week.effective-roles.synchronized");
+});
+test("without published roles an earlier game on the other side does not block", () => {
+  const s = fixture();
+  const c = create(s, 8, 6);
+  s.challenges.push({
+    ...structuredClone(c),
+    _id: "played",
+    status: "completed",
+    challengerTeam: [{ playerId: "p7", name: "p7" }],
+    defenderTeam: [{ playerId: "p5", name: "p5" }],
+  });
+  assignPair(s, 6, 7);
+  assert.equal(c.defenderTeamId, "p6:p7");
+});
+test("pairing still refuses players committed to different active challenges", () => {
+  const s = fixture();
+  const first = create(s, 8, 6),
+    second = create(s, 7, 5);
   assert.throws(() => assignPair(s, 8, 7), /desafios ativos/);
   assert.equal(s.players[7].partnerId, undefined);
   assert.equal(s.players[6].partnerId, undefined);
+  assert.deepEqual(
+    first.challengerTeam?.map((member) => member.playerId),
+    ["p8"],
+  );
+  assert.deepEqual(
+    second.challengerTeam?.map((member) => member.playerId),
+    ["p7"],
+  );
 });
 
 test("editing the recipient of a legacy one-sided assignment preserves and completes the pair", () => {

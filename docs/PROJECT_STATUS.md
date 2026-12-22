@@ -1,11 +1,19 @@
-## Version 2.8.8 — deployment authorized — 22 December 2026
+## Version 2.8.9 — deployment authorized — 22 December 2026
+
+- Administrators can pair two previously unpaired players after challenges open when they have at most one compatible ordinary active challenge. That challenge's saved team and restricted chat audience are extended to both partners.
+- If that week's roles are already published, the new partner takes the role of the player who already held the challenge. The change is audited. With published roles, pairing is refused if either already completed an ordinary game on the other side that week.
+- Existing pairs, conflicting active challenges, managed/official matches, live games and result-stage games remain protected from implicit participant changes.
+- Deployment authorized by the user. No existing pair or challenge is rewritten automatically; reconciliation occurs only when an administrator saves a compatible new pair.
+
+## Version 2.8.8 LIVE verified — 22 December 2026
 
 - A game explicitly postponed by an administrator and left `por marcar` no longer blocks the following jornada opening in any division. Ordinary accepted games without a postponement remain blockers, and scheduling a postponed game restores the normal date-based completion rule.
 - A division explicitly held for manual opening can now be released even if an assigned game already exists in that same jornada. Other openings with active games still cannot be rescheduled.
 - The detailed cromo front now uses the supplied template's tall portrait proportions, layered metallic bevels, inset borders and cut corner facets instead of a plain square octagon. The rating, portrait and division columns were rebalanced to match the reference hierarchy without pushing the final attribute or footer out of view.
 - The Vale Tudo back no longer repeats the front's framed card around the photo. Its portrait is wider, borderless and feathered into the hero background like the supplied verso reference; fallback initials use the same blended treatment.
 - Typecheck, the production build and the focused album browser regression pass. The regression now checks the different front/back portrait geometry and borders, and refreshed screenshots were visually reviewed with every row and footer visible.
-- Deployment authorized. Opening Bronze will use the validated league command in a MongoDB transaction after the protected release succeeds; no ranking, game or album record is rewritten by the release itself.
+- GitHub Actions run 51106152634 passed all required checks, deployed exact revision `2b1d3df959ca89107603255776fc13b1e019a8e0` through the protected workflow and passed public health.
+- Bronze week 2026-12-21 was opened transactionally at 2026-12-22T16:30:14.365Z by workflow run 51110119715 after a non-writing preview. Challenge, result, player, ranking/history and settings records were asserted unchanged by the opening command.
 
 ## Version 2.8.7 LIVE verified — 21 December 2026
 
