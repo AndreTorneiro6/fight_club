@@ -1,0 +1,66 @@
+name: Inspect challenge state (read only)
+
+on:
+  workflow_dispatch:
+    inputs:
+      number:
+        description: Challenge number to inspect
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    if: github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, Linux, ARM64, "${{ vars.DEPLOY_RUNNER_LABEL || 'fight-club-oracle' }}"]
+    timeout-minutes: 5
+    environment: production
+    steps:
+      - name: Read challenge freeze state
+        env:
+          CHALLENGE_NUMBER: ${{ inputs.number }}
+        run: |
+          docker exec -i -e CHALLENGE_NUMBER fight-club-app-1 node --input-type=module <<'JS'
+          import { MongoClient } from 'mongodb';
+          const number = Number(process.env.CHALLENGE_NUMBER);
+          if (!Number.isInteger(number) || number < 1) throw new Error('Invalid challenge number');
+          const client = new MongoClient(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 8000 });
+          try {
+            await client.connect();
+            const db = client.db(process.env.MONGODB_DB ?? 'fight_club');
+            const challenge = await db.collection('challenges').findOne({ number }, {
+              projection: {
+                number: 1, status: 1, divisionId: 1, weekStart: 1,
+                scheduledAt: 1, deferredUntil: 1, postponementReason: 1,
+                challengerId: 1, defenderId: 1,
+                'challengerTeam.playerId': 1, 'defenderTeam.playerId': 1,
+              },
+            });
+            if (!challenge) throw new Error('Challenge not found');
+            const ids = [...new Set([
+              challenge.challengerId, challenge.defenderId,
+              ...(challenge.challengerTeam ?? []).map(p => p.playerId),
+              ...(challenge.defenderTeam ?? []).map(p => p.playerId),
+            ].filter(Boolean))];
+            const exceptions = await db.collection('exceptions').find({
+              playerId: { $in: ids }, vacation: true,
+            }, {
+              projection: { _id: 0, playerId: 1, from: 1, to: 1, vacation: 1 },
+              maxTimeMS: 15000,
+            }).sort({ to: -1 }).toArray();
+            console.log(JSON.stringify({
+              capturedAt: new Date().toISOString(),
+              challenge: {
+                number: challenge.number,
+                status: challenge.status,
+                divisionId: challenge.divisionId,
+                weekStart: challenge.weekStart ?? null,
+                scheduledAt: challenge.scheduledAt ?? null,
+                deferredUntil: challenge.deferredUntil ?? null,
+                postponed: !!challenge.postponementReason,
+              },
+              participantVacationPeriods: exceptions.map(({ playerId: _playerId, ...period }) => period),
+            }, null, 2));
+          } finally { await client.close(); }
+          JS
