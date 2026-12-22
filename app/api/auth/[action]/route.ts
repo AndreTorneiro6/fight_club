@@ -20,6 +20,7 @@ import {
 import { database, transaction } from "@/lib/db";
 import { failure, sameOrigin } from "@/lib/http";
 import { LeagueError, ensure } from "@/lib/rules";
+import { resolveLandingLeague } from "@/lib/landing-league";
 import type { Division, Player, User } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -173,16 +174,12 @@ export async function GET(
     if (action === "landing") {
       // Public, unauthenticated: the landing and the login screen pick the
       // men's, women's or combined artwork from the season that is running.
+      // An invite link carries its own league so it opens the right arena.
       const { db } = await database();
-      const active = await db
-        .collection<{ status: string; leagueType?: "men" | "women" | null }>(
-          "seasons",
-        )
-        .findOne(
-          { status: "active" },
-          { projection: { leagueType: 1 }, sort: { _id: -1 } },
-        );
-      const leagueType = active?.leagueType ?? null;
+      const leagueType = await resolveLandingLeague(
+        db,
+        new URL(request.url).searchParams.get("invite") ?? "",
+      );
       return NextResponse.json(
         { leagueType },
         { headers: { "Cache-Control": "no-store" } },

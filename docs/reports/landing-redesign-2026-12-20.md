@@ -111,3 +111,42 @@ A variante masculina usa uma moldura paisagem (`.landing-art`), mas a arte de or
 - `TMPDIR=/dev/shm npm run build` — passou.
 - Playwright: `e2e/league.spec.ts -g "desktop and mobile league flows"` (após retry de um teste sensível a temporização), `e2e/admin-overview.spec.ts` (2) e `e2e/champions-clear.spec.ts` (1) passaram.
 - Verificação manual em browser (1440×1050) com `jogador@fightclub.local`: seleção PRATA → BRONZE → OURO confirmou que `/inicio`, `/ranking`, `/desafios`, `/jogos` (`Minha liga`), `/perfil` e `/cartoes` acompanham a divisão, incluindo `PRATA`/`BRONZE`/`OURO` nos badges e o tema do cartão pessoal; `/api/league`, `/api/engagement` e `/api/calendar` responderam coerentemente e a base de dados manteve a Marta em OURO na posição 7.
+
+## Atualização — 22 de dezembro de 2026: registo sem divisão, liga monitorizada e convites por liga
+
+### Registo e aprovação
+
+- O jogador já não escolhe divisão nem categoria no registo público, no registo por convite ou na reposição de conta. O campo `Categoria / Ranking` e o pedido a `/api/auth/divisions` foram removidos do ecrã de entrada; o payload de registo deixou de aceitar `divisionId` (campos extra são ignorados).
+- Toda a nova inscrição fica `inactive`, com `awaitingApproval: true`, `divisionId: ""` e `position: 0`. A administração atribui a divisão e aprova; a aprovação (`admin.player.save` com `status: "active"`) só é permitida com uma divisão válida.
+- `Player.leagueType` é preenchido no registo a partir do convite válido ou, sem convite, da época ativa; `"both"` é guardado como `null`. O administrador pode ajustar `leagueType` no `PlayerEditor` e o valor é preservado nas gravações que não o enviam.
+- Atribuir a primeira divisão a uma inscrição pendente não gera histórico de transferência, não faz compactação da divisão antiga e ignora a reordenação de dupla (`teamPosition`). A recusa e a eliminação de jogadores sem divisão deixaram de compactar uma divisão vazia.
+- A fila global de inscrições por analisar continua limitada a 100 contas; inscrições pendentes não ocupam capacidade de divisões aprovadas e a aprovação volta a validar o limite da divisão.
+
+### Convites por liga
+
+- `admin.registration.create` aceita `leagueType: "men" | "women" | "both"` (por omissão `"both"`), guardado no link; a lista de convites mostra a liga de cada link.
+- `GET /api/auth/landing?invite=...` resolve a liga da época ativa, mas um convite válido com liga masculina/feminina sobrepõe-se para abrir a arte correta da arena. O registo por esse convite herda a liga do link.
+- O endpoint público foi extraído para `lib/landing-league.ts` (`resolveLandingLeague`) e deixou de duplicar a consulta à coleção de épocas.
+
+### Administração por liga
+
+- O topo de `Administração` inclui o seletor `LIGA MONITORIZADA` (`Masculina`/`Feminina`, persistido em `localStorage["fightclub:admin:monitored-league"]`).
+- O painel inicial e `Administração → Jogadores` filtram pendentes/ativos, contagens e lista pela liga monitorizada. Jogadores legados com `leagueType` nulo continuam visíveis em ambas as ligas (`lib/league.ts`: `matchesLeague` e `leagueLabel`).
+- `Administração → Convites` usa a liga monitorizada como valor inicial do campo `Liga do convite`, permitindo criá-lo explicitamente para Masculina ou Feminina.
+- Na lista de jogadores, a divisão pendente mostra `Sem divisão` e `Aprovar inscrição` fica desativado até existir uma divisão atribuída; a alteração inline continua a passar por `admin.player.save`.
+
+### Testes e validação (22 de dezembro de 2026)
+
+- `tests/database.test.ts`: confirma registo público e por convite sem divisão, liga herdada da época, liga do convite, persistência do `leagueType` no link, resolução pública da liga por convite válido/inválido, aprovação só após divisão e primeira colocação sem transferência.
+- `tests/league.test.ts`: acrescenta o teste de atribuição de liga/divisão a inscrição pendente (incluindo `"both"` → `null`) e o teste de `matchesLeague`/`leagueLabel`.
+- `tests/registration-capacity.test.ts`: mantém a validação de capacidade na aprovação e cobre o limite global de 100 inscrições pendentes.
+- `tests/demo-preview.test.ts`: mantém a validação da pré-visualização por jogador (sem alterações de dados reais).
+- Novos/atualizados testes de browser: `e2e/league-admin-invites.spec.ts` (seletor monitorizado, convite feminino, arte feminina, inscrição sem divisão, filtro por liga, atribuição de Prata e aprovação), `e2e/registration-ranking.spec.ts`, `e2e/email-uniqueness.spec.ts`, `e2e/registration-security.spec.ts` e `e2e/league.spec.ts`.
+- `npm run typecheck` — passou.
+- `TMPDIR=/dev/shm npm test` — 748/748 testes passaram.
+- `TMPDIR=/dev/shm npm run build` — passou.
+- Playwright contra o build de produção:
+  - `e2e/league-admin-invites.spec.ts`, `e2e/registration-ranking.spec.ts`, `e2e/email-uniqueness.spec.ts` — 3 passaram.
+  - `e2e/league.spec.ts -g "desktop and mobile league flows"` — passou em execução isolada (o spec mantém a sensibilidade conhecida a temporização/repetição no mesmo servidor).
+  - `e2e/registration-security.spec.ts` — ignorado neste ambiente de demonstração (teste de paridade de produção).
+- Sem deploy: só o ramo `deploy` publica, através do job `deploy` das GitHub Actions depois dos checks obrigatórios. Os ficheiros protegidos `templates/landing.png` e `templates/woman/` não foram tocados.

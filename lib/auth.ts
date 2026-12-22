@@ -156,7 +156,6 @@ export async function register(raw: unknown, verified = false) {
   const data = credentials
     .extend({
       name: z.string().trim().min(2).max(150),
-      divisionId: z.string().trim().min(1).max(100),
       invite: z
         .string()
         .regex(/^[a-f0-9]{64}$/)
@@ -173,7 +172,6 @@ export async function createAccount(data: {
   name: string;
   passwordHash: string;
   verified: boolean;
-  divisionId?: string;
   invite?: string;
   privacyAccepted: true;
   invitedPlayerId?: string;
@@ -206,7 +204,11 @@ export async function createAccount(data: {
       409,
     );
     const bootstrap = isConfiguredAdminEmail(data.email);
+    const activeLeague =
+      s.seasons.find((season) => season.status === "active")?.leagueType ??
+      null;
     let invited = false;
+    let leagueType = activeLeague;
     if (data.invite) {
       const link = s.registrationLinks.find(
         (x) => x.tokenHash === digest(data.invite!),
@@ -221,6 +223,7 @@ export async function createAccount(data: {
       );
       link.uses++;
       invited = true;
+      leagueType = link.leagueType ?? null;
     }
     const user: User = {
       _id: random(),
@@ -240,38 +243,11 @@ export async function createAccount(data: {
       p.email = data.email;
       p.userId = user._id;
     } else {
-      const div = s.divisions.find(
-        (division) => division._id === data.divisionId,
-      );
       ensure(
-        div,
-        "Escolhe uma categoria válida para o ranking: Ouro, Prata ou Bronze.",
-      );
-      const count = s.players.filter(
-        (x) =>
-          x.divisionId === div._id &&
-          x.status !== "removed" &&
-          !x.awaitingApproval,
-      ).length;
-      ensure(
-        s.players.filter((x) => x.divisionId === div._id && x.awaitingApproval)
-          .length < 100,
+        s.players.filter((x) => x.awaitingApproval).length < 100,
         "Existem muitas inscrições por analisar. Contacta o clube.",
         429,
       );
-      ensure(
-        (!bootstrap && !invited) || count < div.capacity,
-        "A categoria escolhida está completa. Escolhe outra categoria ou contacta o clube.",
-      );
-      const occupied = new Set(
-        s.players
-          .filter(
-            (player) =>
-              player.divisionId === div._id && player.status !== "removed",
-          )
-          .map((player) => player.position),
-      );
-      const entryPosition = Math.max(0, ...occupied) + 1;
       p = {
         _id: random(),
         userId: user._id,
@@ -280,11 +256,13 @@ export async function createAccount(data: {
         phone: "",
         photo: "",
         number: Math.max(0, ...s.players.map((p) => p.number)) + 1,
-        divisionId: div._id,
-        position: entryPosition,
-        previousPosition: entryPosition,
-        status: bootstrap || invited ? "active" : "inactive",
-        awaitingApproval: !bootstrap && !invited,
+        leagueType,
+        // The club assigns the competitive division after approval.
+        divisionId: "",
+        position: 0,
+        previousPosition: 0,
+        status: "inactive",
+        awaitingApproval: true,
         partner: "",
         wins: 0,
         losses: 0,
@@ -301,7 +279,10 @@ export async function createAccount(data: {
       action: "registration.created",
       details: JSON.stringify({
         playerId: p._id,
-        divisionId: p.divisionId,
+        leagueType: p.leagueType ?? null,
+        invited,
+        bootstrap,
+        divisionId: p.divisionId || null,
         awaitingApproval: !!p.awaitingApproval,
         privacyVersion: user.privacyVersion,
       }),
@@ -405,7 +386,6 @@ export async function resetAccount(raw: unknown) {
       token: z.string().length(64),
       password: z.string().min(10).max(72),
       name: z.string().min(2).max(150).optional(),
-      divisionId: z.string().trim().min(1).max(100).optional(),
       privacyAccepted: z.literal(true).optional(),
     })
     .parse(raw);
@@ -431,7 +411,6 @@ export async function resetAccount(raw: unknown) {
         await db.collection<Player>("players").findOne(emailLookup(token.email))
       )?._id,
       name: data.name ?? "Jogador",
-      divisionId: data.divisionId,
       passwordHash,
       verified: true,
       privacyAccepted: true,

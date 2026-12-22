@@ -1,3 +1,10 @@
+## Branch feature/landing-redesign — 22 December 2026 (not deployed)
+
+- Landing/auth artwork and interior follow the active season's `leagueType`; women's interior uses the neon-pink template palette; demo division preview applies across the whole app.
+- Registration no longer asks players for a division: public and invited signups are pending/inactive/unassigned and the admin assigns a division and approves. Invite links carry a league; the public landing endpoint resolves a valid invite's league. Pending queue remains bounded at 100 registrations.
+- Administration has a monitored-league selector (men/women, persisted locally) filtering overview and player lists; invite creation defaults to that league. Legacy players with `leagueType: null` stay visible in both leagues.
+- Local validation: typecheck, 748/748 tests, production build, `e2e/league-admin-invites.spec.ts`, `e2e/registration-ranking.spec.ts`, `e2e/email-uniqueness.spec.ts`, and isolated `e2e/league.spec.ts` desktop/mobile flow passed. No deployment was performed; only the authorized `deploy` branch workflow publishes.
+
 ## Version 2.8.1 LIVE verified — 20 December 2026
 
 - Apostas restores validated per-set game scores alongside set tally and per-set winners. The mobile form uses a compact attack/defense score grid, reveals the third set only at 1–1 and derives the winner server-side.

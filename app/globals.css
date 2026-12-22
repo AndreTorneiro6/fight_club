@@ -972,7 +972,8 @@ body:has(.landing) .theme-trigger {
   letter-spacing: 0.06em;
   border-radius: 6px;
 }
-.preview-division {
+.preview-division,
+.league-monitor {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -981,7 +982,8 @@ body:has(.landing) .theme-trigger {
   letter-spacing: 0.12em;
   color: var(--muted);
 }
-.preview-division select {
+.preview-division select,
+.league-monitor select {
   width: auto;
   padding: 5px 8px;
   font-size: 10px;
