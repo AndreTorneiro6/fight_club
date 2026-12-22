@@ -1,9 +1,16 @@
-## Version 2.9.1 — deployment authorized — 22 December 2026
+## Version 2.10.0 — not yet released — 22 December 2026
 
+- Players edit their own cromo in Perfil (`gamification.profile.save`, always the actor's card): rating, attributes, badges (except Vale Tudo, which only admins manage), type, history, signature and social values. Admins can still overwrite; same version check and audit.
+- Signature, social values and their labels are now visible to every album viewer, including values admins typed earlier. Grants and labels stay admin-only; rankings are unaffected.
+
+## Version 2.9.1 LIVE verified — 22 December 2026
+
+- GitHub Actions run 51138147130 passed all required checks and deployed revision `bf601bb048fc1eb16e4c6474552c2d599578bfdf`. Independent public `/api/health` returned `{"ok":true}`.
 - Cromo nickname and slogan are now `Player.cardNickname` / `cardSlogan`, written by the player in Perfil (`profile.save`) and visible on the card. The admin command no longer accepts them; older admin-typed values are not shown.
 
-## Version 2.9.0 — deployment authorized — 22 December 2026
+## Version 2.9.0 LIVE verified — 22 December 2026
 
+- GitHub Actions run 51135085397 passed all required checks and deployed revision `81372656ca72e0b107735e7fdb685d44fc5e8ce3`.
 - Admins manage cromos fully: Gamificação sets front rating/attributes (blank = from results), eight badges (automatic/awarded/removed), player type, division history and the back; Caderneta grants specific cromos (`admin.stickers.grant`, a dayless pack).
 - Rankings and results are never affected by card overrides. Badges, types and history are visible with the album; the back profile stays admin-only.
 - Automatic badges: Rei do Campo (fixed to ignore removed players) and Troca de Cromos. Vale Tudo has no automatic rule yet.

@@ -108,8 +108,13 @@ export function filterFeatureView(state: State, actor: Actor) {
     state.adminTestAccounts = [];
     state.notifications = state.notifications.filter((n) => !n.adminTestId);
     state.placementEvents = [];
-    state.gamificationSettings = [];
-    state.gamificationProfiles = [];
+    // Players edit their own cromo: they need the labels and their own record.
+    state.gamificationSettings = (state.gamificationSettings ?? []).map(
+      ({ updatedBy: _, ...settings }) => settings,
+    );
+    state.gamificationProfiles = (state.gamificationProfiles ?? []).filter(
+      (profile) => profile.playerId === actor.playerId,
+    );
     state.matchVotingSettings = (state.matchVotingSettings ?? []).map(
       ({
         _id,

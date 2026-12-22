@@ -1,6 +1,15 @@
 /** Every release increments package.json and adds an immutable entry here. */
-export const applicationVersion = "2.9.1";
+export const applicationVersion = "2.10.0";
 export const releaseNotes = [
+  {
+    version: "2.10.0",
+    date: "2026-12-22",
+    title: "Cada jogador edita o seu cromo",
+    changes: [
+      "No Perfil, cada jogador define o rating, atributos, distintivos (o Vale Tudo é atribuído pelo administrador), tipo de jogador, histórico de divisões, assinatura e valores sociais do seu próprio cromo.",
+      "A assinatura e os valores sociais passam a ser visíveis para quem vê a caderneta.",
+    ],
+  },
   {
     version: "2.9.1",
     date: "2026-12-22",

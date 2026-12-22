@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { executeGamification } from "../lib/gamification";
 import { executeStickerAlbum, stickerAlbumView } from "../lib/sticker-album";
 import { defaultAvatar, defaultSocial } from "../lib/gamification-types";
+import { filterFeatureView } from "../lib/feature-view";
 import { collections, type Actor, type State, type Player } from "../lib/types";
 
 const admin: Actor = { userId: "u1", playerId: "p1", role: "admin" };
@@ -33,6 +34,7 @@ function fixture() {
         userId: `u${n}`,
         name: `Name ${n}`,
         photo: "",
+        partner: "",
         status: "active",
         divisionId: "gold",
         position: n,
@@ -42,6 +44,7 @@ function fixture() {
   s.players.push({
     _id: "gone",
     name: "Gone",
+    partner: "",
     status: "removed",
     divisionId: "gold",
     position: 0,
@@ -120,4 +123,68 @@ test("an admin hands out a cromo once, without using a daily pack or a visit", (
       ),
     /administrador/,
   );
+});
+
+const player: Actor = { userId: "u2", playerId: "p2", role: "player" };
+const own = (s: State, extra: object = {}, actor = player) =>
+  executeGamification(
+    s,
+    actor,
+    {
+      type: "gamification.profile.save",
+      expectedVersion: s.gamificationProfiles?.[0]?.version ?? 0,
+      expectedSettingsVersion: 0,
+      social: { ...defaultSocial, bar: 7 },
+      ...extra,
+    },
+    now,
+  );
+
+test("only admins award the Vale Tudo badge", () => {
+  const s = fixture();
+  own(s, { extras: { badges: { "vale-tudo": true, bar: true } } });
+  assert.deepEqual(s.gamificationProfiles![0].extras!.badges, { bar: true });
+  save(s, { extras: { badges: { "vale-tudo": true } } });
+  own(s, { extras: { badges: { "vale-tudo": false } } });
+  assert.deepEqual(s.gamificationProfiles![0].extras!.badges, {
+    "vale-tudo": true,
+  });
+});
+
+test("players edit only their own cromo, and others see it", () => {
+  const s = fixture();
+  own(s, { overall: 90, extras: { badges: { bar: true } } });
+  own(s, { overall: 91 });
+  s.stickerSettings = [
+    { seasonId: "season", communityEnabled: true },
+  ] as State["stickerSettings"];
+  assert.deepEqual(
+    s.gamificationProfiles!.map((p) => [p.playerId, p.version, p.overall]),
+    [["p2", 2, 91]],
+  );
+  const seen = stickerAlbumView(
+    s,
+    { userId: "u1", playerId: "p1", role: "player" },
+    now,
+  ).roster.find((c) => c.playerId === "p2")!;
+  assert.equal(seen.back!.social!.bar, 7);
+  assert.equal(seen.assessment!.overall, 91);
+
+  const other = structuredClone(s);
+  filterFeatureView(other, { userId: "u1", playerId: "p1", role: "player" });
+  assert.deepEqual(other.gamificationProfiles, []);
+  filterFeatureView(s, player);
+  assert.equal(s.gamificationProfiles!.length, 1);
+
+  assert.throws(() => own(s, { playerId: "p1" }), /playerId|[Uu]nrecognized/);
+  assert.throws(
+    () =>
+      executeGamification(s, player, { type: "admin.gamification.profile" }),
+    /teste privado/,
+  );
+  s.players[1].status = "removed";
+  assert.throws(() => own(s), /sem acesso/);
+  s.players[1].status = "active";
+  s.players[1].spectator = true;
+  assert.throws(() => own(s), /sem acesso/);
 });

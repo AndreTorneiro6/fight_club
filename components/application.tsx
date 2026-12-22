@@ -97,6 +97,7 @@ import AdminClubPhotos from "./admin-club-photos";
 import AdminCoinShortcut from "./admin-coin-shortcut";
 import AdminMatchVoting from "./admin-match-voting";
 import AdminGamification from "./admin-gamification";
+import MyCromo from "./my-cromo";
 import { AdminSponsors, SponsorPage, PrizeSponsor } from "./sponsors";
 import { AdminPlayerCards } from "./player-attributes";
 import WorkspaceChoice, { WorkspaceSwitcher } from "./workspace-choice";
@@ -3677,6 +3678,15 @@ function Profile(a: Actions) {
               </button>
             </form>
           </Section>
+          {(s.actor.role === "admin" ||
+            (p.status === "active" &&
+              !p.spectator &&
+              !p.awaitingApproval &&
+              !p.registrationRejectedAt)) && (
+            <Section title="O meu cromo">
+              <MyCromo state={s} run={run} busy={busy} />
+            </Section>
+          )}
           <Section title="App dos jogadores">
             <MobileApp />
           </Section>

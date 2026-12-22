@@ -1,5 +1,8 @@
 "use client";
-import CromoExtrasFields, { type CardOverrides } from "./cromo-extras-fields";
+import CromoExtrasFields, {
+  savableExtras,
+  type CardOverrides,
+} from "./cromo-extras-fields";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { Player, View } from "@/lib/types";
@@ -129,15 +132,7 @@ function Cards({ state, run, busy }: Props) {
         signature: value.signature,
         avatar: value.avatar,
         social: value.social,
-        // The server only accepts years in range; drop half-typed ones.
-        extras: {
-          ...value.extras,
-          history: Object.fromEntries(
-            Object.entries(value.extras.history ?? {}).filter(
-              ([, year]) => year >= 2000 && year <= 2100,
-            ),
-          ),
-        },
+        extras: savableExtras(value.extras),
         overall: value.overall ?? null,
         attributes: value.attributes ?? null,
       },
@@ -516,7 +511,8 @@ export default function AdminGamification(
         </strong>
         <p>
           Avatares, cartas de duas faces e recompensas de participação. Nada
-          nesta área altera o ranking ou fica disponível no espaço Jogador.
+          nesta área altera o ranking. Cada jogador também edita o seu cromo no
+          Perfil.
         </p>
         <div className={`stack gap-sm ${styles.guide}`}>
           <strong>Como testar</strong>

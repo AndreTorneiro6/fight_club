@@ -226,8 +226,13 @@ test("admin preview saves slogan/signature, renders division cards and exports b
   });
   expect(deniedCartoon.status()).toBe(403);
   const hidden = await (await page.request.get("/api/league")).json();
-  expect(hidden.gamificationProfiles).toEqual([]);
-  expect(hidden.gamificationSettings).toEqual([]);
+  // Players receive their own card and the labels, nothing else.
+  expect(
+    hidden.gamificationProfiles.every(
+      (p: { playerId: string }) => p.playerId === hidden.actor.playerId,
+    ),
+  ).toBe(true);
+  expect(hidden.gamificationSettings[0]).not.toHaveProperty("updatedBy");
   await expect(
     page.getByRole("button", { name: "Gamificação", exact: true }),
   ).toHaveCount(0);
@@ -243,4 +248,25 @@ test("admin preview saves slogan/signature, renders division cards and exports b
     },
   });
   expect(denied.status()).toBe(403);
+
+  // Players edit their own cromo from Perfil, twice without a version conflict.
+  await page.goto("/perfil");
+  await page.getByRole("button", { name: "Saltar visita" }).click();
+  const save = page.getByRole("button", { name: "Guardar o meu cromo" });
+  const rating = page.getByLabel(/^Rating/);
+  for (const value of ["88", "89"]) {
+    await rating.fill(value);
+    await save.click();
+    await expect(save).toBeDisabled();
+    // Fields stay disabled while the save is in flight.
+    await expect(rating).toBeEnabled();
+    await expect(rating).toHaveValue(value);
+  }
+  await page.reload();
+  await expect(rating).toHaveValue("89");
+  // Back to automatic: later specs share this demo database.
+  await rating.fill("");
+  await save.click();
+  await expect(save).toBeDisabled();
+  await expect(rating).toBeEnabled();
 });
