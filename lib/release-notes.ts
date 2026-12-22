@@ -1,6 +1,16 @@
 /** Every release increments package.json and adds an immutable entry here. */
-export const applicationVersion = "2.8.10";
+export const applicationVersion = "2.9.0";
 export const releaseNotes = [
+  {
+    version: "2.9.0",
+    date: "2026-12-22",
+    title: "Administração completa dos cromos",
+    changes: [
+      "Em Gamificação, o administrador pode definir rating e atributos, atribuir ou retirar os oito distintivos, escolher o tipo de jogador e registar o histórico de divisões.",
+      "Em Caderneta, o administrador pode oferecer um cromo específico a um colecionador, sem gastar saquetas diárias.",
+      "O cromo ampliado mostra a assinatura e os painéis do modelo. O distintivo Rei do Campo deixa de falhar em divisões com jogadores removidos.",
+    ],
+  },
   {
     version: "2.8.10",
     date: "2026-12-22",

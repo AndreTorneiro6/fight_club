@@ -64,6 +64,16 @@ const schema = z.discriminatedUnion("type", [
     .strict(),
   z
     .object({
+      type: z.literal("admin.stickers.grant"),
+      seasonId: z.string().min(1),
+      requestId: z.string().uuid(),
+      recipientPlayerId: z.string().min(1).max(100),
+      stickerPlayerId: z.string().min(1).max(100),
+      quantity: z.number().int().min(1).max(10),
+    })
+    .strict(),
+  z
+    .object({
       type: z.literal("admin.stickers.claim"),
       seasonId: z.string().min(1),
     })
@@ -203,7 +213,8 @@ function progress(
   ).length;
   const matches = competitiveStickerMatches(state, playerId, seasonId).length;
   return {
-    visits: new Set(packs.map((p) => p.day)).size,
+    // Admin grants have no day, so they are neither visits nor daily packs.
+    visits: new Set(packs.map((p) => p.day).filter(Boolean)).size,
     matches,
     collection: available.size
       ? Math.floor((100 * collected) / available.size)
@@ -359,17 +370,21 @@ export function stickerAlbumView(
       const player = state.players.find(
         (candidate) => candidate._id === card.playerId,
       );
+      const manual = state.gamificationProfiles?.find(
+        (entry) => entry.playerId === card.playerId,
+      );
       const topPosition = Math.min(
-        ...state.players
+        ...roster(state)
           .filter(
             (candidate) =>
               candidate.divisionId === player?.divisionId &&
-              Number.isFinite(candidate.position),
+              candidate.position > 0,
           )
           .map((candidate) => candidate.position),
       );
       return {
         ...card,
+        ...(manual?.extras ? { extras: manual.extras } : {}),
         stats: {
           played: matches.length,
           won: matches.filter((match) => match.won).length,
@@ -551,6 +566,50 @@ export function executeStickerAlbum(
       migrateStickerInventory(state, season._id, actor.userId, now);
     audit(state, actor, cmd.type, { before: settings, after: saved }, now);
     return { version: saved.version };
+  }
+  if (cmd.type === "admin.stickers.grant") {
+    const userId = state.players.find(
+      (p) => p._id === cmd.recipientPlayerId,
+    )?.userId;
+    ensure(
+      userId && stickerCollector(state, userId),
+      "Este jogador ainda não tem conta aprovada para colecionar.",
+      409,
+    );
+    ensure(
+      catalogCards(state, season._id).some(
+        (card) => card.playerId === cmd.stickerPlayerId,
+      ),
+      "Cromo não encontrado nesta época.",
+      404,
+    );
+    if (
+      state.stickerPacks?.some(
+        (pack) => pack.userId === userId && pack.requestId === cmd.requestId,
+      )
+    )
+      return { granted: true };
+    const pack = {
+      _id: randomUUID(),
+      seasonId: season._id,
+      userId,
+      playerId: cmd.recipientPlayerId,
+      day: "",
+      requestId: cmd.requestId,
+      stickerPlayerIds: Array<string>(cmd.quantity).fill(cmd.stickerPlayerId),
+      createdAt: now,
+    };
+    (state.stickerPacks ??= []).push(pack);
+    if (state.stickerMigrations?.some((m) => m.seasonId === season._id))
+      awardStickerPack(state, pack, now);
+    audit(
+      state,
+      actor,
+      cmd.type,
+      { userId, stickerPlayerId: cmd.stickerPlayerId, quantity: cmd.quantity },
+      now,
+    );
+    return { granted: true };
   }
   const p = state.players.find(
     (p) => p._id === actor.playerId && p.userId === actor.userId,

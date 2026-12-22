@@ -16,7 +16,6 @@ FRONT = [
     *[(122, y, 252, y + 30) for y in (593, 640, 688, 737, 785, 835)],  # labels
     (398, 615, 700, 650), (395, 708, 700, 767),  # statistics
     (334, 808, 522, 852),  # recent results
-    (534, 786, 702, 808),  # "divisions played" heading
 ]
 BACK = [
     (1080, 101, 1228, 135),  # back title
@@ -43,6 +42,18 @@ def darken(image, rects):
     return (image * (1 - mask) + np.array((9, 8, 8)) * mask).astype(np.uint8)
 
 
+TINT = {"prata": (235, 228, 222), "bronze": (130, 172, 232)}  # BGR
+ICONS = [(66, y, 122, y + 40) for y in (588, 635, 683, 732, 780, 830)]
+
+
+def retint_icons(art, tint):
+    gold = cv2.imread(SOURCE.format(" (5)"))
+    for x1, y1, x2, y2 in ICONS:
+        light = cv2.cvtColor(gold[y1:y2, x1:x2], cv2.COLOR_BGR2GRAY) / 255.0
+        alpha = np.clip(light * 1.4, 0, 1)[..., None]
+        art[y1:y2, x1:x2] = (np.array((9, 8, 8)) * (1 - alpha) + np.array(tint) * alpha)
+
+
 def clean(image, rects):
     mask = np.zeros(image.shape[:2], np.uint8)
     for x1, y1, x2, y2 in rects:
@@ -58,15 +69,19 @@ for theme, suffix in (("ouro", " (5)"), ("prata", " (8)"), ("bronze", " (10)")):
     art = cv2.imread(SOURCE.format(suffix))
     assert art.shape[:2] == (1024, 1536), suffix
     art = darken(clean(art, FRONT + BACK), FRONT_DARK + BACK_DARK)
+    if theme != "ouro":
+        retint_icons(art, TINT[theme])
     save(f"{theme}-front", art[:, 0:766])
     save(f"{theme}-back", art[:, 770:1536])
 
-sheet = cv2.imread(SOURCE.format(""))
-for name, (x1, y1, x2, y2) in {
-    "champion": (395, 12, 760, 370),
-    "vale-tudo": (615, 700, 920, 1005),
-    "profile": (312, 418, 602, 692),
-    "trade": (925, 418, 1215, 692),
-}.items():
-    crop = sheet[y1:y2, x1:x2]
-    save(f"badge-{name}", cv2.resize(crop, (240, 240), interpolation=cv2.INTER_AREA))
+# Badges exactly as drawn on the gold back; cropped before any cleaning.
+gold = cv2.imread(SOURCE.format(" (5)"))
+for row, names in enumerate(
+    (
+        ("bar", "champion", "scavenger", "fairplay"),
+        ("social", "organizer", "trade", "vale-tudo"),
+    )
+):
+    for name, x in zip(names, (866, 1016, 1166, 1315)):
+        y = 383 + row * 127
+        save(f"badge-{name}", gold[y : y + 120, x : x + 138])

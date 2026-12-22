@@ -9,6 +9,13 @@ import type {
 import { engagementCommand } from "./engagement-client";
 import styles from "./sticker-album.module.css";
 import { PlayerStickerArtwork } from "./player-sticker-artwork";
+import StickerGrantPanel from "./sticker-grant-panel";
+import {
+  cromoBadgeIds,
+  cromoBadges,
+  historyDivisions,
+  playerTypes,
+} from "@/lib/cromo-extras";
 import { StickerCommunity, type StickerQuery } from "./sticker-community";
 
 type Draft = {
@@ -119,12 +126,15 @@ function ExpandedPlayerSticker({
   );
   const shown = (value: number | string) => (concealed ? "—" : value);
   const name = concealed ? "CROMO POR DESCOBRIR" : player.name;
-  const badges = [
-    ["champion", "Rei do campo", !!stats?.champion],
-    ["vale-tudo", "Vale tudo", !!stats?.teamOfWeek],
-    ["profile", "Perfil completo", !!player.back],
-    ["trade", "Troca de cromos", (player.count ?? 0) > 1],
-  ] as const;
+  const extras = concealed ? undefined : player.extras;
+  const automatic: Partial<Record<(typeof cromoBadgeIds)[number], boolean>> = {
+    champion: !!stats?.champion,
+    "vale-tudo": !!stats?.teamOfWeek,
+    trade: (player.count ?? 0) > 1,
+  };
+  const history = historyDivisions.filter((d) => extras?.history?.[d]);
+  const backTitle = socialLabels?.backTitle || "VALE TUDO";
+  const signature = player.back?.signature;
   return (
     <article
       className={styles.expandedCromo}
@@ -141,14 +151,25 @@ function ExpandedPlayerSticker({
           <span>
             RATING
             <br />
-            COMPETITIVO
+            {player.assessment?.manual ? "DO CLUBE" : "COMPETITIVO"}
           </span>
         </div>
         {portrait(`Frente de ${player.name}`)}
         <div className={styles.detailSeason}>
-          <small>ÉPOCA</small>
-          <strong>{season ?? "—"}</strong>
-          <span>{player.division.toUpperCase()}</span>
+          <small>HISTÓRICO DE DIVISÕES</small>
+          {history.length ? (
+            history.map((division) => (
+              <span data-division={division} key={division}>
+                <b>{division.toUpperCase()}</b>
+                {extras!.history![division]}
+              </span>
+            ))
+          ) : (
+            <span data-division={theme}>
+              <b>{player.division.toUpperCase()}</b>
+              {season}
+            </span>
+          )}
         </div>
         <h3
           className={styles.detailName}
@@ -211,13 +232,29 @@ function ExpandedPlayerSticker({
                 ))}
           </div>
         </section>
-        <span className={styles.detailLeague}>DIVISÕES DA LIGA</span>
+        {historyDivisions.map(
+          (division) =>
+            division !== theme &&
+            !extras?.history?.[division] && (
+              <i
+                className={styles.detailUnplayed}
+                data-division={division}
+                key={division}
+                aria-hidden="true"
+              />
+            ),
+        )}
       </section>
       <section className={styles.detailFace} aria-label="Verso do cromo">
         {art("back")}
-        <strong className={styles.detailBackTitle}>
+        <strong
+          className={styles.detailBackTitle}
+          style={{
+            fontSize: `min(3.6cqw, ${Math.floor(440 / (backTitle.length + 3)) / 10}cqw)`,
+          }}
+        >
           <span aria-hidden="true">{socialLabels?.backIcon ?? "⚡"}</span>
-          {socialLabels?.backTitle || "VALE TUDO"}
+          {backTitle}
         </strong>
         {portrait(`Verso de ${player.name}`)}
         <blockquote className={styles.detailQuote}>
@@ -227,18 +264,37 @@ function ExpandedPlayerSticker({
         </blockquote>
         <span className={styles.detailSignature}>
           {player.back?.nickname || player.name}
+          {!concealed && !!signature?.length && (
+            <svg viewBox="0 0 360 42" role="img" aria-label="Assinatura">
+              {signature.map((stroke, i) => (
+                <polyline
+                  key={i}
+                  points={stroke
+                    .map((p) => `${p.x * 360},${p.y * 42}`)
+                    .join(" ")}
+                />
+              ))}
+            </svg>
+          )}
         </span>
         <section className={styles.detailBadges} aria-label="Distintivos">
           <h4 className={styles.srOnly}>DISTINTIVOS</h4>
-          {badges.map(([key, label, active]) => (
-            <figure key={key} data-active={active}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`/cromos/detail/badge-${key}.webp`} alt={label} />
-              <figcaption className={styles.srOnly}>
-                {active ? "Conquistado" : "Por conquistar"}
-              </figcaption>
-            </figure>
-          ))}
+          {cromoBadgeIds.map((key) => {
+            const active =
+              !concealed && (extras?.badges?.[key] ?? automatic[key] ?? false);
+            return (
+              <figure key={key} data-active={active}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={`/cromos/detail/badge-${key}.webp`}
+                  alt={cromoBadges[key]}
+                />
+                <figcaption className={styles.srOnly}>
+                  {active ? "Conquistado" : "Por conquistar"}
+                </figcaption>
+              </figure>
+            );
+          })}
         </section>
         <section aria-label="Atributos Vale Tudo">
           <h4 className={styles.srOnly}>ATRIBUTOS VALE TUDO</h4>
@@ -268,9 +324,19 @@ function ExpandedPlayerSticker({
                 ? "GUERREIRO"
                 : "COMPETIDOR"}
         </span>
-        <div className={styles.detailScore}>
-          <small>PONTUAÇÃO</small>
-          <strong>{shown(reputation ?? "—")}</strong>
+        <strong className={styles.detailScore}>
+          {shown(reputation ?? "—")}
+        </strong>
+        <div className={styles.detailTypes}>
+          <small>TIPO DE JOGADOR</small>
+          {playerTypes.map((type) => (
+            <span data-active={!!extras?.types?.includes(type)} key={type}>
+              {type}
+              <i className={styles.srOnly}>
+                {extras?.types?.includes(type) ? " (sim)" : " (não)"}
+              </i>
+            </span>
+          ))}
         </div>
       </section>
     </article>
@@ -1392,6 +1458,14 @@ export function StickerAlbum({
               ))}
           </section>
         )}
+      {data?.season?.active && isAdmin && albumTab === "collection" && (
+        <StickerGrantPanel
+          roster={data.roster}
+          seasonId={data.season._id}
+          busy={busy}
+          act={act}
+        />
+      )}
       {data && isAdmin && albumTab === "collection" && (
         <section className={styles.panel}>
           <h3>Validar entrega no clube</h3>

@@ -1,4 +1,5 @@
 "use client";
+import CromoExtrasFields, { type CardOverrides } from "./cromo-extras-fields";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { Player, View } from "@/lib/types";
@@ -22,7 +23,7 @@ type Props = {
   run: (command: unknown, message?: string) => Promise<unknown>;
   busy: boolean;
 };
-type CardDraft = {
+type CardDraft = CardOverrides & {
   nickname: string;
   slogan: string;
   signature: NonNullable<GamificationProfile["signature"]>;
@@ -63,6 +64,9 @@ function Cards({ state, run, busy }: Props) {
     slogan: saved?.slogan ?? "",
     signature: saved?.signature ?? [],
     avatar: saved?.avatar ?? defaultAvatar,
+    overall: saved?.overall,
+    attributes: saved?.attributes,
+    extras: saved?.extras ?? {},
     social: saved?.social ?? defaultSocial,
     version: saved?.version ?? 0,
     settingsVersion: settings.version,
@@ -127,6 +131,17 @@ function Cards({ state, run, busy }: Props) {
         signature: value.signature,
         avatar: value.avatar,
         social: value.social,
+        // The server only accepts years in range; drop half-typed ones.
+        extras: {
+          ...value.extras,
+          history: Object.fromEntries(
+            Object.entries(value.extras.history ?? {}).filter(
+              ([, year]) => year >= 2000 && year <= 2100,
+            ),
+          ),
+        },
+        overall: value.overall ?? null,
+        attributes: value.attributes ?? null,
       },
       "Avatar e verso da carta guardados em teste privado.",
     );
@@ -360,6 +375,11 @@ function Cards({ state, run, busy }: Props) {
               estatísticas oficiais e ranking. Os nomes são editáveis em
               Definições.
             </small>
+            <CromoExtrasFields
+              value={value}
+              disabled={busy}
+              onChange={change}
+            />
             <button className="primary" disabled={busy || !draft || conflict}>
               Guardar avatar e carta
             </button>

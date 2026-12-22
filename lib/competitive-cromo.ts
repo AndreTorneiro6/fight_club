@@ -95,11 +95,17 @@ export function competitiveCromoAssessment(
     if (won) wins++;
     else losses++;
   }
+  const manual = state.gamificationProfiles?.find(
+    (profile) => profile.playerId === playerId,
+  );
   return {
-    overall: clamp(
-      (divisionRating[division?.code ?? ""] ?? 60) + wins - losses,
-    ),
-    attributes,
+    overall:
+      manual?.overall ??
+      clamp((divisionRating[division?.code ?? ""] ?? 60) + wins - losses),
+    attributes: manual?.attributes ?? attributes,
+    ...(manual?.overall !== undefined || manual?.attributes
+      ? { manual: true }
+      : {}),
     wins,
     losses,
   };
