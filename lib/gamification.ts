@@ -3,9 +3,25 @@ import { z } from "zod";
 import type { State, Actor } from "./types";
 import { ensure } from "./rules";
 import { defaultGamificationSettings } from "./gamification-types";
+import { cromoBadgeIds, playerTypes } from "./cromo-extras";
 const color = z.string().regex(/^#[a-fA-F0-9]{6}$/, "Cor inválida.");
 const score = z.number().int().min(0).max(99);
 const label = z.string().trim().min(1).max(40);
+const year = z.number().int().min(2000).max(2100);
+const extras = z
+  .object({
+    badges: z.partialRecord(z.enum(cromoBadgeIds), z.boolean()).optional(),
+    types: z.array(z.enum(playerTypes)).max(playerTypes.length).optional(),
+    history: z
+      .object({
+        ouro: year.optional(),
+        prata: year.optional(),
+        bronze: year.optional(),
+      })
+      .strict()
+      .optional(),
+  })
+  .strict();
 const schema = z.discriminatedUnion("type", [
   z
     .object({
@@ -58,6 +74,21 @@ const schema = z.discriminatedUnion("type", [
       social: z
         .object({ bar: score, banter: score, partner: score, fairplay: score })
         .strict(),
+      // Omitted keeps the saved value; null returns it to automatic.
+      overall: score.nullable().optional(),
+      attributes: z
+        .object({
+          speed: score,
+          smash: score,
+          lob: score,
+          volley: score,
+          defense: score,
+          physic: score,
+        })
+        .strict()
+        .nullable()
+        .optional(),
+      extras: extras.optional(),
     })
     .strict(),
 ]);
@@ -136,6 +167,15 @@ export function executeGamification(
       signature: cmd.signature ?? existing?.signature ?? [],
       avatar: cmd.avatar,
       social: cmd.social,
+      overall:
+        cmd.overall === undefined
+          ? existing?.overall
+          : (cmd.overall ?? undefined),
+      attributes:
+        cmd.attributes === undefined
+          ? existing?.attributes
+          : (cmd.attributes ?? undefined),
+      extras: cmd.extras ?? existing?.extras,
       createdAt: existing?.createdAt ?? now,
       updatedAt: now,
       updatedBy: actor.userId,

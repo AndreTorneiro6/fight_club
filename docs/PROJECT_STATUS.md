@@ -1,7 +1,15 @@
-## Version 2.8.10 — deployment authorized — 22 December 2026
+## Version 2.9.0 — deployment authorized — 22 December 2026
+
+- Admins manage cromos fully: Gamificação sets front rating/attributes (blank = from results), eight badges (automatic/awarded/removed), player type, division history and the back; Caderneta grants specific cromos (`admin.stickers.grant`, a dayless pack).
+- Rankings and results are never affected by card overrides. Badges, types and history are visible with the album; the back profile stays admin-only.
+- Automatic badges: Rei do Campo (fixed to ignore removed players) and Troca de Cromos. Vale Tudo has no automatic rule yet.
+- Once the community is on, the album catalogue keeps the names, photos and player list it had at that moment.
+
+## Version 2.8.10 LIVE verified — 22 December 2026
 
 - The detailed cromo is a fixed template face (art derived by `scripts/build-cromo-detail-art.py` into `public/cromos/detail/`) that fits the dialog without scrolling.
 - Template panels with no app data were mapped to real data: season, attacks/defences/fair play, four badges and the reputation score. Division history, player type and the other four badges are not tracked.
+- GitHub Actions run 51126725229 passed all required checks, deployed revision `98d35bad5c99fb357072ab912c05e376065b77d7` and passed public health.
 
 ## Version 2.8.9 LIVE verified — 22 December 2026
 

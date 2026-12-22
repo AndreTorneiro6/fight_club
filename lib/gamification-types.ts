@@ -22,6 +22,10 @@ export interface GamificationSettings {
 }
 export type SignatureStroke = { x: number; y: number }[];
 export interface GamificationProfile {
+  /** Manual front values; absent means calculated from results. */
+  overall?: number;
+  attributes?: import("./padel-attributes").PadelAttributes;
+  extras?: import("./cromo-extras").CromoExtras;
   _id: string;
   playerId: string;
   version: number;

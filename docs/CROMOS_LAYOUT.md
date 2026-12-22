@@ -43,4 +43,4 @@ Teste de igualdade binária dos originais e geometria dos campos. Comparação n
 
 ## Cromo ampliado (22 dezembro 2026)
 
-`scripts/build-cromo-detail-art.py` (OpenCV, execução local) apaga o jogador e os valores de exemplo de `templates/caderneta/Pasted image (5|8|10).png` e recorta quatro distintivos. Os valores reais são texto HTML posicionado em percentagem sobre a arte, dimensionado em `cqw`.
+`scripts/build-cromo-detail-art.py` (OpenCV, execução local) apaga o jogador e os valores de exemplo de `templates/caderneta/Pasted image (5|8|10).png` e recorta os oito distintivos (ícones de Prata/Bronze são os do Ouro, recoloridos). Os valores reais são texto HTML posicionado em percentagem sobre a arte, dimensionado em `cqw`.

@@ -21,7 +21,9 @@ export function PlayerStickerArtwork({
   name: string;
   photo?: string;
   theme: CromoDivision;
-  assessment?: Pick<PlayerAttributes, "overall" | "attributes"> | null;
+  assessment?:
+    | (Pick<PlayerAttributes, "overall" | "attributes"> & { manual?: boolean })
+    | null;
   concealed?: boolean;
   competitive?: boolean;
   label?: string;
@@ -205,7 +207,7 @@ export function PlayerStickerArtwork({
           fontWeight="800"
           letterSpacing="1"
         >
-          RATING COMPETITIVO
+          {assessment?.manual ? "RATING DO CLUBE" : "RATING COMPETITIVO"}
         </text>
       )}
       {competitive && (
@@ -224,7 +226,9 @@ export function PlayerStickerArtwork({
           fontWeight="700"
           letterSpacing="1"
         >
-          ATRIBUTOS · RESULTADOS OFICIAIS · 0–99
+          {assessment?.manual
+            ? "ATRIBUTOS · DEFINIDOS PELO CLUBE · 0–99"
+            : "ATRIBUTOS · RESULTADOS OFICIAIS · 0–99"}
         </text>
       )}
       {attributeKeys.map((key, i) =>

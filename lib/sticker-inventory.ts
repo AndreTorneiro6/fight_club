@@ -31,6 +31,7 @@ export function stickerCatalogRoster(
         assessment: {
           overall: assessment.overall,
           attributes: assessment.attributes,
+          ...(assessment.manual ? { manual: true } : {}),
         },
       };
     });
@@ -52,6 +53,7 @@ export function catalogCards(state: State, seasonId: string) {
       assessment: {
         overall: assessment.overall,
         attributes: assessment.attributes,
+        ...(assessment.manual ? { manual: true } : {}),
       },
     };
   });

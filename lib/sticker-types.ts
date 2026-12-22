@@ -80,7 +80,10 @@ export interface StickerAlbumView {
     count: number;
     reserved?: number;
     availableDuplicates?: number;
-    assessment?: Pick<PlayerAttributes, "overall" | "attributes">;
+    assessment?: Pick<PlayerAttributes, "overall" | "attributes"> & {
+      manual?: boolean;
+    };
+    extras?: import("./cromo-extras").CromoExtras;
     stats?: Pick<
       import("./player-cards").PlayerCard,
       | "played"

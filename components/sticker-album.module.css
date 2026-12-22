@@ -395,7 +395,6 @@
 .detailResults,
 .detailClub,
 .detailForm,
-.detailLeague,
 .detailBackTitle,
 .detailQuote,
 .detailSignature,
@@ -465,21 +464,31 @@
   display: grid;
   align-content: center;
   justify-items: center;
-  gap: 1.6cqw;
+  gap: 1.1cqw;
   overflow: hidden;
   text-align: center;
 }
 .detailSeason small {
-  font-size: 2.6cqw;
-  letter-spacing: 0.08em;
-}
-.detailSeason strong {
-  color: var(--cromo-light);
-  font-size: 3.4cqw;
-  overflow-wrap: anywhere;
+  font-size: 1.8cqw;
+  letter-spacing: 0.04em;
 }
 .detailSeason span {
-  font-size: 3cqw;
+  display: flex;
+  justify-content: space-between;
+  gap: 1cqw;
+  width: 90%;
+  padding: 0.7cqw 1.2cqw;
+  border-left: 0.8cqw solid #d7a832;
+  background: #ffffff12;
+  font-size: 2.3cqw;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.detailSeason span[data-division="prata"] {
+  border-color: #b6c3d2;
+}
+.detailSeason span[data-division="bronze"] {
+  border-color: #c9824d;
 }
 .detailName {
   left: 19%;
@@ -575,13 +584,22 @@
   border-color: #7ed957;
   color: #7ed957;
 }
-.detailLeague {
-  left: 70%;
-  top: 77.1%;
-  width: 21%;
-  font-size: 2.2cqw;
-  letter-spacing: 0.05em;
-  text-align: center;
+.detailUnplayed {
+  position: absolute;
+  top: 79.8%;
+  width: 6.6%;
+  height: 6.6%;
+  background: #050607b8;
+  border-radius: 40%;
+}
+.detailUnplayed[data-division="bronze"] {
+  left: 70.2%;
+}
+.detailUnplayed[data-division="prata"] {
+  left: 77.2%;
+}
+.detailUnplayed[data-division="ouro"] {
+  left: 84%;
 }
 .detailBackTitle {
   left: 36%;
@@ -620,11 +638,20 @@
   font-style: italic;
   line-height: 1.3;
 }
+.detailSignature svg {
+  display: block;
+  width: 100%;
+  fill: none;
+  stroke: var(--cromo-light);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 .detailSignature {
   left: 70%;
-  top: 23%;
+  top: 21%;
   width: 19%;
-  max-height: 11%;
+  max-height: 13%;
   overflow: hidden;
   overflow-wrap: anywhere;
   color: var(--cromo-light);
@@ -635,24 +662,30 @@
 }
 .detailBadges {
   left: 11%;
-  top: 39%;
+  top: 37.6%;
   width: 78%;
-  height: 20%;
+  height: 23%;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 1cqw;
-  align-items: center;
+  grid-template-rows: repeat(2, 1fr);
+  gap: 0.6cqw;
+}
+.detailBadges figure {
+  display: grid;
+  place-items: center;
+  min-height: 0;
 }
 .detailBadges figure img {
   display: block;
   width: 100%;
-  aspect-ratio: 1;
+  height: 100%;
+  min-height: 0;
   object-fit: contain;
   mix-blend-mode: screen;
 }
 .detailBadges figure[data-active="false"] {
   filter: grayscale(1);
-  opacity: 0.4;
+  opacity: 0.35;
 }
 .detailSocial {
   left: 11.5%;
@@ -700,30 +733,46 @@
 }
 .detailRank {
   left: 70%;
-  top: 74.6%;
+  top: 74.2%;
   width: 19%;
   color: #fff;
-  font-size: 2.6cqw;
+  font-size: 2.4cqw;
   font-style: italic;
   text-align: center;
 }
 .detailScore {
-  left: 69%;
-  top: 79%;
-  width: 21%;
-  height: 10%;
-  display: grid;
-  place-items: center;
-  align-content: center;
-  gap: 1cqw;
-}
-.detailScore small {
-  font-size: 2.4cqw;
-  letter-spacing: 0.1em;
-}
-.detailScore strong {
+  left: 74%;
+  top: 76.7%;
+  width: 11%;
   color: var(--cromo-light);
-  font-size: 6cqw;
+  font-size: 2.4cqw;
+  text-align: center;
+}
+.detailTypes {
+  position: absolute;
+  left: 69.5%;
+  top: 79.4%;
+  width: 20%;
+  height: 9.6%;
+  display: grid;
+  align-content: space-between;
+  justify-items: stretch;
+  text-align: center;
+}
+.detailTypes small {
+  font-size: 1.9cqw;
+}
+.detailTypes span {
+  border: 1px solid var(--cromo-mid);
+  border-radius: 0.6cqw;
+  color: #9a9a9a;
+  font-size: 1.7cqw;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+.detailTypes span[data-active="true"] {
+  background: var(--cromo-light);
+  color: #07080a;
 }
 .bookSection {
   display: grid;
