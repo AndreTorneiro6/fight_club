@@ -1,6 +1,15 @@
 /** Every release increments package.json and adds an immutable entry here. */
-export const applicationVersion = "2.8.8";
+export const applicationVersion = "2.8.9";
 export const releaseNotes = [
+  {
+    version: "2.8.9",
+    date: "2026-12-22",
+    title: "Atribuir parceiros com um desafio já aberto",
+    changes: [
+      "O administrador pode juntar dois jogadores ainda sem parceiro quando um deles já tem um único desafio ativo compatível. O desafio passa a pertencer à nova dupla e ambos os parceiros podem consultá-lo e geri-lo.",
+      "Continuam bloqueadas alterações que misturem desafios diferentes, substituam uma dupla já formada ou tentem alterar jogos oficiais, em curso ou na fase de resultado.",
+    ],
+  },
   {
     version: "2.8.8",
     date: "2026-12-22",
