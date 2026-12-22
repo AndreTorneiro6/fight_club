@@ -5,10 +5,13 @@ import { view } from "@/lib/db";
 import { failure } from "@/lib/http";
 import { calendarMatch, matchCalendarFile } from "@/lib/match-calendar";
 import { ensure } from "@/lib/rules";
+import { demoPreviewDivision } from "@/lib/demo-preview";
 export async function GET(request: Request) {
   try {
     const actor = await requireActor(),
-      s = await view(actor),
+      s = await view(actor, {
+        previewDivision: demoPreviewDivision(request, actor.playerId),
+      }),
       params = new URL(request.url).searchParams;
     const challengeId = params.get("challenge"),
       requestedWeek = params.get("week"),

@@ -170,6 +170,24 @@ export async function GET(
         { headers: { "Cache-Control": "no-store" } },
       );
     }
+    if (action === "landing") {
+      // Public, unauthenticated: the landing and the login screen pick the
+      // men's, women's or combined artwork from the season that is running.
+      const { db } = await database();
+      const active = await db
+        .collection<{ status: string; leagueType?: "men" | "women" | null }>(
+          "seasons",
+        )
+        .findOne(
+          { status: "active" },
+          { projection: { leagueType: 1 }, sort: { _id: -1 } },
+        );
+      const leagueType = active?.leagueType ?? null;
+      return NextResponse.json(
+        { leagueType },
+        { headers: { "Cache-Control": "no-store" } },
+      );
+    }
     const appUrl = process.env.APP_URL ?? new URL(request.url).origin;
     ensure(
       process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET,

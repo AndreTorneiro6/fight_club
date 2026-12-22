@@ -373,6 +373,11 @@ export interface Season extends Entity {
   pauseEnd: string;
   status: "draft" | "active" | "paused" | "completed";
   archivedRankings?: Player[];
+  /**
+   * League the season belongs to. Missing/null means the club still runs a
+   * combined men's & women's league (legacy seasons and the original format).
+   */
+  leagueType?: "men" | "women" | null;
 }
 export interface RegistrationLink extends Entity {
   label: string;

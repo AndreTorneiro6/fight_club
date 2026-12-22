@@ -98,6 +98,7 @@ export function SeasonEditor({
     end: season.end,
     pauseStart: season.pauseStart,
     pauseEnd: season.pauseEnd,
+    leagueType: season.leagueType ?? "both",
   }));
   const [version, setVersion] = useState(season.version ?? 0),
     [error, setError] = useState("");
@@ -141,6 +142,7 @@ export function SeasonEditor({
                 end: season.end,
                 pauseStart: season.pauseStart,
                 pauseEnd: season.pauseEnd,
+                leagueType: season.leagueType ?? "both",
               });
               setVersion(season.version ?? 0);
               setError("");
@@ -159,6 +161,23 @@ export function SeasonEditor({
           maxLength={150}
           onChange={(e) => setDraft({ ...draft, name: e.target.value })}
         />
+      </label>
+      <label>
+        Liga desta época
+        <select
+          value={draft.leagueType}
+          onChange={(e) =>
+            setDraft({ ...draft, leagueType: e.target.value as "men" | "women" | "both" })
+          }
+        >
+          <option value="both">Mista · masculina e feminina</option>
+          <option value="men">Masculina</option>
+          <option value="women">Feminina</option>
+        </select>
+        <small>
+          Controla a apresentação da arena (cartaz, cores e divisões) para esta
+          época.
+        </small>
       </label>
       <div className="form-grid">
         {(

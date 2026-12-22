@@ -4,12 +4,15 @@ import { after, NextResponse } from "next/server";
 import { rateLimit, requireActor } from "@/lib/auth";
 import { database, mutate, view } from "@/lib/db";
 import { sameOrigin, failure } from "@/lib/http";
+import { demoPreviewDivision } from "@/lib/demo-preview";
 export const runtime = "nodejs";
 export async function GET(request: Request) {
   try {
+    const actor = await requireActor();
     return NextResponse.json(
-      await view(await requireActor(), {
+      await view(actor, {
         includeAudit: request.headers.get("X-League-View") !== "compact",
+        previewDivision: demoPreviewDivision(request, actor.playerId),
       }),
       {
         headers: { "Cache-Control": "no-store" },

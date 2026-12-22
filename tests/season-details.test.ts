@@ -246,3 +246,95 @@ test("historical archived divisions and player snapshots remain available after 
     "Divisão arquivada",
   );
 });
+
+test("seasons choose a league type on create/update and keep it on plain edits", () => {
+  const s = fixture();
+  execute(
+    s,
+    admin,
+    {
+      type: "admin.season.create",
+      name: "Época Feminina",
+      start: "2027-01-01",
+      end: "2027-06-30",
+      pauseStart: "",
+      pauseEnd: "",
+      leagueType: "women",
+    },
+    now,
+  );
+  const women = s.seasons.find((x) => x.name === "Época Feminina")!;
+  assert.equal(women.leagueType, "women");
+
+  // Legacy/default create stays combined (null).
+  execute(
+    s,
+    admin,
+    {
+      type: "admin.season.create",
+      name: "Época Mista",
+      start: "2027-07-01",
+      end: "2027-12-31",
+      pauseStart: "",
+      pauseEnd: "",
+    },
+    now,
+  );
+  assert.equal(s.seasons.find((x) => x.name === "Época Mista")!.leagueType, null);
+
+  // A plain date/name edit without leagueType must not wipe the choice.
+  execute(
+    s,
+    admin,
+    {
+      type: "admin.season.update",
+      seasonId: women._id,
+      expectedVersion: 0,
+      name: "Época Feminina 2027",
+      start: "2027-01-02",
+      end: "2027-06-30",
+      pauseStart: "",
+      pauseEnd: "",
+    },
+    now,
+  );
+  const edited = s.seasons.find((x) => x._id === women._id)!;
+  assert.equal(edited.leagueType, "women");
+  assert.equal(edited.name, "Época Feminina 2027");
+
+  // Explicitly switching to men updates it; "both" resets to combined (null).
+  execute(
+    s,
+    admin,
+    {
+      type: "admin.season.update",
+      seasonId: women._id,
+      expectedVersion: 1,
+      name: "Época Feminina 2027",
+      start: "2027-01-02",
+      end: "2027-06-30",
+      pauseStart: "",
+      pauseEnd: "",
+      leagueType: "men",
+    },
+    now,
+  );
+  assert.equal(s.seasons.find((x) => x._id === women._id)!.leagueType, "men");
+  execute(
+    s,
+    admin,
+    {
+      type: "admin.season.update",
+      seasonId: women._id,
+      expectedVersion: 2,
+      name: "Época Feminina 2027",
+      start: "2027-01-02",
+      end: "2027-06-30",
+      pauseStart: "",
+      pauseEnd: "",
+      leagueType: "both",
+    },
+    now,
+  );
+  assert.equal(s.seasons.find((x) => x._id === women._id)!.leagueType, null);
+});

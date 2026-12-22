@@ -3,6 +3,10 @@ import { requireActor } from "@/lib/auth";
 import { database, readState } from "@/lib/db";
 import { failure } from "@/lib/http";
 import { stickerAlbumView } from "@/lib/sticker-album";
+import {
+  applyDemoDivisionPreview,
+  demoPreviewDivision,
+} from "@/lib/demo-preview";
 
 export const runtime = "nodejs";
 export async function GET(request: Request) {
@@ -11,6 +15,11 @@ export async function GET(request: Request) {
     const state = await readState((await database()).db, undefined, {
       album: true,
     });
+    applyDemoDivisionPreview(
+      state,
+      actor,
+      demoPreviewDivision(request, actor.playerId),
+    );
     return NextResponse.json(
       stickerAlbumView(state, actor, Date.now(), {
         seasonId: new URL(request.url).searchParams.get("epoca") ?? undefined,
