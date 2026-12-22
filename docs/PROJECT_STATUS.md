@@ -1,3 +1,12 @@
+## Version 2.8.8 — deployment authorized — 22 December 2026
+
+- A game explicitly postponed by an administrator and left `por marcar` no longer blocks the following jornada opening in any division. Ordinary accepted games without a postponement remain blockers, and scheduling a postponed game restores the normal date-based completion rule.
+- A division explicitly held for manual opening can now be released even if an assigned game already exists in that same jornada. Other openings with active games still cannot be rescheduled.
+- The detailed cromo front now uses the supplied template's tall portrait proportions, layered metallic bevels, inset borders and cut corner facets instead of a plain square octagon. The rating, portrait and division columns were rebalanced to match the reference hierarchy without pushing the final attribute or footer out of view.
+- The Vale Tudo back no longer repeats the front's framed card around the photo. Its portrait is wider, borderless and feathered into the hero background like the supplied verso reference; fallback initials use the same blended treatment.
+- Typecheck, the production build and the focused album browser regression pass. The regression now checks the different front/back portrait geometry and borders, and refreshed screenshots were visually reviewed with every row and footer visible.
+- Deployment authorized. Opening Bronze will use the validated league command in a MongoDB transaction after the protected release succeeds; no ranking, game or album record is rewritten by the release itself.
+
 ## Version 2.8.7 LIVE verified — 21 December 2026
 
 - Detailed cromo faces now grow to fit their rows instead of forcing the footer over the final attributes. The supplied-template style is applied with the existing Bebas Neue display font, and badge/attribute labels wrap inside their frames rather than losing letters.

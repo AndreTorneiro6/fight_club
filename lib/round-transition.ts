@@ -28,6 +28,7 @@ export function divisionRoundCompletion(
   const end = jornadaEnd(s, divisionId, weekStart);
   const frozen = all.filter(
     (c) =>
+      (!c.scheduledAt && !!c.postponementReason) ||
       (c.deferredUntil && c.deferredUntil > weekStart) ||
       (c.status !== "completed" &&
         !!c.scheduledAt &&

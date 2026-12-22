@@ -146,6 +146,8 @@ for (const code of ["ouro", "prata", "bronze"] as const) {
     for (const finish of [
       (s: State) => complete(s, "g2"),
       (s: State) => (s.challenges[1].deferredUntil = "2026-12-07"),
+      (s: State) =>
+        (s.challenges[1].postponementReason = "Adiado e deixado por marcar"),
       (s: State) => (s.challenges[1].status = "cancelled"),
       (s: State) =>
         s.exceptions.push({

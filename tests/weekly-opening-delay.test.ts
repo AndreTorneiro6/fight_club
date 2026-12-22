@@ -149,6 +149,12 @@ test("published Bronze countdown requires explicit admin activation and preserve
   ];
   s.challenges = [
     { _id: "gold", divisionId: "ouro", status: "accepted", weekStart: week },
+    {
+      _id: "bronze",
+      divisionId: "bronze",
+      status: "accepted",
+      weekStart: week,
+    },
   ] as State["challenges"];
   const old = structuredClone(s.challenges);
   assert.throws(

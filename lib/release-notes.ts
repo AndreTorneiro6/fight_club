@@ -1,6 +1,15 @@
 /** Every release increments package.json and adds an immutable entry here. */
-export const applicationVersion = "2.8.7";
+export const applicationVersion = "2.8.8";
 export const releaseNotes = [
+  {
+    version: "2.8.8",
+    date: "2026-12-22",
+    title: "Jogos congelados e cromos fiéis aos modelos",
+    changes: [
+      "Um jogo adiado pelo administrador e deixado por marcar conta como congelado, por isso não bloqueia a abertura da jornada seguinte. Uma divisão explicitamente em espera pode ser aberta mesmo quando já recebeu um jogo obrigatório nessa jornada.",
+      "A frente detalhada dos cromos aproxima a moldura e as proporções do retrato dos modelos fornecidos; o verso usa a fotografia larga e integrada no fundo, sem repetir a moldura da frente.",
+    ],
+  },
   {
     version: "2.8.7",
     date: "2026-12-21",

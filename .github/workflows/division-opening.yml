@@ -1,0 +1,86 @@
+name: Open a held division
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: preview never writes; apply opens the held division
+        type: choice
+        options: [preview, apply]
+        default: preview
+      division:
+        description: Division code
+        type: choice
+        options: [bronze, prata, ouro]
+        default: bronze
+      week_start:
+        description: Jornada week (YYYY-MM-DD)
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  opening:
+    if: github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, Linux, ARM64, "${{ vars.DEPLOY_RUNNER_LABEL || 'fight-club-oracle' }}"]
+    timeout-minutes: 5
+    environment: production
+    steps:
+      - name: Preview or open the held division through the league engine
+        env:
+          OPENING_MODE: ${{ inputs.mode }}
+          DIVISION_CODE: ${{ inputs.division }}
+          WEEK_START: ${{ inputs.week_start }}
+        run: |
+          docker exec -i -e OPENING_MODE -e DIVISION_CODE -e WEEK_START fight-club-app-1 node --import tsx --input-type=module <<'JS'
+          import { database, readState, transaction } from './lib/db.ts';
+          import { execute } from './lib/engine.ts';
+          import { ensure } from './lib/rules.ts';
+          import { weeklyOpeningAt } from './lib/weekly.ts';
+          import { weeklyPublishedAt } from './lib/weekly-publication.ts';
+          import { applicationVersion } from './lib/release-notes.ts';
+
+          const mode = process.env.OPENING_MODE;
+          const code = process.env.DIVISION_CODE;
+          const weekStart = process.env.WEEK_START;
+          ensure(['preview', 'apply'].includes(mode), 'Invalid mode');
+          ensure(['bronze', 'prata', 'ouro'].includes(code), 'Invalid division');
+          ensure(/^\d{4}-\d{2}-\d{2}$/.test(weekStart), 'Invalid week');
+          ensure(mode !== 'apply' || applicationVersion === '2.8.8', 'Deploy version 2.8.8 before applying');
+
+          const change = async (s, db, session) => {
+            const division = s.divisions.find(d => d.code === code);
+            const round = s.weeklyRounds.find(r => r.weekStart === weekStart);
+            ensure(division && round, 'Division or weekly papers not found');
+            ensure(weeklyPublishedAt(round, division._id), 'Division papers are not published');
+            ensure(weeklyOpeningAt(round, division._id) === null, 'Division opening is not held');
+            const users = await db.collection('users').find({ role: 'admin', verified: true }, { session }).toArray();
+            const player = s.players.find(p => users.some(u => u._id === p.userId) && p.status === 'active' && !p.awaitingApproval && !p.registrationRejectedAt);
+            ensure(player?.userId, 'No eligible verified administrator');
+            const openedAt = new Date().toISOString();
+            const protectedState = Object.fromEntries(
+              ['challenges', 'results', 'players', 'champions', 'history', 'settings'].map(key => [key, JSON.stringify(s[key])]),
+            );
+            execute(s, { userId: player.userId, playerId: player._id, role: 'admin' }, {
+              type: 'admin.week.opening.set',
+              weekStart,
+              divisionId: division._id,
+              expectedVersion: round.version ?? 0,
+              opensAt: openedAt,
+              reason: 'Abrir desafios autorizados pela organização; jogos congelados não bloqueiam',
+            });
+            ensure(weeklyOpeningAt(round, division._id) === openedAt, 'Opening was not applied');
+            for (const [key, before] of Object.entries(protectedState))
+              ensure(before === JSON.stringify(s[key]), key + ' changed unexpectedly');
+            return { version: applicationVersion, mode, division: code, weekStart, openedAt, roundVersion: round.version };
+          };
+
+          const { client, db } = await database();
+          try {
+            const result = mode === 'apply'
+              ? await transaction(change)
+              : await change(structuredClone(await readState(db)), db);
+            console.log(JSON.stringify(result));
+          } finally { await client.close(); }
+          JS
