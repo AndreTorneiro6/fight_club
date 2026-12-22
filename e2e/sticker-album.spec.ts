@@ -157,6 +157,16 @@ test("private album supports daily packs, concurrent settings and one-time club 
   const backFace = detailedCromo.locator('[aria-label="Verso do cromo"]');
   await expect(frontFace).toBeVisible();
   await expect(backFace).toBeHidden();
+  const frontPortrait = frontFace.locator('[aria-label^="Frente de"]');
+  const frontPortraitFrame = await frontPortrait.evaluate((portrait) => ({
+    width: portrait.clientWidth,
+    height: portrait.clientHeight,
+    border: getComputedStyle(portrait).borderTopWidth,
+  }));
+  expect(frontPortraitFrame.height).toBeGreaterThan(
+    frontPortraitFrame.width * 1.15,
+  );
+  expect(frontPortraitFrame.border).not.toBe("0px");
   const frontOverflow = await frontFace.evaluate((face) => ({
     horizontal: face.scrollWidth - face.clientWidth,
     vertical: face.scrollHeight - face.clientHeight,
@@ -170,6 +180,15 @@ test("private album supports daily packs, concurrent settings and one-time club 
   await preview.getByRole("button", { name: "Verso", exact: true }).click();
   await expect(frontFace).toBeHidden();
   await expect(backFace).toBeVisible();
+  const backPortrait = await backFace
+    .locator('[aria-label^="Verso de"]')
+    .evaluate((portrait) => ({
+      width: portrait.clientWidth,
+      height: portrait.clientHeight,
+      border: getComputedStyle(portrait).borderTopWidth,
+    }));
+  expect(backPortrait.width).toBeGreaterThan(backPortrait.height);
+  expect(backPortrait.border).toBe("0px");
   await expect(
     backFace
       .locator("strong")

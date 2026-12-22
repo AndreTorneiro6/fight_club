@@ -68,6 +68,11 @@ export function scheduleWeeklyOpening(
       );
     }
   const canonical = opensAt === null ? null : new Date(opensAt).toISOString();
+  const releasingHeldDivision =
+    canonical !== null &&
+    !!divisionId &&
+    Object.hasOwn(r.divisionChallengeOpenings ?? {}, divisionId) &&
+    r.divisionChallengeOpenings?.[divisionId] === null;
   ensure(
     weekStart >= clubWeek(timestamp).start &&
       (canonical === null ||
@@ -76,13 +81,14 @@ export function scheduleWeeklyOpening(
     "A abertura deve estar entre a semana anterior e o fim da semana dos jogos.",
   );
   ensure(
-    !s.challenges.some(
-      (c) =>
-        (!divisionId || c.divisionId === divisionId) &&
-        !c.competitionRoundId &&
-        (c.weekStart ?? clubWeek(c.createdAt).start) === weekStart &&
-        !["cancelled", "refused", "expired"].includes(c.status),
-    ),
+    releasingHeldDivision ||
+      !s.challenges.some(
+        (c) =>
+          (!divisionId || c.divisionId === divisionId) &&
+          !c.competitionRoundId &&
+          (c.weekStart ?? clubWeek(c.createdAt).start) === weekStart &&
+          !["cancelled", "refused", "expired"].includes(c.status),
+      ),
     "Já existem desafios nesta semana. Resolve os compromissos antes de alterar a abertura.",
   );
   const previous = divisionId
