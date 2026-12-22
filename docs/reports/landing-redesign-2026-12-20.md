@@ -81,3 +81,33 @@ A variante masculina usa uma moldura paisagem (`.landing-art`), mas a arte de or
 
 - Sem deploy. Só o ramo `deploy` publica, através do `deploy` job das Actions depois dos checks obrigatórios.
 - Não foram tocados `templates/landing.png` nem `templates/woman/`.
+
+## Atualização — 22 de dezembro de 2026
+
+### Interior da app na época feminina
+
+- A app passa a receber a classe `league-women` / `league-men` (ou nenhuma para a liga combinada) a partir do `leagueType` da época ativa; o submark do logótipo e a paleta interior acompanham essa variante.
+- Paleta neon recolhida de `templates/woman/main_view.png` e `templates/woman/pallete_2.png`: fundo quase preto `#080409` com névoa magenta localizada, cartões pretos, borda rosa fina com bloom curto, ícones de linha rosa neon, botões primários rosa, avatar com aro rosa. OURO mantém ouro `#f3c34d`, PRATA usa prata e BRONZE usa bronze.
+- O brilho dos cartões foi apertado depois de feedback visual para manter a borda fina e nítida do template, sem halo pesado entre cartões.
+- A etiqueta metálica `DIVISÃO` no resumo do jogador deriva do código da divisão (`ouro`/`prata`/`bronze`), tal como os badges de perfil/ranking.
+
+### Seletor de divisão
+
+- O administrador pode alterar a divisão de um jogador no modal de edição e diretamente na linha da lista de `Administração → Jogadores`; a gravação passa pelo motor de domínio (`admin.player.save`), com validação de capacidade, desafios ativos, histórico e auditoria.
+- Em modo demonstração, o seletor `DIVISÃO` na barra superior do jogador aplica uma pré-visualização não destrutiva à divisão escolhida em **toda a app**:
+  - `lib/demo-preview.ts` lê um cookie por jogador (`fc_demo_division_<playerId>`) e aplica a divisão ao snapshot do jogador antes de qualquer projeção.
+  - API abrangida: `/api/league` (todas as vistas principais, jornadas, estatísticas, perfil), `/api/engagement` (cartões, atributos, palpites), `/api/album` (caderneta) e `/api/calendar` (calendário). Os restantes endpoints não expõem a divisão do jogador.
+  - O ranking, o resumo inicial, o perfil, a agenda (`Minha liga`), os cartões e a caderneta atualizam de imediato; os dados reais na base de dados não são alterados.
+  - O cookie é isolado por jogador; o valor antigo em `localStorage` é migrado automaticamente.
+
+### Testes adicionados
+
+- `tests/demo-preview.test.ts`: valida o cookie por jogador e o modo demonstração, e confirma que a pré-visualização move apenas o snapshot do jogador, preservando os restantes jogadores e os dados originais.
+
+### Validação executada (22 de dezembro de 2026)
+
+- `npm run typecheck` — passou.
+- `TMPDIR=/dev/shm npm test` — todos os testes passaram (incluindo os 2 novos).
+- `TMPDIR=/dev/shm npm run build` — passou.
+- Playwright: `e2e/league.spec.ts -g "desktop and mobile league flows"` (após retry de um teste sensível a temporização), `e2e/admin-overview.spec.ts` (2) e `e2e/champions-clear.spec.ts` (1) passaram.
+- Verificação manual em browser (1440×1050) com `jogador@fightclub.local`: seleção PRATA → BRONZE → OURO confirmou que `/inicio`, `/ranking`, `/desafios`, `/jogos` (`Minha liga`), `/perfil` e `/cartoes` acompanham a divisão, incluindo `PRATA`/`BRONZE`/`OURO` nos badges e o tema do cartão pessoal; `/api/league`, `/api/engagement` e `/api/calendar` responderam coerentemente e a base de dados manteve a Marta em OURO na posição 7.

@@ -68,7 +68,6 @@ import {
   Suspense,
   useCallback,
   useEffect,
-  useMemo,
   useRef,
   useState,
   type FormEvent,
@@ -478,45 +477,12 @@ export function Application({
   demo: boolean;
 }) {
   const router = useRouter(),
-    [rawS, setS] = useState<View | null>(null),
+    [s, setS] = useState<View | null>(null),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [menu, setMenu] = useState(false),
     [previewDivision, setPreviewDivision] = useState(""),
     [toast, setToast] = useState<{ text: string; bad: boolean } | null>(null);
-  const previewPlayerId = rawS?.actor.playerId ?? "";
-  useEffect(() => {
-    try {
-      setPreviewDivision(
-        previewPlayerId
-          ? (localStorage.getItem(`fightclub:demo:division:${previewPlayerId}`) ??
-              "")
-          : "",
-      );
-    } catch {
-      setPreviewDivision("");
-    }
-  }, [previewPlayerId]);
-  // Demo-only visual preview: show the player in another division's metal
-  // without touching their real ranking (used to compare OURO/PRATA/BRONZE).
-  const s = useMemo(() => {
-    if (
-      !rawS ||
-      !rawS.demo ||
-      rawS.actor.role !== "player" ||
-      !previewDivision ||
-      !rawS.divisions.some((d) => d._id === previewDivision)
-    )
-      return rawS;
-    return {
-      ...rawS,
-      players: rawS.players.map((pl) =>
-        pl._id === rawS.actor.playerId
-          ? { ...pl, divisionId: previewDivision }
-          : pl,
-      ),
-    };
-  }, [rawS, previewDivision]);
   const notify = useCallback(
     (text: string, bad = false) => setToast({ text, bad }),
     [],
@@ -552,6 +518,50 @@ export function Application({
       setError((e as Error).message);
     }
   }, [router, includeAudit]);
+  const previewPlayerId =
+    s?.demo && s.actor.role === "player" ? s.actor.playerId : "";
+  const previewKey = previewPlayerId
+    ? `fightclub:demo:division:${previewPlayerId}`
+    : "";
+  const previewCookie = previewPlayerId
+    ? `fc_demo_division_${previewPlayerId}`
+    : "";
+  useEffect(() => {
+    if (!s?.demo || !previewKey || !previewCookie) {
+      setPreviewDivision("");
+      return;
+    }
+    let stored = "";
+    try {
+      for (const part of document.cookie.split(";")) {
+        const separator = part.indexOf("=");
+        if (separator < 0) continue;
+        if (part.slice(0, separator).trim() !== previewCookie) continue;
+        stored = decodeURIComponent(part.slice(separator + 1).trim());
+        break;
+      }
+      const legacy = localStorage.getItem(previewKey) ?? "";
+      if (!stored && legacy) {
+        stored = legacy;
+        document.cookie = `${previewCookie}=${encodeURIComponent(legacy)}; path=/; max-age=31536000; SameSite=Lax`;
+      }
+      if (stored) localStorage.setItem(previewKey, stored);
+    } catch {
+      stored = "";
+    }
+    if (!s.divisions.some((d) => d._id === stored)) stored = "";
+    setPreviewDivision(stored);
+    const current = s.players.find((p) => p._id === s.actor.playerId);
+    if (stored && current && current.divisionId !== stored) void refresh();
+  }, [
+    previewKey,
+    previewCookie,
+    s?.demo,
+    s?.divisions,
+    s?.actor.playerId,
+    s?.players,
+    refresh,
+  ]);
   const { connection: chatConnection, updateAvailable } = useLeagueUpdates(
     !!route && !["auth", "inscricao"].includes(route),
     refresh,
@@ -873,21 +883,26 @@ export function Application({
             {s.demo && !admin && !spectator && (
               <label
                 className="preview-division"
-                title="Pré-visualizar divisão (só demonstração)"
+                title="Mudar divisão (demonstração)"
               >
                 <span className="hide-mobile">DIVISÃO</span>
                 <select
-                  aria-label="Pré-visualizar divisão"
-                  value={p.divisionId}
+                  aria-label="Mudar divisão"
+                  value={previewDivision || p.divisionId}
+                  disabled={busy}
                   onChange={(e) => {
-                    const value = e.target.value;
-                    setPreviewDivision(value);
+                    const divisionId = e.target.value;
+                    const current = previewDivision || p.divisionId;
+                    if (divisionId === current) return;
+                    setPreviewDivision(divisionId);
                     try {
-                      localStorage.setItem(
-                        `fightclub:demo:division:${p._id}`,
-                        value,
-                      );
+                      document.cookie = `${previewCookie}=${encodeURIComponent(divisionId)}; path=/; max-age=31536000; SameSite=Lax`;
+                      localStorage.setItem(previewKey, divisionId);
                     } catch {}
+                    notify(
+                      `Pré-visualização: ${s.divisions.find((d) => d._id === divisionId)?.name ?? divisionId}.`,
+                    );
+                    void refresh();
                   }}
                 >
                   {s.divisions.map((d) => (
@@ -2095,6 +2110,9 @@ function Rankings(a: Actions) {
     [division, setDivision] = useState(
       p.divisionId || s.divisions[0]?._id || "",
     );
+  useEffect(() => {
+    setDivision(p.divisionId || s.divisions[0]?._id || "");
+  }, [p.divisionId, s.divisions]);
   return (
     <>
       <Heading
@@ -3358,6 +3376,15 @@ function Games(a: Actions) {
   const myDivision = s.players.find(
     (p) => p._id === s.actor.playerId,
   )?.divisionId;
+  const previousMyDivision = useRef(myDivision);
+  useEffect(() => {
+    const previous = previousMyDivision.current;
+    previousMyDivision.current = myDivision;
+    if (previous === myDivision) return;
+    setDivision((current) =>
+      current === previous && myDivision ? myDivision : current,
+    );
+  }, [myDivision]);
   const [selectedWeek, setWeek] = useState(() =>
     initialAgendaWeek(s.challenges),
   );

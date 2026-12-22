@@ -11,6 +11,7 @@ import { emailLookup, normalizeEmail, EMAIL_IN_USE } from "./email";
 import { enqueueNotifications } from "./notification-delivery";
 import { settlePredictions } from "./predictions";
 import { filterFeatureView } from "./feature-view";
+import { applyDemoDivisionPreview } from "./demo-preview";
 import {
   mandatoryReservedTeamKeys,
   visibleMandatoryMatchups,
@@ -523,7 +524,7 @@ export async function mutate(actor: Actor, command: unknown) {
 }
 export async function view(
   actor: Actor,
-  options: { includeAudit?: boolean } = {},
+  options: { includeAudit?: boolean; previewDivision?: string } = {},
 ): Promise<View> {
   const { db } = await database();
   const s = await readState(db, undefined, {
@@ -546,6 +547,7 @@ export async function view(
       demo: process.env.DEMO_MODE === "true",
     };
   }
+  applyDemoDivisionPreview(s, actor, options.previewDivision);
   s.registrationLinks =
     actor.role === "admin"
       ? s.registrationLinks.map((x) => ({ ...x, tokenHash: "" }))
