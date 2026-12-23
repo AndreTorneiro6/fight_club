@@ -1,6 +1,14 @@
 /** Every release increments package.json and adds an immutable entry here. */
-export const applicationVersion = "2.13.0";
+export const applicationVersion = "3.0.0";
 export const releaseNotes = [
+  {
+    version: "3.0.0",
+    date: "2026-12-23",
+    title: "Liga masculina e feminina",
+    changes: [
+      "Fight Club 3.0: ligas masculina e feminina, cada uma com a sua apresentação, convites e divisões atribuídas pelo clube.",
+    ],
+  },
   {
     version: "2.13.0",
     date: "2026-12-23",
