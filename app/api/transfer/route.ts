@@ -1,3 +1,8 @@
+import {
+  divisionLeague,
+  hasWomenDivisions,
+  requestedLeague,
+} from "@/lib/league";
 import { spreadsheetCell } from "@/lib/spreadsheet";
 import { readLimitedBody } from "@/lib/request-body";
 import { NextResponse } from "next/server";
@@ -113,10 +118,13 @@ export async function POST(request: Request) {
           value(row.getCell(i + 1)).trim(),
         );
       if (!cells[0]) continue;
+      // Both leagues have an "Ouro": use the one the administrator is viewing.
       const division = s.divisions.find(
         (d) =>
-          d.name.toLowerCase() === cells[3].toLowerCase() ||
-          d.code === cells[3].toLowerCase(),
+          (!hasWomenDivisions(s) ||
+            divisionLeague(d) === requestedLeague(request)) &&
+          (d.name.toLowerCase() === cells[3].toLowerCase() ||
+            d.code === cells[3].toLowerCase()),
       );
       ensure(division, `Divisão inválida na linha ${i}.`);
       const existing = s.players.find(
