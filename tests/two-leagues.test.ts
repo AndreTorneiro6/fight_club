@@ -251,3 +251,93 @@ test("an admin in the player view previews the other league without moving", () 
   const plain = { playerId: "p0", role: "player" };
   assert.equal(scopeToLeague(player, plain, "women"), "men");
 });
+
+test("a man without a league label never shows in the women's league", () => {
+  const withLoose = () => {
+    const { s, gold } = twoLeagues();
+    const base = { ...s.players[0], divisionId: "", leagueType: undefined };
+    s.players.push(
+      { ...base, _id: "loose", userId: "ul" },
+      { ...base, _id: "queued", userId: "uq", awaitingApproval: true },
+    );
+    return { s, gold };
+  };
+  const ids = (s: State) => s.players.map((p) => p._id);
+  const women = withLoose().s;
+  scopeToLeague(women, admin, "women");
+  assert.ok(!ids(women).includes("loose"));
+  assert.ok(!ids(women).includes("queued"), "nor while awaiting approval");
+  const men = withLoose().s;
+  scopeToLeague(men, admin, "men");
+  assert.ok(ids(men).includes("loose") && ids(men).includes("queued"));
+  // The admin's own profile stays in the snapshot but labelled with its league,
+  // so the women's lists filter it out.
+  const self = twoLeagues().s;
+  scopeToLeague(self, { ...admin, playerId: "p0" }, "women");
+  assert.equal(self.players.find((p) => p._id === "p0")?.leagueType, "men");
+});
+
+test("a women's season without divisions has no men in its album", () => {
+  const s = fixture();
+  s.seasons.push(season("women", "women", "draft"));
+  assert.deepEqual(catalogCards(s, "women"), []);
+});
+
+test("an admin can move a mislabelled player to the men's league", () => {
+  const { s } = twoLeagues();
+  const p = s.players.find((x) => x._id === "w0")!;
+  execute(
+    s,
+    admin,
+    {
+      type: "admin.player.save",
+      playerId: p._id,
+      name: p.name,
+      email: "w0@example.com",
+      phone: "",
+      photo: "",
+      divisionId: "gold",
+      position: 1,
+      teamPosition: 3,
+      status: "active",
+      partner: "",
+    },
+    now,
+  );
+  const moved = s.players.find((x) => x._id === "w0")!;
+  assert.equal(moved.leagueType, "men");
+  assert.equal(moved.divisionId, "gold");
+});
+
+test("with only the men's league, a stale label hides nobody", () => {
+  const s = fixture();
+  s.players[0].leagueType = "women";
+  scopeToLeague(s, admin, "men");
+  assert.equal(s.players.length, 4);
+});
+
+test("a man saved as women moves back before women's divisions exist", () => {
+  const s = fixture();
+  s.seasons.push(season("women", "women", "draft"));
+  s.players[0].leagueType = "women";
+  execute(
+    s,
+    admin,
+    {
+      type: "admin.player.save",
+      playerId: "p0",
+      name: "Player 0",
+      email: "p0@example.com",
+      phone: "",
+      photo: "",
+      divisionId: "gold",
+      position: 1,
+      teamPosition: 1,
+      status: "active",
+      partner: "",
+      leagueType: "men",
+    },
+    now,
+  );
+  assert.equal(s.players.find((p) => p._id === "p0")!.leagueType, "men");
+});

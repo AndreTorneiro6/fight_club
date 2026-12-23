@@ -4836,8 +4836,11 @@ function executeCommand(
       );
       const division = s.divisions.find((d) => d._id === data.divisionId)!;
       if (hasWomenDivisions(s)) {
+        // With no league sent, the chosen division decides (and can move them).
         ensure(
-          !leagueType || leagueType === divisionLeague(division),
+          requestedLeagueType === undefined ||
+            !leagueType ||
+            leagueType === divisionLeague(division),
           "A divisão escolhida é da outra liga. Muda a liga ou a divisão do jogador.",
           409,
         );

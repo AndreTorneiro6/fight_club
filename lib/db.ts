@@ -1,5 +1,5 @@
 import type { LeagueType } from "./types";
-import { scopeToLeague } from "./league";
+import { hasWomenDivisions, scopeToLeague } from "./league";
 import { reconcileStickerTrades } from "./sticker-trading";
 import { validateProfilePhoto } from "./photo-access";
 import { matchOrder } from "./match-order";
@@ -559,6 +559,11 @@ export async function view(
     actor.role === "admin"
       ? s.registrationLinks.map((x) => ({ ...x, tokenHash: "" }))
       : [];
+  const leagueDivisions =
+    actor.role === "admin" &&
+    (hasWomenDivisions(s) || options.league === "women")
+      ? s.divisions
+      : undefined;
   const viewLeague = scopeToLeague(s, actor, options.league);
   filterFeatureView(s, actor);
   if (s.stickerAccess?.enabled)
@@ -713,6 +718,7 @@ export async function view(
   return {
     ...s,
     viewLeague,
+    leagueDivisions,
     actor: publicActor(actor),
     demo: process.env.DEMO_MODE === "true",
   };

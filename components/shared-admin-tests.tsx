@@ -270,7 +270,7 @@ export default function SharedAdminTests(props: Props) {
       </form>
       <details>
         <summary>Ativar push neste dispositivo</summary>
-        <PushNotificationSettings />
+        <PushNotificationSettings userId={state.actor.userId} />
       </details>
       <p>
         Consulta o sino e{" "}

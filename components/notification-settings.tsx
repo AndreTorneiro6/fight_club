@@ -14,7 +14,94 @@ function applicationServerKey(key: string) {
   return Uint8Array.from(raw, (character) => character.charCodeAt(0));
 }
 
-export function PushNotificationSettings() {
+/** Which account turned alerts on here, so a lost registration can come back. */
+const PUSH_OWNER = "fc-push";
+
+/**
+ * Always registers a new subscription. One the server no longer lists may be
+ * dead at the push service, so sending it again would only fail again.
+ */
+async function subscribeDevice(
+  registration: ServiceWorkerRegistration,
+  publicKey: string,
+) {
+  await (await registration.pushManager.getSubscription())?.unsubscribe();
+  const subscription = await registration.pushManager.subscribe({
+    userVisibleOnly: true,
+    applicationServerKey: applicationServerKey(publicKey),
+  });
+  const response = await fetch("/api/push", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ subscription: subscription.toJSON() }),
+  });
+  if (response.ok) return true;
+  await subscription.unsubscribe();
+  return false;
+}
+
+/**
+ * Runs when the app opens: if this device had alerts on and the server or the
+ * browser lost the registration, put it back without asking again.
+ */
+export async function restorePush(userId: string, afterTap = false) {
+  try {
+    if (
+      !("serviceWorker" in navigator) ||
+      !("PushManager" in window) ||
+      !("Notification" in window) ||
+      Notification.permission !== "granted"
+    )
+      return;
+    const owner = localStorage.getItem(PUSH_OWNER);
+    if (owner && owner !== userId) return;
+    // Signed-in pages do not register the worker on their own.
+    await navigator.serviceWorker.register("/sw.js", {
+      scope: "/",
+      updateViaCache: "none",
+    });
+    const registration = await navigator.serviceWorker.ready;
+    const subscription = await registration.pushManager.getSubscription();
+    if (!subscription && !owner) return;
+    const response = await fetch("/api/push", { cache: "no-store" });
+    if (!response.ok) return;
+    const config = (await response.json()) as PushConfig;
+    if (!config.configured) return;
+    // Remembered first, so a failed attempt is retried on the next opening.
+    localStorage.setItem(PUSH_OWNER, userId);
+    if (!subscription || !config.endpoints.includes(subscription.endpoint))
+      await subscribeDevice(registration, config.publicKey);
+  } catch {
+    // Some browsers (iPhone) only subscribe after a tap: try again on the next.
+    if (!afterTap)
+      addEventListener("click", () => void restorePush(userId, true), {
+        once: true,
+      });
+  }
+}
+
+/**
+ * Ends the session and stops alerts on this device only. They come back when
+ * the same account signs in again.
+ */
+export async function signOut() {
+  let subscription: PushSubscription | null | undefined;
+  try {
+    const registration = await navigator.serviceWorker?.getRegistration();
+    subscription = await registration?.pushManager.getSubscription();
+  } catch {
+    // Signing out must work even without push support.
+  }
+  const response = await fetch("/api/auth/logout", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ endpoint: subscription?.endpoint }),
+  });
+  if (!response.ok) throw new Error("Não foi possível terminar a sessão.");
+  await subscription?.unsubscribe().catch(() => {});
+}
+
+export function PushNotificationSettings({ userId }: { userId: string }) {
   const [supported, setSupported] = useState(false);
   const [configured, setConfigured] = useState(false);
   const [enabled, setEnabled] = useState(false);
@@ -74,18 +161,8 @@ export function PushNotificationSettings() {
         if (!response.ok)
           throw new Error("Não foi possível desativar as notificações.");
         await existing.unsubscribe();
+        localStorage.removeItem(PUSH_OWNER);
         setEnabled(false);
-        return;
-      }
-      if (existing) {
-        const response = await fetch("/api/push", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ subscription: existing.toJSON() }),
-        });
-        if (!response.ok)
-          throw new Error("Não foi possível ativar este dispositivo.");
-        setEnabled(true);
         return;
       }
       const permission =
@@ -96,21 +173,11 @@ export function PushNotificationSettings() {
         throw new Error(
           "Permite as notificações nas definições do dispositivo.",
         );
-      const subscription = await registration.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: applicationServerKey(config.publicKey),
-      });
-      const response = await fetch("/api/push", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ subscription: subscription.toJSON() }),
-      });
-      if (!response.ok) {
-        await subscription.unsubscribe();
+      if (!(await subscribeDevice(registration, config.publicKey)))
         throw new Error(
           "Não foi possível guardar este dispositivo. Tenta novamente.",
         );
-      }
+      localStorage.setItem(PUSH_OWNER, userId);
       setEnabled(true);
     } catch (cause) {
       setError((cause as Error).message);

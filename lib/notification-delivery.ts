@@ -538,7 +538,9 @@ export async function dispatchNotifications(
           error:
             e instanceof EmailDeliveryError
               ? e.message
-              : "Falha no envio. Verifica a configuração e o fornecedor.",
+              : pushSubscription && (statusCode === 404 || statusCode === 410)
+                ? "O dispositivo já não aceita notificações; subscrição removida."
+                : `Falha no envio${statusCode ? ` (HTTP ${statusCode})` : ""}. Verifica a configuração e o fornecedor.`,
           availableAt: new Date(
             Date.now() + Math.min(3600000, 30000 * 2 ** attempts),
           ),

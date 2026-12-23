@@ -63,7 +63,7 @@ jobs:
         env:
           TMPDIR: ${{ runner.temp }}
       - name: Check women's league home
-        run: npx playwright test e2e/women-home.spec.ts
+        run: npx playwright test e2e/women-home.spec.ts e2e/push-logout.spec.ts
         env:
           TMPDIR: ${{ runner.temp }}
       - name: Check original personal cromo artwork and PNG export

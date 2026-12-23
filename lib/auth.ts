@@ -114,7 +114,8 @@ export async function createSession(userId: string) {
     maxAge: 7 * 86400,
   });
 }
-export async function logout() {
+/** Signs out this device only; the account's other devices keep their alerts. */
+export async function logout(pushEndpoint?: string) {
   const jar = await cookies(),
     v = jar.get(cookieName)?.value;
   if (v) {
@@ -122,10 +123,12 @@ export async function logout() {
     const session = await db
       .collection<Session>("sessions")
       .findOne({ _id: digest(v) });
-    if (session)
+    if (session && pushEndpoint)
       await db
-        .collection<{ _id: string; userId: string }>("push_subscriptions")
-        .deleteMany({ userId: session.userId });
+        .collection<{ _id: string; userId: string; endpoint: string }>(
+          "push_subscriptions",
+        )
+        .deleteOne({ userId: session.userId, endpoint: pushEndpoint });
     await db.collection<Session>("sessions").deleteOne({ _id: digest(v) });
   }
   jar.delete(cookieName);
