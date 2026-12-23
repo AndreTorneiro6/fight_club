@@ -1,3 +1,10 @@
+## Version 3.1.2 — LIVE verified, 23 December 2026
+
+- GitHub Actions run 51395060675 (`b03782f` on `deploy`, `7ae81fd` on `main`) succeeded; public health returned ok.
+- Players with no league label and no division count as men, so they never show in the women's league. Admins can move a player to either league's divisions in "Editar jogador" (the "Liga" selector stays until women's divisions exist).
+- Signing out removes only that device's push subscription; a lost or expired one is replaced when the app opens. Not tested on a real iPhone, which may need a tap first.
+- Records actually saved as `women` (e.g. registered while the season was Feminina) must be corrected by an admin.
+
 ## Version 3.1.1 — 3.1.0 and 3.1.1 LIVE verified, 23 December 2026
 
 - GitHub Actions runs 51307480175 (`29299d6`) and 51310815024 (`280bf32`) succeeded; public health returned ok.
