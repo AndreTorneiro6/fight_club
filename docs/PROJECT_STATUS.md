@@ -1,5 +1,7 @@
-## Version 3.1.1
+## Version 3.1.1 — 3.1.0 and 3.1.1 LIVE verified, 23 December 2026
 
+- GitHub Actions runs 51307480175 (`29299d6`) and 51310815024 (`280bf32`) succeeded; public health returned ok.
+- Production season is Masculina. The women's divisions and season are still to be created by an admin.
 - Admin accounts in the player view can preview the other league (read-only snapshot, `previewAsPlayer` in `lib/league.ts`); their real profile is unchanged.
 
 ## Version 3.1.0 — separate men's and women's leagues (approved for deploy 23 December 2026)
