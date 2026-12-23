@@ -1,6 +1,16 @@
 /** Every release increments package.json and adds an immutable entry here. */
-export const applicationVersion = "3.1.2";
+export const applicationVersion = "3.1.3";
 export const releaseNotes = [
+  {
+    version: "3.1.3",
+    date: "2026-12-23",
+    title: "Ecrãs mais legíveis",
+    changes: [
+      "Os cartões de jogador voltam a ler-se, e as janelas e campos seguem as cores da liga.",
+      "Só a página atual aparece selecionada no menu.",
+      "O botão de tema deixou de tapar o conteúdo: está no menu lateral ou no Perfil.",
+    ],
+  },
   {
     version: "3.1.2",
     date: "2026-12-23",

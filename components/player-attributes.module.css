@@ -192,9 +192,9 @@
   cursor: pointer;
 }
 .actions button:first-child {
-  background: #1c2737;
-  color: #fff;
-  border-color: #1c2737;
+  background: var(--gold);
+  color: var(--bg);
+  border-color: var(--gold);
 }
 .actions button:disabled {
   opacity: 0.5;

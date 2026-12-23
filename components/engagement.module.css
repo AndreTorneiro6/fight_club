@@ -44,6 +44,15 @@
     0 0 0 3px #f2c744,
     0 8px 25px #0002;
 }
+.card small {
+  color: inherit;
+  opacity: 0.8;
+}
+.card .actions button {
+  color: inherit;
+  border-color: #0005;
+  background: #ffffff66;
+}
 .top {
   display: flex;
   justify-content: space-between;
@@ -194,7 +203,7 @@
 }
 .winnerChoices strong {
   font-size: 0.75rem;
-  color: #97722c;
+  color: var(--gold);
 }
 @media (max-width: 420px) {
   .winnerChoices {

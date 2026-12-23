@@ -40,6 +40,21 @@ export const themes = [
   },
 ] as const;
 type Theme = (typeof themes)[number]["id"];
+const OPEN = "fightclub:open-themes";
+/** Opens the picker from anywhere in the app. */
+export function ThemeButton({ className }: { className?: string }) {
+  return (
+    <button
+      type="button"
+      className={className}
+      aria-label="Escolher tema de cores"
+      onClick={() => dispatchEvent(new Event(OPEN))}
+    >
+      <Palette size={14} />
+      Tema de cores
+    </button>
+  );
+}
 export default function ThemeSelector() {
   const [theme, setTheme] = useState<Theme>("liga"),
     dialog = useRef<HTMLDialogElement>(null),
@@ -50,6 +65,8 @@ export default function ThemeSelector() {
       if (themes.some((t) => t.id === current)) setTheme(current as Theme);
     };
     update();
+    const open = () => dialog.current?.showModal();
+    window.addEventListener(OPEN, open);
     const onStorage = (event: StorageEvent) => {
       if (
         event.key === "fightclub-theme" &&
@@ -60,7 +77,10 @@ export default function ThemeSelector() {
       }
     };
     window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener(OPEN, open);
+    };
   }, []);
   function choose(id: Theme) {
     // "liga" is the absence of a choice: the league's own colours show.
