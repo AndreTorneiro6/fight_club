@@ -1,4 +1,10 @@
-## Version 2.12.0 — not yet released — 22 December 2026
+## Version 2.12.1 — committed, release pending — 23 December 2026
+
+- Phone layout polish on the detailed cromo (player type, reputation, value cells, badge corners).
+
+## Version 2.12.0 LIVE verified — 23 December 2026
+
+- GitHub Actions run 51205791293 succeeded (revision `944fc96`) and public health returned ok.
 
 - Merged `feature/landing-redesign` (men's/women's league art, admin assigns division on approval, per-league invites). New registrations are pending with `divisionId: ""`.
 

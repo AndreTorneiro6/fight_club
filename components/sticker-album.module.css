@@ -525,6 +525,16 @@
   top: 25%;
   font-size: 2.9cqw;
 }
+/* Flat panel behind the value: covers the gold left over beside the chevron. */
+.detailAttributes > div::before {
+  content: "";
+  position: absolute;
+  left: 29%;
+  width: 14.5%;
+  top: 9%;
+  height: 80%;
+  background: #090808;
+}
 .detailAttributes dd {
   left: 32.6%;
   top: 9%;
@@ -695,6 +705,9 @@
 }
 .detailBadges figure[data-custom="true"] img {
   mix-blend-mode: normal;
+  /* Leaves room for the custom name below the uploaded art. */
+  height: 72%;
+  align-self: start;
 }
 .detailBadges figure > span {
   position: absolute;
@@ -777,27 +790,30 @@
 }
 .detailRank {
   left: 70%;
-  top: 74.2%;
+  top: 73.6%;
   width: 19%;
   color: #fff;
   font-size: 2.4cqw;
+  line-height: 1;
   font-style: italic;
   text-align: center;
 }
 .detailScore {
   left: 74%;
-  top: 76.7%;
+  top: 76.2%;
   width: 11%;
   color: var(--cromo-light);
   font-size: 2.4cqw;
+  line-height: 1;
   text-align: center;
 }
 .detailTypes {
   position: absolute;
   left: 69.5%;
-  top: 79.4%;
+  top: 78.4%;
   width: 20%;
-  height: 9.6%;
+  height: 11%;
+  line-height: 1;
   display: grid;
   align-content: space-between;
   justify-items: stretch;
@@ -807,11 +823,10 @@
   font-size: 1.9cqw;
 }
 .detailTypes span {
-  border: 1px solid var(--cromo-mid);
   border-radius: 0.6cqw;
   color: #9a9a9a;
-  font-size: 1.7cqw;
-  line-height: 1.1;
+  font-size: 2cqw;
+  line-height: 1.05;
   text-transform: uppercase;
 }
 .detailTypes span[data-active="true"] {
