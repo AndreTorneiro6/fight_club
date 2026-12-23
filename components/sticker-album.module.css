@@ -401,8 +401,7 @@
 .detailSignature,
 .detailBadges,
 .detailSocial,
-.detailRank,
-.detailScore {
+.detailRank {
   position: absolute;
 }
 .detailRating {
@@ -789,49 +788,37 @@
   text-align: right;
 }
 .detailRank {
-  left: 70%;
-  top: 73.6%;
-  width: 19%;
-  color: #fff;
-  font-size: 2.4cqw;
-  line-height: 1;
+  left: 69%;
+  top: 74.8%;
+  width: 21%;
+  color: #07080a;
+  font-size: 2.5cqw;
   font-style: italic;
-  text-align: center;
-}
-.detailScore {
-  left: 74%;
-  top: 76.2%;
-  width: 11%;
-  color: var(--cromo-light);
-  font-size: 2.4cqw;
+  font-weight: 700;
   line-height: 1;
   text-align: center;
+  white-space: nowrap;
 }
 .detailTypes {
   position: absolute;
   left: 69.5%;
-  top: 78.4%;
+  top: 78.6%;
   width: 20%;
-  height: 11%;
-  line-height: 1;
+  height: 10.8%;
   display: grid;
-  align-content: space-between;
+  align-content: center;
   justify-items: stretch;
+  grid-auto-rows: max-content;
+  gap: 0.5cqw;
   text-align: center;
-}
-.detailTypes small {
-  font-size: 1.9cqw;
 }
 .detailTypes span {
   border-radius: 0.6cqw;
-  color: #9a9a9a;
-  font-size: 2cqw;
-  line-height: 1.05;
-  text-transform: uppercase;
-}
-.detailTypes span[data-active="true"] {
   background: var(--cromo-light);
   color: #07080a;
+  font-size: 2.5cqw;
+  line-height: 1.15;
+  text-transform: uppercase;
 }
 .bookSection {
   display: grid;
