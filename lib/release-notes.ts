@@ -1,6 +1,14 @@
 /** Every release increments package.json and adds an immutable entry here. */
-export const applicationVersion = "2.12.1";
+export const applicationVersion = "2.12.2";
 export const releaseNotes = [
+  {
+    version: "2.12.2",
+    date: "2026-12-23",
+    title: "Verso do cromo legível",
+    changes: [
+      "Reputação e tipo de jogador ficam legíveis no telemóvel; aparecem só os tipos escolhidos.",
+    ],
+  },
   {
     version: "2.12.1",
     date: "2026-12-23",

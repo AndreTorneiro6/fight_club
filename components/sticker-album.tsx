@@ -331,25 +331,17 @@ function ExpandedPlayerSticker({
         <span className={styles.detailRank}>
           {reputation === null || concealed
             ? "POR DESCOBRIR"
-            : reputation >= 85
-              ? "LENDÁRIO"
-              : reputation >= 65
-                ? "GUERREIRO"
-                : "COMPETIDOR"}
+            : `${reputation >= 85 ? "LENDÁRIO" : reputation >= 65 ? "GUERREIRO" : "COMPETIDOR"} ${reputation}`}
         </span>
-        <strong className={styles.detailScore}>
-          {shown(reputation ?? "—")}
-        </strong>
         <div className={styles.detailTypes}>
-          <small>TIPO DE JOGADOR</small>
-          {playerTypes.map((type) => (
-            <span data-active={!!extras?.types?.includes(type)} key={type}>
-              {type}
-              <i className={styles.srOnly}>
-                {extras?.types?.includes(type) ? " (sim)" : " (não)"}
-              </i>
-            </span>
-          ))}
+          <small className={styles.srOnly}>TIPO DE JOGADOR</small>
+          {/* Only the chosen types: all four are unreadable on a phone. */}
+          {playerTypes
+            .filter((type) => extras?.types?.includes(type))
+            .map((type) => (
+              <span key={type}>{type}</span>
+            ))}
+          {!extras?.types?.length && <b>—</b>}
         </div>
       </section>
     </article>
