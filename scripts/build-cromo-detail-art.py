@@ -87,6 +87,12 @@ for row, names in enumerate(
         y = 383 + row * 127
         badge = gold[y : y + 120, x : x + 138].copy()
         # The sample player's tick is drawn on some badges: mirror the clean
-        # left corner over it. The app draws its own tick on earned badges.
-        badge[0:34, 100:138] = badge[0:34, 0:38][:, ::-1]
+        # left side over it, around the hexagon's own axis (crops are not
+        # centred). The app draws its own tick on earned badges.
+        if name not in ("scavenger", "organizer"):
+            light = cv2.cvtColor(badge, cv2.COLOR_BGR2GRAY)[45:75].sum(axis=0)
+            axis = (light[:30].argmax() + 95 + light[95:132].argmax()) / 2
+            for x in range(int(axis) + 22, badge.shape[1]):
+                source = max(0, round(2 * axis - x))
+                badge[0:38, x] = badge[0:38, source]
         save(f"badge-{name}", badge)
