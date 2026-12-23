@@ -637,6 +637,8 @@ export interface Session extends Entity {
 export interface View extends State {
   /** Set when the snapshot was narrowed to one of two separate leagues. */
   viewLeague?: import("./types").LeagueType;
+  /** Both leagues' divisions, so an admin can move a player between them. */
+  leagueDivisions?: Division[];
   actor: Actor;
   demo: boolean;
 }

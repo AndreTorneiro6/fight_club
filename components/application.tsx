@@ -42,7 +42,7 @@ import AdminChangelog from "./admin-changelog";
 import { applicationVersion } from "@/lib/release-notes";
 import TitleFights from "./title-fights";
 import { isTitleMatch } from "@/lib/title-matches";
-import { leagueLabel, matchesLeague } from "@/lib/league";
+import { divisionLeague, leagueLabel, matchesLeague } from "@/lib/league";
 import ChallengeOriginLabel from "./challenge-origin";
 import { challengeOrigin, challengeOriginLabels } from "@/lib/challenge-origin";
 import AdminOverview from "./admin-overview";
@@ -88,6 +88,8 @@ import {
   DeliveryStatus,
   NotificationSettings,
   PushNotificationSettings,
+  restorePush,
+  signOut,
 } from "./notification-settings";
 import CourtAvailability from "./court-availability";
 import { StickerAlbum } from "./sticker-album";
@@ -568,6 +570,9 @@ export function Application({
     s?.players,
     refresh,
   ]);
+  useEffect(() => {
+    if (s?.actor.userId) void restorePush(s.actor.userId);
+  }, [s?.actor.userId]);
   const { connection: chatConnection, updateAvailable } = useLeagueUpdates(
     !!route && !["auth", "inscricao"].includes(route),
     refresh,
@@ -697,7 +702,7 @@ export function Application({
           </button>
           <button
             onClick={async () => {
-              await request("/api/auth/logout", {});
+              await signOut();
               router.replace("/auth");
             }}
           >
@@ -839,7 +844,7 @@ export function Application({
           <button
             className="ghost small wide space-top"
             onClick={async () => {
-              await request("/api/auth/logout", {});
+              await signOut();
               router.push("/auth");
             }}
           >
@@ -3800,7 +3805,7 @@ function SpectatorProfile({ s, run, busy, notify }: Actions) {
         </form>
       </Section>
       <Section title="Notificações no telemóvel">
-        <PushNotificationSettings />
+        <PushNotificationSettings userId={s.actor.userId} />
       </Section>
       <Section title="Email e WhatsApp">
         <NotificationSettings
@@ -3939,7 +3944,7 @@ function Profile(a: Actions) {
             <MobileApp />
           </Section>
           <Section title="Notificações no telemóvel">
-            <PushNotificationSettings />
+            <PushNotificationSettings userId={s.actor.userId} />
           </Section>
           <Section title="Email e WhatsApp">
             <NotificationSettings
@@ -4122,7 +4127,7 @@ function Profile(a: Actions) {
               <button
                 className="danger"
                 onClick={async () => {
-                  await request("/api/auth/logout", {});
+                  await signOut();
                   location.href = "/auth";
                 }}
               >
@@ -6698,17 +6703,21 @@ function PlayerEditor({
           </label>
           {!spectator && (
             <>
-              <label>
-                Liga
-                <select
-                  name="leagueType"
-                  defaultValue={p ? (p.leagueType ?? "both") : (league ?? "both")}
-                >
-                  <option value="men">Masculina</option>
-                  <option value="women">Feminina</option>
-                  <option value="both">Mista</option>
-                </select>
-              </label>
+              {!s.leagueDivisions?.some((d) => d.leagueType === "women") && (
+                <label>
+                  Liga
+                  <select
+                    name="leagueType"
+                    defaultValue={
+                      p ? (p.leagueType ?? "both") : (league ?? "both")
+                    }
+                  >
+                    <option value="men">Masculina</option>
+                    <option value="women">Feminina</option>
+                    <option value="both">Mista</option>
+                  </select>
+                </label>
+              )}
               <label>
                 Divisão
                 <select
@@ -6719,9 +6728,11 @@ function PlayerEditor({
                   <option value="" disabled>
                     Escolher categoria
                   </option>
-                  {s.divisions.map((d) => (
+                  {(s.leagueDivisions ?? s.divisions).map((d) => (
                     <option value={d._id} key={d._id}>
                       {d.name}
+                      {s.leagueDivisions &&
+                        ` · ${leagueLabel(divisionLeague(d))}`}
                     </option>
                   ))}
                 </select>

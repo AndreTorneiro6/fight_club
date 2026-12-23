@@ -1,6 +1,16 @@
 /** Every release increments package.json and adds an immutable entry here. */
-export const applicationVersion = "3.1.1";
+export const applicationVersion = "3.1.2";
 export const releaseNotes = [
+  {
+    version: "3.1.2",
+    date: "2026-12-23",
+    title: "Jogadores na liga certa",
+    changes: [
+      "Os jogadores sem divisão já não aparecem na liga feminina, nem na caderneta feminina.",
+      "Ao editar um jogador, a administração pode escolher uma divisão de qualquer das ligas; a divisão define a liga.",
+      "Terminar sessão num aparelho já não desliga as notificações nos outros, e a app repõe o registo perdido ao abrir ou ao voltar a iniciar sessão.",
+    ],
+  },
   {
     version: "3.1.1",
     date: "2026-12-23",

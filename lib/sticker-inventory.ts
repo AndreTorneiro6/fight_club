@@ -1,4 +1,4 @@
-import { divisionLeague, hasWomenDivisions } from "./league";
+import { divisionLeague, hasWomenLeague } from "./league";
 import { competitiveCromoAssessment } from "./competitive-cromo";
 import type { State } from "./types";
 import type {
@@ -14,7 +14,7 @@ export function stickerCatalogRoster(
   // With two leagues, a season's album holds only its own league's players.
   const league = state.seasons.find((x) => x._id === seasonId)?.leagueType,
     divisions =
-      league && hasWomenDivisions(state)
+      league && hasWomenLeague(state)
         ? state.divisions.filter((d) => divisionLeague(d) === league)
         : state.divisions;
   return state.players

@@ -95,7 +95,9 @@ export async function POST(
       });
     }
     if (action === "logout") {
-      await logout();
+      await logout(
+        typeof data.endpoint === "string" ? data.endpoint : undefined,
+      );
       return NextResponse.json({ ok: true });
     }
     if (action === "reset") {

@@ -156,6 +156,11 @@ export function scopeToLeague(
       : me && (playerLeague(s, me) ?? undefined);
   if (!league) return undefined;
   const separated = league === "women" || hasWomenLeague(s);
+  // Unlabelled players without a division, pending sign-ups included, are men:
+  // nobody reaches the women's league without being placed or invited there.
+  if (separated)
+    for (const p of s.players)
+      p.leagueType = playerLeague(s, p) ?? "men";
   const players = s.players.filter(
     (p) => p._id === actor.playerId || (playerLeague(s, p) ?? league) === league,
   );
