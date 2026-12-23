@@ -48,6 +48,7 @@ import type {
   CompetitionChallenge,
 } from "./competition-types";
 export type DivisionCode = "ouro" | "prata" | "bronze";
+export type LeagueType = "men" | "women";
 export type ChallengeStatus =
   | "pending"
   | "accepted"
@@ -90,6 +91,8 @@ export interface Player extends Entity {
   cardNickname?: string;
   cardSlogan?: string;
   number: number;
+  /** League the player belongs to; assigned from the season or invite link. */
+  leagueType?: LeagueType | null;
   divisionId: string;
   position: number;
   previousPosition: number;
@@ -379,8 +382,14 @@ export interface Season extends Entity {
   pauseEnd: string;
   status: "draft" | "active" | "paused" | "completed";
   archivedRankings?: Player[];
+  /**
+   * League the season belongs to. Missing/null means the club still runs a
+   * combined men's & women's league (legacy seasons and the original format).
+   */
+  leagueType?: LeagueType | null;
 }
 export interface RegistrationLink extends Entity {
+  leagueType?: LeagueType | null;
   label: string;
   tokenHash: string;
   expiresAt: string;

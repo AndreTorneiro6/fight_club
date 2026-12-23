@@ -13,9 +13,6 @@ test("registration rejects reused emails and an emailed invitation still activat
   await page
     .getByLabel("Palavra-passe", { exact: true })
     .fill("FightClub2026!");
-  await page
-    .getByRole("combobox", { name: "Categoria / Ranking", exact: true })
-    .selectOption("prata");
   await page.getByRole("checkbox").check();
   const conflict = page.waitForResponse((response) =>
     response.url().endsWith("/api/auth/register"),
@@ -62,9 +59,6 @@ test("registration rejects reused emails and an emailed invitation still activat
   await page
     .getByLabel("Palavra-passe", { exact: true })
     .fill("Invitation2026!");
-  await page
-    .getByRole("combobox", { name: "Categoria / Ranking", exact: true })
-    .selectOption("prata");
   await page.getByRole("checkbox").check();
   await page
     .getByRole("button", { name: "Guardar e entrar", exact: true })

@@ -18,7 +18,6 @@ test("production registration gives identical acknowledgements for existing and 
         email,
         password: "NewPassword2026!",
         name: "New Player",
-        divisionId: "prata",
         privacyAccepted: true,
       },
     });

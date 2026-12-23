@@ -22,14 +22,17 @@ import { effectiveStatus } from "@/lib/rules";
 import { rankingEntries } from "@/lib/ranking-groups";
 import { weeklyChallengeWeek, weeklyOpeningAt } from "@/lib/weekly";
 import { challengeTeamName } from "@/lib/team-competition";
-import type { View } from "@/lib/types";
+import { matchesLeague } from "@/lib/league";
+import type { LeagueType, View } from "@/lib/types";
 
 export default function AdminOverview({
   state: s,
+  league,
   onSelect,
   onRegistrations,
 }: {
   state: View;
+  league: LeagueType;
   onSelect: (tab: string) => void;
   onRegistrations: () => void;
 }) {
@@ -75,7 +78,10 @@ export default function AdminOverview({
   const week = weeklyChallengeWeek(s),
     round = s.weeklyRounds.find((r) => r.weekStart === week),
     pending = s.players.filter(
-      (p) => p.awaitingApproval && !p.registrationRejectedAt,
+      (p) =>
+        matchesLeague(p, league) &&
+        p.awaitingApproval &&
+        !p.registrationRejectedAt,
     ).length,
     club = s.challenges.filter(
       (c) =>
@@ -151,6 +157,7 @@ export default function AdminOverview({
       .slice(0, 5),
     activePlayers = s.players.filter(
       (p) =>
+        matchesLeague(p, league) &&
         p.status === "active" &&
         !p.awaitingApproval &&
         !p.registrationRejectedAt,

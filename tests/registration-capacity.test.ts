@@ -33,7 +33,6 @@ test("pending accounts cannot consume approved division capacity and approval en
           passwordHash: "test-only",
           verified: false,
           privacyAccepted: true,
-          divisionId: "prata",
         });
         ids.push(user._id);
       }
@@ -48,27 +47,25 @@ test("pending accounts cannot consume approved division capacity and approval en
       const p = await db
         .collection<Player>("players")
         .findOne({ userId: ids[0] });
-      const command = {
+      assert.equal(p?.divisionId, "");
+      const command = (player: Player) => ({
         type: "admin.player.save",
-        playerId: p!._id,
-        ...p!,
+        playerId: player._id,
+        ...player,
+        divisionId: "prata",
+        position: 1,
         status: "active",
-      };
-      await assert.rejects(mutate(actor, command), /divisão está completa/);
+      });
+      await assert.rejects(mutate(actor, command(p!)), /divisão está completa/);
       await transaction((s) => {
         s.divisions.find((d) => d._id === "prata")!.capacity = 9;
       });
-      await mutate(actor, command);
+      await mutate(actor, command(p!));
       const second = await db
         .collection<Player>("players")
         .findOne({ userId: ids[1] });
       await assert.rejects(
-        mutate(actor, {
-          ...command,
-          ...second!,
-          playerId: second!._id,
-          status: "active",
-        }),
+        mutate(actor, command(second!)),
         /divisão está completa/,
       );
       assert.equal(
@@ -78,6 +75,41 @@ test("pending accounts cannot consume approved division capacity and approval en
           status: { $ne: "removed" },
         }),
         9,
+      );
+      // Unassigned registrations share one bounded pending queue.
+      await transaction((s) => {
+        const pending = s.players.find((entry) => entry.awaitingApproval)!;
+        while (
+          s.players.filter((entry) => entry.awaitingApproval).length < 100
+        ) {
+          const index = s.players.filter((entry) =>
+            entry._id.startsWith("queue-"),
+          ).length;
+          s.players.push({
+            ...pending,
+            _id: `queue-${index}`,
+            userId: `queue-user-${index}`,
+            name: `Queue ${index}`,
+            email: `queue${index}@example.test`,
+            number: 500 + index,
+          });
+        }
+      });
+      await assert.rejects(
+        createAccount({
+          email: "queue-overflow@example.test",
+          name: "Overflow",
+          passwordHash: "test-only",
+          verified: true,
+          privacyAccepted: true,
+        }),
+        /muitas inscrições/,
+      );
+      assert.equal(
+        await db.collection<User>("users").countDocuments({
+          email: "queue-overflow@example.test",
+        }),
+        0,
       );
     } finally {
       await client.close();

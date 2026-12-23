@@ -1,5 +1,6 @@
 import { effectiveRoles } from "../lib/effective-roles";
 import { clubWeek } from "../lib/calendar";
+import { leagueLabel, matchesLeague } from "../lib/league";
 import { frozenRanking, weeklyBookingReason } from "../lib/weekly";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -3558,4 +3559,108 @@ test("admin can record the official result exactly at match start while future g
   execute(s, actor(1, "admin"), command, start);
   assert.equal(c.status, "completed");
   assert.equal(s.results[0].score, "4-6, 3-6");
+});
+
+test("admin assigns a league and division to an unassigned registration on approval", () => {
+  const s = fixture();
+  const pending = (id: string): Player => ({
+    _id: id,
+    userId: `u-${id}`,
+    name: `Jogadora ${id}`,
+    email: `${id}@example.test`,
+    phone: "",
+    photo: "",
+    number: 99,
+    leagueType: "women",
+    divisionId: "",
+    position: 0,
+    previousPosition: 0,
+    status: "inactive",
+    awaitingApproval: true,
+    partner: "",
+    wins: 0,
+    losses: 0,
+    challengesWon: 0,
+    challengesLost: 0,
+    createdAt: iso(0),
+  });
+  s.players.push(pending("waiting"), pending("waiting-reject"));
+  const base = {
+    type: "admin.player.save" as const,
+    playerId: "waiting",
+    name: "Jogadora waiting",
+    email: "waiting@example.test",
+    phone: "",
+    photo: "",
+    divisionId: "prata",
+    position: 1,
+    status: "active" as const,
+    partner: "",
+  };
+  assert.throws(
+    () =>
+      execute(s, actor(1, "admin"), { ...base, divisionId: "missing" }, time),
+    /Divisão inválida/,
+  );
+  // First assignment places the registration at the end of the division and
+  // is not treated as a transfer or an arbitrary team move.
+  execute(
+    s,
+    actor(1, "admin"),
+    { ...base, teamPosition: 1, leagueType: "men" },
+    time,
+  );
+  const approved = s.players.find((entry) => entry._id === "waiting")!;
+  assert.equal(approved.divisionId, "prata");
+  assert.equal(approved.leagueType, "men");
+  assert.equal(approved.position, 9);
+  assert.equal(approved.awaitingApproval, false);
+  assert.equal(approved.status, "active");
+  assert.equal(
+    s.history.filter(
+      (entry) =>
+        entry.playerId === "waiting" &&
+        entry.reason === "Transferência de divisão",
+    ).length,
+    0,
+  );
+  assert(s.notifications.some((entry) => entry.title === "Inscrição aprovada"));
+  assert.equal(s.players.find((entry) => entry._id === "p9")!.position, 1);
+  execute(
+    s,
+    actor(1, "admin"),
+    {
+      ...base,
+      playerId: "waiting",
+      position: approved.position,
+      leagueType: "both",
+    },
+    time + 1000,
+  );
+  assert.equal(approved.leagueType, null);
+  execute(
+    s,
+    actor(1, "admin"),
+    { type: "admin.registration.reject", playerId: "waiting-reject" },
+    time,
+  );
+  const rejected = s.players.find((entry) => entry._id === "waiting-reject")!;
+  assert.equal(rejected.registrationRejectedAt, iso(0));
+  assert.equal(rejected.status, "removed");
+  assert.equal(rejected.position, 0);
+});
+
+test("admin league filtering keeps legacy combined players visible in both leagues", () => {
+  assert.equal(leagueLabel("men"), "Masculina");
+  assert.equal(leagueLabel("women"), "Feminina");
+  assert.equal(leagueLabel(null), "Mista");
+  assert.equal(leagueLabel(undefined), "Mista");
+  assert.equal(matchesLeague({ leagueType: "women" }, "women"), true);
+  assert.equal(matchesLeague({ leagueType: "women" }, "men"), false);
+  assert.equal(matchesLeague({ leagueType: "men" }, "men"), true);
+  assert.equal(matchesLeague({ leagueType: "men" }, "women"), false);
+  assert.equal(matchesLeague({ leagueType: null }, "men"), true);
+  assert.equal(matchesLeague({ leagueType: null }, "women"), true);
+  assert.equal(matchesLeague({}, "women"), true);
+  assert.equal(matchesLeague({ leagueType: "women" }), true);
 });

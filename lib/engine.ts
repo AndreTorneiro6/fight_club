@@ -188,6 +188,9 @@ const playerFields = {
       "Usa uma fotografia carregada ou URL HTTPS.",
     ),
   divisionId: id,
+  leagueType: z
+    .union([z.enum(["men", "women", "both"]), z.null()])
+    .optional(),
   position: z.number().int().min(1).max(10000),
   status: z.enum(["active", "inactive", "suspended", "removed"]),
   partner: short,
@@ -462,6 +465,7 @@ export const commandSchema = z.discriminatedUnion("type", [
     label: short.min(2),
     expiryDays: z.number().int().min(1).max(90),
     maxUses: z.number().int().min(1).max(500),
+    leagueType: z.enum(["men", "women", "both"]).default("both"),
   }),
   z.object({ type: z.literal("admin.registration.reject"), playerId: id }),
   z.object({ type: z.literal("admin.registration.revoke"), linkId: id }),
@@ -765,6 +769,7 @@ export const commandSchema = z.discriminatedUnion("type", [
     end: day,
     pauseStart: z.union([day, z.literal("")]),
     pauseEnd: z.union([day, z.literal("")]),
+    leagueType: z.enum(["men", "women", "both"]).default("both"),
   }),
   z.object({
     type: z.literal("admin.season.update"),
@@ -776,6 +781,8 @@ export const commandSchema = z.discriminatedUnion("type", [
     end: day,
     pauseStart: z.union([day, z.literal("")]),
     pauseEnd: z.union([day, z.literal("")]),
+    // Omitted on plain date/name edits; the season keeps its league type.
+    leagueType: z.enum(["men", "women", "both"]).optional(),
   }),
   z.object({
     type: z.literal("admin.season.status"),
@@ -3068,6 +3075,7 @@ function executeCommand(
       const link = {
         _id: uid(),
         label: cmd.label,
+        leagueType: cmd.leagueType === "both" ? null : cmd.leagueType,
         tokenHash: createHash("sha256").update(token).digest("hex"),
         expiresAt: new Date(
           timestamp + cmd.expiryDays * 86400000,
@@ -3081,6 +3089,7 @@ function executeCommand(
       log("registration.link.created", {
         linkId: link._id,
         label: link.label,
+        leagueType: link.leagueType,
         maxUses: link.maxUses,
         expiresAt: link.expiresAt,
       });
@@ -3104,7 +3113,7 @@ function executeCommand(
       p.position = 0;
       p.previousPosition = oldPosition;
       history(p, oldPosition, "Inscrição recusada");
-      compact(p.divisionId, "Inscrição recusada");
+      if (p.divisionId) compact(p.divisionId, "Inscrição recusada");
       notify(
         p._id,
         "Inscrição recusada",
@@ -4638,7 +4647,7 @@ function executeCommand(
         round.assignments = round.assignments.filter(
           (row) => row.playerId !== p._id,
         );
-      compact(p.divisionId, "Eliminação de jogador");
+      if (p.divisionId) compact(p.divisionId, "Eliminação de jogador");
       log("player.deleted", {
         playerId: p._id,
         before,
@@ -4730,9 +4739,18 @@ function executeCommand(
         type,
         playerId,
         teamPosition: requestedTeamPosition,
+        leagueType: requestedLeagueType,
         ...data
       } = cmd;
       const existing = playerId ? player(playerId) : undefined;
+      const leagueType =
+        requestedLeagueType === undefined
+          ? (existing?.leagueType ?? null)
+          : requestedLeagueType === "both" || requestedLeagueType === null
+            ? null
+            : requestedLeagueType;
+      const assigningDivision =
+        !!existing && !existing.divisionId && !!data.divisionId;
       ensure(
         !existing ||
           requestedTeamPosition !== undefined ||
@@ -4794,6 +4812,7 @@ function executeCommand(
         p = {
           _id: uid(),
           ...data,
+          leagueType,
           position:
             s.players.filter(
               (x) => x.divisionId === data.divisionId && x.status !== "removed",
@@ -4832,6 +4851,7 @@ function executeCommand(
           email: data.email,
           phone: data.phone,
           photo: data.photo,
+          leagueType,
           status: data.status,
           partner: data.partner,
         });
@@ -4845,14 +4865,18 @@ function executeCommand(
                 x.status !== "removed",
             ).length + 1;
           p.previousPosition = oldPosition;
-          history(
-            p,
-            oldPosition,
-            "Transferência de divisão",
-            undefined,
-            oldDivision,
-          );
-          compact(oldDivision, "Transferência de divisão");
+          // A pending registration has no previous division: assigning one is
+          // the first placement, not a transfer.
+          if (oldDivision) {
+            history(
+              p,
+              oldPosition,
+              "Transferência de divisão",
+              undefined,
+              oldDivision,
+            );
+            compact(oldDivision, "Transferência de divisão");
+          }
         }
         if (data.status === "removed") {
           p.position = 0;
@@ -4862,6 +4886,7 @@ function executeCommand(
       }
       p.spectator = false;
       if (
+        !assigningDivision &&
         requestedTeamPosition === undefined &&
         data.status !== "removed" &&
         !frozenRanking(s, p._id, timestamp)
@@ -4913,7 +4938,11 @@ function executeCommand(
             ? ""
             : data.partner,
       );
-      if (requestedTeamPosition !== undefined && p.status !== "removed") {
+      if (
+        requestedTeamPosition !== undefined &&
+        !assigningDivision &&
+        p.status !== "removed"
+      ) {
         const teams = rankingEntries(s.players, p.divisionId);
         ensure(
           requestedTeamPosition <= teams.length,
@@ -5634,6 +5663,7 @@ function executeCommand(
         pauseStart: cmd.pauseStart,
         pauseEnd: cmd.pauseEnd,
         status: "draft",
+        leagueType: cmd.leagueType === "both" ? null : cmd.leagueType,
       });
       log("season.created", cmd);
       break;
@@ -5760,6 +5790,12 @@ function executeCommand(
         pauseStart: cmd.pauseStart,
         pauseEnd: cmd.pauseEnd,
         version: (target.version ?? 0) + 1,
+        ...(cmd.leagueType === undefined
+          ? {}
+          : {
+              leagueType:
+                cmd.leagueType === "both" ? null : cmd.leagueType,
+            }),
       });
       log("season.updated", {
         seasonId: target._id,

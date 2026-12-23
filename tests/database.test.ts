@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { database, mutate, view, transaction } from "../lib/db";
 import { register, resetAccount, createAccount } from "../lib/auth";
+import { resolveLandingLeague } from "../lib/landing-league";
 import { seed } from "../scripts/seed";
 import type { Actor, Player, User } from "../lib/types";
 
@@ -296,10 +297,9 @@ test("MongoDB transactions serialize simultaneous court bookings and preserve pe
       confirmed.players.find((p) => p._id === a.playerId)!.position,
       5,
     );
-    // Public signups wait for approval; valid club invitations grant entry.
+    // Public signups wait for approval without choosing a division; the club assigns it.
     const signup = {
       name: "Public Applicant",
-      divisionId: "prata",
       email: "public-applicant@example.test",
       password: "SecurePassword2026!",
       privacyAccepted: true,
@@ -310,34 +310,41 @@ test("MongoDB transactions serialize simultaneous court bookings and preserve pe
       .findOne({ userId: applicant._id });
     assert.equal(pendingPlayer?.awaitingApproval, true);
     assert.equal(pendingPlayer?.status, "inactive");
-    assert.equal(pendingPlayer?.divisionId, "prata");
-    await assert.rejects(
-      register(
-        {
-          ...signup,
-          email: "missing-category@example.test",
-          divisionId: undefined,
-        },
-        true,
-      ),
+    assert.equal(pendingPlayer?.divisionId, "");
+    // A division supplied by the client is ignored; only admin.player.save assigns one.
+    const selfChosen = await register(
+      {
+        ...signup,
+        email: "self-chosen@example.test",
+        divisionId: "ouro",
+      },
+      true,
     );
-    await assert.rejects(
-      register(
-        {
-          ...signup,
-          email: "invalid-category@example.test",
-          divisionId: "missing",
-        },
-        true,
-      ),
-      /categoria válida/,
+    const selfChosenPlayer = await db
+      .collection<Player>("players")
+      .findOne({ userId: selfChosen._id });
+    assert.equal(selfChosenPlayer?.awaitingApproval, true);
+    assert.equal(selfChosenPlayer?.divisionId, "");
+    // Without an invite, the running season's league is inherited.
+    await transaction((s) => {
+      s.seasons.find((season) => season.status === "active")!.leagueType =
+        "women";
+    });
+    assert.equal(await resolveLandingLeague(db), "women");
+    const seasonApplicant = await register(
+      { ...signup, email: "season-applicant@example.test" },
+      true,
     );
-    assert.equal(
-      await db
-        .collection("users")
-        .countDocuments({ email: "invalid-category@example.test" }),
-      0,
-    );
+    const seasonPlayer = await db
+      .collection<Player>("players")
+      .findOne({ userId: seasonApplicant._id });
+    assert.equal(seasonPlayer?.leagueType, "women");
+    assert.equal(seasonPlayer?.divisionId, "");
+    assert.equal(seasonPlayer?.awaitingApproval, true);
+    await transaction((s) => {
+      s.seasons.find((season) => season.status === "active")!.leagueType = null;
+    });
+    assert.equal(await resolveLandingLeague(db), null);
     const pendingActor: Actor = {
       userId: applicant._id,
       playerId: pendingPlayer!._id,
@@ -375,27 +382,51 @@ test("MongoDB transactions serialize simultaneous court bookings and preserve pe
     );
     const invitation = await mutate(admin, {
       type: "admin.registration.create",
-      label: "Approved players",
+      label: "Women's group",
       expiryDays: 1,
       maxUses: 1,
+      leagueType: "women",
     });
     assert.ok("token" in invitation);
     assert.ok(invitation.token);
+    const combinedInvitation = await mutate(admin, {
+      type: "admin.registration.create",
+      label: "Combined group",
+      expiryDays: 1,
+      maxUses: 2,
+    });
+    assert.ok("id" in combinedInvitation);
+    const adminWithLinks = await view(admin);
+    assert.equal(
+      adminWithLinks.registrationLinks.find(
+        (link) => link._id === invitation.id,
+      )?.leagueType,
+      "women",
+    );
+    assert.equal(
+      adminWithLinks.registrationLinks.find(
+        (link) => link._id === combinedInvitation.id,
+      )?.leagueType,
+      null,
+    );
+    // The link's league drives the public login artwork and the new player.
+    assert.equal(await resolveLandingLeague(db, invitation.token), "women");
+    assert.equal(await resolveLandingLeague(db, "f".repeat(64)), null);
     const invitedUser = await register(
       {
         ...signup,
         email: "club-invited@example.test",
-        divisionId: "ouro",
         invite: invitation.token,
       },
       true,
     );
     const invitedPlayer = await db
-      .collection("players")
+      .collection<Player>("players")
       .findOne({ userId: invitedUser._id });
-    assert.equal(invitedPlayer?.awaitingApproval, false);
-    assert.equal(invitedPlayer?.status, "active");
-    assert.equal(invitedPlayer?.divisionId, "ouro");
+    assert.equal(invitedPlayer?.awaitingApproval, true);
+    assert.equal(invitedPlayer?.status, "inactive");
+    assert.equal(invitedPlayer?.divisionId, "");
+    assert.equal(invitedPlayer?.leagueType, "women");
     assert.equal(
       (
         await db.collection("registrationLinks").findOne({
@@ -405,6 +436,35 @@ test("MongoDB transactions serialize simultaneous court bookings and preserve pe
         })
       )?.uses,
       1,
+    );
+    await mutate(admin, {
+      type: "admin.player.save",
+      playerId: invitedPlayer!._id,
+      name: invitedPlayer!.name,
+      email: invitedPlayer!.email,
+      phone: invitedPlayer!.phone,
+      photo: invitedPlayer!.photo,
+      divisionId: "ouro",
+      position: 1,
+      status: "active",
+      partner: "",
+    });
+    const approvedPlayer = await db
+      .collection<Player>("players")
+      .findOne({ userId: invitedUser._id });
+    assert.equal(approvedPlayer?.awaitingApproval, false);
+    assert.equal(approvedPlayer?.status, "active");
+    assert.equal(approvedPlayer?.divisionId, "ouro");
+    assert.equal(approvedPlayer?.leagueType, "women");
+    // First placement is not a transfer between divisions.
+    assert.equal(
+      await db
+        .collection("history")
+        .countDocuments({
+          playerId: invitedPlayer!._id,
+          reason: "Transferência de divisão",
+        }),
+      0,
     );
     await assert.rejects(
       register(
@@ -549,7 +609,6 @@ test("MongoDB transactions serialize simultaneous court bookings and preserve pe
     const accountData = {
       email: "unique@example.test",
       name: "Unique Applicant",
-      divisionId: "prata",
       passwordHash: "test-only",
       verified: true,
       privacyAccepted: true as const,
