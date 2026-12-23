@@ -4,7 +4,7 @@ import { weeklyPublishedAt } from "./weekly-publication";
 import { effectiveRoles } from "./effective-roles";
 import { challengeMemberIds } from "./team-competition";
 import { challengeDistance } from "./challenge-distance";
-import { seasonWeek } from "./competition-calendar";
+import { seasonWeek, roundSeasonId } from "./competition-calendar";
 import { randomUUID } from "node:crypto";
 import type { State, WeeklyRound } from "./types";
 import { clubWeek, addClubDays, clubDay } from "./calendar";
@@ -208,7 +208,7 @@ export function weeklyRoleGenerationInput(
         r.weekStart < week &&
         (!season?.firstCompetitionWeek ||
           r.weekStart >= season.firstCompetitionWeek) &&
-        (!r.seasonId || r.seasonId === season?._id),
+        (!r.seasonId || roundSeasonId(s, r) === season?._id),
     )
     .sort((a, b) => b.weekStart.localeCompare(a.weekStart))[0];
   const entries = rankingEntries(s.players, divisionId);
@@ -326,7 +326,7 @@ export function generateWeeklyRoles(
     existing?.weekType ??
     (s.weeklyRounds.some(
       (r) =>
-        (!r.seasonId || r.seasonId === season._id) &&
+        (!r.seasonId || roundSeasonId(s, r) === season._id) &&
         r.weekStart < weekStart &&
         (!season.firstCompetitionWeek ||
           r.weekStart >= season.firstCompetitionWeek),

@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execute, processDeadlines } from "../lib/engine";
 import { scopeToLeague } from "../lib/league";
+import { catalogCards } from "../lib/sticker-inventory";
 import {
   collections,
   defaultSettings,
@@ -166,4 +167,76 @@ test("commands naming no division act on the league the admin is viewing", () =>
   );
   assert.equal(s.seasons.length, 2);
   assert.equal(s.divisions.length, 4);
+});
+
+test("an admin edit cannot put two seasons on the same league", () => {
+  const { s } = twoLeagues();
+  for (const leagueType of ["women", "both"])
+    assert.throws(() =>
+      execute(
+        s,
+        { ...admin, league: "men" },
+        {
+          type: "admin.season.update",
+          seasonId: "men",
+          expectedVersion: 0,
+          name: "men",
+          start: "2026-10-01",
+          end: "2026-12-31",
+          pauseStart: "",
+          pauseEnd: "",
+          leagueType,
+        },
+        now,
+      ),
+    );
+});
+
+test("both leagues publish their own roles in the same week", () => {
+  const { s, gold } = twoLeagues();
+  s.settings[0].weeklyCompetition = true;
+  processDeadlines(s, now);
+  const week = "2026-10-19";
+  for (const divisionId of ["gold", gold._id])
+    execute(
+      s,
+      admin,
+      {
+        type: "admin.week.generate",
+        divisionId,
+        weekStart: week,
+        expectedVersion:
+          s.weeklyRounds.find((r) => r.weekStart === week)?.version ?? 0,
+      },
+      now,
+    );
+  const round = s.weeklyRounds.find((r) => r.weekStart === week)!;
+  assert.equal(s.weeklyRounds.filter((r) => r.weekStart === week).length, 1);
+  const holders = new Set(round.assignments.map((a) => a.playerId));
+  assert.ok(holders.has("p0") && holders.has("w0"), "both leagues have roles");
+});
+
+test("each league's Caderneta holds only its own players", () => {
+  const { s } = twoLeagues();
+  for (const seasonId of ["men", "women"])
+    execute(s, admin, { type: "admin.stickers.migrate", seasonId }, now);
+  const catalog = (seasonId: string) =>
+    catalogCards(s, seasonId)
+      .map((c) => c.playerId)
+      .sort();
+  assert.deepEqual(catalog("men"), ["p0", "p1", "p2", "p3"]);
+  assert.deepEqual(catalog("women"), ["w0", "w1", "w2", "w3"]);
+});
+
+test("the open album follows players joining and leaving", () => {
+  const { s } = twoLeagues();
+  execute(s, admin, { type: "admin.stickers.migrate", seasonId: "men" }, now);
+  const ids = () => catalogCards(s, "men").map((c) => c.playerId).sort();
+  s.players.push({ ...s.players[0], _id: "p9", userId: "u9" });
+  s.players[1].status = "removed";
+  assert.deepEqual(ids(), ["p0", "p2", "p3", "p9"]);
+  s.players[1].status = "active";
+  assert.ok(ids().includes("p1"));
+  s.seasons.find((x) => x._id === "men")!.status = "completed";
+  assert.deepEqual(ids(), ["p0", "p1", "p2", "p3"]);
 });

@@ -1,3 +1,4 @@
+import { roundSeasonId } from "./competition-calendar";
 import { runningWeek } from "./matchday";
 import { matchdayWeekLabel } from "./matchday";
 import { randomUUID } from "node:crypto";
@@ -115,7 +116,7 @@ export function publishDivisionPapers(
     ensure(
       divisionRankingPublished(
         s,
-        r.seasonId!,
+        roundSeasonId(s, r)!,
         divisionId,
         source.previousWeek,
         timestamp,
@@ -507,7 +508,7 @@ export function scheduleDivisionPapersPublication(
       ensure(
         divisionRankingPublished(
           s,
-          r.seasonId!,
+          roundSeasonId(s, r)!,
           d,
           source.previousWeek,
           timestamp,

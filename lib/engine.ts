@@ -839,13 +839,14 @@ function commandLeague(s: State, actor: Actor, raw: unknown) {
   if (!hasWomenLeague(s)) return null;
   const c = (raw ?? {}) as Record<string, string | undefined>;
   if (
+    // Both check for another league's running season.
     c.type === "admin.season.create" ||
+    c.type === "admin.season.update" ||
     // Adds divisions, so it must see the real list.
     c.type === "admin.division.women.create" ||
     // Checks the league itself: it can move a player between the two.
     c.type === "admin.player.save" ||
-    c.type?.startsWith("admin.division.save") ||
-    c.type?.startsWith("admin.stickers.")
+    c.type?.startsWith("admin.division.save")
   )
     return null;
   const season = s.seasons.find((x) => x._id === c.seasonId);
@@ -5880,6 +5881,17 @@ function executeCommand(
           "Já existe uma época em curso para essa liga.",
           409,
         );
+      if (
+        cmd.leagueType !== undefined &&
+        nextLeague &&
+        target.leagueType &&
+        nextLeague !== target.leagueType
+      )
+        ensure(
+          !s.challenges.some((c) => c.seasonId === target._id),
+          "Esta época já tem desafios e não pode mudar de liga. Cria uma época para a outra liga.",
+          409,
+        );
       const before = { ...target };
       Object.assign(target, {
         firstCompetitionWeek: competitionStart,
@@ -6041,7 +6053,10 @@ function executeCommand(
           (p) =>
             p.status === "active" &&
             !p.awaitingApproval &&
-            !p.registrationRejectedAt,
+            !p.registrationRejectedAt &&
+            (!target.leagueType ||
+              !p.divisionId ||
+              s.divisions.some((d) => d._id === p.divisionId)),
         )) {
           notify(
             p._id,

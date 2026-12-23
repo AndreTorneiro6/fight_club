@@ -1,3 +1,4 @@
+import { divisionLeague, hasWomenDivisions } from "./league";
 import { competitiveCromoAssessment } from "./competitive-cromo";
 import type { State } from "./types";
 import type {
@@ -10,6 +11,12 @@ export function stickerCatalogRoster(
   state: State,
   seasonId?: string,
 ): StickerCatalogCard[] {
+  // With two leagues, a season's album holds only its own league's players.
+  const league = state.seasons.find((x) => x._id === seasonId)?.leagueType,
+    divisions =
+      league && hasWomenDivisions(state)
+        ? state.divisions.filter((d) => divisionLeague(d) === league)
+        : state.divisions;
   return state.players
     .filter(
       (p) =>
@@ -17,10 +24,10 @@ export function stickerCatalogRoster(
         p.status !== "removed" &&
         !p.awaitingApproval &&
         !p.registrationRejectedAt &&
-        state.divisions.some((d) => d._id === p.divisionId),
+        divisions.some((d) => d._id === p.divisionId),
     )
     .map((p) => {
-      const d = state.divisions.find((d) => d._id === p.divisionId)!,
+      const d = divisions.find((d) => d._id === p.divisionId)!,
         assessment = competitiveCromoAssessment(state, p._id, seasonId);
       return {
         playerId: p._id,
@@ -36,10 +43,17 @@ export function stickerCatalogRoster(
       };
     });
 }
+/**
+ * The album follows the league: players who join appear and those who leave
+ * drop out (what people already collected stays stored, and returns with them).
+ * A finished season keeps the list it was closed with.
+ */
 export function catalogCards(state: State, seasonId: string) {
-  const cards =
-    state.stickerCatalogs?.find((c) => c.seasonId === seasonId)?.cards ??
-    stickerCatalogRoster(state, seasonId);
+  const archived =
+    state.seasons.find((x) => x._id === seasonId)?.status === "completed"
+      ? state.stickerCatalogs?.find((c) => c.seasonId === seasonId)?.cards
+      : undefined;
+  const cards = archived ?? stickerCatalogRoster(state, seasonId);
   return cards.map((card) => {
     if (!state.players.some((player) => player._id === card.playerId))
       return card;

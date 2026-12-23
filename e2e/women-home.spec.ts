@@ -122,6 +122,8 @@ test("two leagues: separate homes, data and admin switch", async ({
   await expect(manPage.getByText(/^JOGADOR #/)).toBeVisible();
   await expect(manPage.getByText(moved.name)).toHaveCount(0);
   await manPage.screenshot({ path: testInfo.outputPath("men.png") });
+  await manPage.setViewportSize({ width: 1672, height: 941 });
+  await manPage.screenshot({ path: testInfo.outputPath("men-desktop.png") });
 
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },

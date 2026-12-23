@@ -5,7 +5,7 @@ import {
 } from "./mandatory-matchups";
 import { weeklyPublishedAt } from "./weekly-publication";
 import { dynamicWeeklyEnabled, dynamicTargetReason } from "./dynamic-weekly";
-import { firstCompetitionWeek } from "./competition-calendar";
+import { firstCompetitionWeek, roundSeasonId } from "./competition-calendar";
 import { canBeChallenged, canChallenge } from "./weekly-role-rules";
 import { challengeMemberIds, challengeSide } from "./team-competition";
 import { rankingEntries, teamMembers } from "./ranking-groups";
@@ -58,7 +58,7 @@ export function weeklyChallengeWeek(
       r.weekStart === next &&
       weeklyPublishedAt(r, divisionId) &&
       Date.parse(weeklyPublishedAt(r, divisionId)!) <= now &&
-      (!r.seasonId || r.seasonId === season?._id),
+      (!r.seasonId || roundSeasonId(s, r) === season?._id),
   )
     ? next
     : divisionId
