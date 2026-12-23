@@ -1,3 +1,11 @@
+import {
+  divisionLeague,
+  hasWomenDivisions,
+  hasWomenLeague,
+  inLeague,
+  leaguePasses,
+  playerLeague,
+} from "./league";
 import { lastRemainingGame, LAST_GAME_ASSIGNED } from "./last-game";
 import { runningWeek } from "./matchday";
 import { enforceJornadaOpenings, plannedOpenings } from "./jornada-gate";
@@ -721,6 +729,7 @@ export const commandSchema = z.discriminatedUnion("type", [
       enabled: z.boolean(),
     })
     .strict(),
+  z.object({ type: z.literal("admin.division.women.create") }),
   z.object({
     type: z.literal("admin.division.save"),
     divisionId: id,
@@ -802,15 +811,62 @@ export function execute(
   raw: unknown,
   timestamp = Date.now(),
 ) {
-  const openings = plannedOpenings(s);
-  const result = executeCommand(s, actor, raw, timestamp);
+  const openings = leaguePasses(s).map((league) =>
+    inLeague(s, league, plannedOpenings),
+  );
+  const result = inLeague(s, commandLeague(s, actor, raw), (view) =>
+    executeCommand(view, actor, raw, timestamp),
+  );
   const input = (raw ?? {}) as Record<string, unknown>;
   // Only a request to open challenges is refused; publishing keeps the papers.
   const requested =
     (input.type === "admin.week.opening.set" && !!input.opensAt) ||
     (input.type === "admin.week.opening.delay.set" && !!input.activate);
-  enforceJornadaOpenings(s, openings, requested, timestamp);
+  leaguePasses(s).forEach((league, i) =>
+    inLeague(s, league, (view) =>
+      enforceJornadaOpenings(
+        view,
+        openings[i] ?? new Map(),
+        requested,
+        timestamp,
+      ),
+    ),
+  );
   return result;
+}
+/** The league a command acts on, from whatever it names; null means global. */
+function commandLeague(s: State, actor: Actor, raw: unknown) {
+  if (!hasWomenLeague(s)) return null;
+  const c = (raw ?? {}) as Record<string, string | undefined>;
+  if (
+    c.type === "admin.season.create" ||
+    // Adds divisions, so it must see the real list.
+    c.type === "admin.division.women.create" ||
+    // Checks the league itself: it can move a player between the two.
+    c.type === "admin.player.save" ||
+    c.type?.startsWith("admin.division.save") ||
+    c.type?.startsWith("admin.stickers.")
+  )
+    return null;
+  const season = s.seasons.find((x) => x._id === c.seasonId);
+  if (season) return season.leagueType ?? null;
+  const division = s.divisions.find(
+    (d) =>
+      d._id ===
+      (c.divisionId ??
+        s.challenges.find((x) => x._id === c.challengeId)?.divisionId),
+  );
+  if (division) return divisionLeague(division);
+  const player = s.players.find(
+    (p) =>
+      p._id ===
+      (c.playerId ??
+        c.challengerId ??
+        c.attackerId ??
+        (actor.role === "admin" ? undefined : actor.playerId)),
+  );
+  if (player) return playerLeague(s, player);
+  return actor.role === "admin" ? (actor.league ?? null) : null;
 }
 function executeCommand(
   s: State,
@@ -919,6 +975,7 @@ function executeCommand(
       "admin.player.save",
       "admin.players.import",
       "admin.division.save",
+      "admin.division.women.create",
       "admin.champion",
       "admin.season.create",
       "admin.player.delete",
@@ -4745,7 +4802,7 @@ function executeCommand(
         ...data
       } = cmd;
       const existing = playerId ? player(playerId) : undefined;
-      const leagueType =
+      let leagueType =
         requestedLeagueType === undefined
           ? (existing?.leagueType ?? null)
           : requestedLeagueType === "both" || requestedLeagueType === null
@@ -4777,6 +4834,14 @@ function executeCommand(
         409,
       );
       const division = s.divisions.find((d) => d._id === data.divisionId)!;
+      if (hasWomenDivisions(s)) {
+        ensure(
+          !leagueType || leagueType === divisionLeague(division),
+          "A divisão escolhida é da outra liga. Muda a liga ou a divisão do jogador.",
+          409,
+        );
+        leagueType = divisionLeague(division);
+      }
       if (
         !existing ||
         existing.divisionId !== data.divisionId ||
@@ -5034,6 +5099,19 @@ function executeCommand(
     case "admin.notifications.email-policy": {
       s.settings[0].leagueEmailsEnabled = cmd.enabled;
       log("notifications.email-policy", { enabled: cmd.enabled });
+      break;
+    }
+    case "admin.division.women.create": {
+      ensure(
+        !hasWomenDivisions(s),
+        "A liga feminina já tem as suas divisões.",
+        409,
+      );
+      const created = [...s.divisions]
+        .sort((a, b) => a.tier - b.tier)
+        .map((d) => ({ ...d, _id: uid(), leagueType: "women" as const }));
+      s.divisions.push(...created);
+      log("division.women.created", { ids: created.map((d) => d._id) });
       break;
     }
     case "admin.division.save": {
@@ -5783,6 +5861,25 @@ function executeCommand(
           "A pausa coincide com jogos já marcados. Revê-os antes de alterar a pausa.",
           409,
         );
+      const nextLeague =
+        cmd.leagueType === undefined || cmd.leagueType === "both"
+          ? null
+          : cmd.leagueType;
+      if (
+        cmd.leagueType !== undefined &&
+        nextLeague !== (target.leagueType ?? null) &&
+        ["active", "paused"].includes(target.status)
+      )
+        ensure(
+          !s.seasons.some(
+            (x) =>
+              x._id !== target._id &&
+              ["active", "paused"].includes(x.status) &&
+              (!x.leagueType || !nextLeague || x.leagueType === nextLeague),
+          ),
+          "Já existe uma época em curso para essa liga.",
+          409,
+        );
       const before = { ...target };
       Object.assign(target, {
         firstCompetitionWeek: competitionStart,
@@ -5816,9 +5913,13 @@ function executeCommand(
         ensure(
           !s.seasons.some(
             (x) =>
-              x._id !== target._id && ["active", "paused"].includes(x.status),
+              x._id !== target._id &&
+              ["active", "paused"].includes(x.status) &&
+              (!x.leagueType ||
+                !target.leagueType ||
+                x.leagueType === target.leagueType),
           ),
-          "Termina a época anterior antes de iniciar outra.",
+          "Termina a época anterior da mesma liga antes de iniciar outra. Uma época Mista abrange as duas: muda-a primeiro para Masculina.",
         );
       if (cmd.status === "completed") {
         ensure(
@@ -5829,7 +5930,12 @@ function executeCommand(
           ),
           "Resolve os desafios ativos antes de terminar a época.",
         );
-        target.archivedRankings = structuredClone(s.players);
+        target.archivedRankings = structuredClone(
+          s.players.filter(
+            (p) =>
+              !p.divisionId || s.divisions.some((d) => d._id === p.divisionId),
+          ),
+        );
         target.archivedDivisions = structuredClone(s.divisions);
         if (cmd.promote) {
           const divisions = [...s.divisions].sort((a, b) => a.tier - b.tier);
@@ -6111,6 +6217,7 @@ export function processScheduledPublications(s: State, timestamp = Date.now()) {
   for (const r of s.weeklyRounds) {
     if (!r.divisionPublications) continue;
     for (const [divisionId, pub] of Object.entries(r.divisionPublications)) {
+      if (!s.divisions.some((d) => d._id === divisionId)) continue;
       if (!pub.scheduledAt) continue;
       if (Date.parse(pub.scheduledAt) > timestamp) continue;
       if (pub.publishedAt) continue;
@@ -6137,9 +6244,15 @@ export function processDeadlines(
   timestamp = Date.now(),
   generateRoles = true,
 ) {
-  const openings = plannedOpenings(s);
+  const openings = leaguePasses(s).map((league) =>
+    inLeague(s, league, plannedOpenings),
+  );
   processScheduledWork(s, timestamp, generateRoles);
-  enforceJornadaOpenings(s, openings, false, timestamp);
+  leaguePasses(s).forEach((league, i) =>
+    inLeague(s, league, (view) =>
+      enforceJornadaOpenings(view, openings[i], false, timestamp),
+    ),
+  );
 }
 function processScheduledWork(
   s: State,
@@ -6148,16 +6261,19 @@ function processScheduledWork(
 ) {
   reconcileStickerTrades(s, timestamp);
   processMatchVotingAnnouncement(s, timestamp);
-  if (generateRoles) {
-    autoWeeklyRoles(s, timestamp);
-    autoWeeklyRanking(s, timestamp);
-    autoWeeklyTurnover(s, timestamp);
-    notifyWeeklyOpenings(s, timestamp);
-    processScheduledPublications(s, timestamp);
-    processLastRemainingGames(s, timestamp);
-  }
+  if (generateRoles)
+    for (const league of leaguePasses(s))
+      inLeague(s, league, (view) => {
+        autoWeeklyRoles(view, timestamp);
+        autoWeeklyRanking(view, timestamp);
+        autoWeeklyTurnover(view, timestamp);
+        notifyWeeklyOpenings(view, timestamp);
+        processScheduledPublications(view, timestamp);
+        processLastRemainingGames(view, timestamp);
+      });
   processCompetitionDeadlines(s, timestamp, generateRoles);
-  processMandatoryMatchups(s, timestamp);
+  for (const league of leaguePasses(s))
+    inLeague(s, league, (view) => processMandatoryMatchups(view, timestamp));
   const now = new Date(timestamp).toISOString(),
     rules = s.settings[0] ?? defaultSettings;
   const add = (

@@ -106,6 +106,8 @@ export interface Player extends Entity {
   createdAt: string;
 }
 export interface Division extends Entity {
+  /** Missing means the men's league, the club's original one. */
+  leagueType?: LeagueType;
   code: DivisionCode;
   name: string;
   tier: number;
@@ -605,6 +607,8 @@ export const collections = [
 ] as const;
 export type Workspace = "admin" | "player" | "spectator";
 export interface Actor {
+  /** The league an administrator is looking at when a command names none. */
+  league?: LeagueType;
   accountRole?: "admin" | "player";
   availableWorkspaces?: Workspace[];
   workspace?: Workspace;
@@ -631,6 +635,8 @@ export interface Session extends Entity {
   expiresAt: Date;
 }
 export interface View extends State {
+  /** Set when the snapshot was narrowed to one of two separate leagues. */
+  viewLeague?: import("./types").LeagueType;
   actor: Actor;
   demo: boolean;
 }

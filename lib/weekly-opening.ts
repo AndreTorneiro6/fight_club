@@ -145,7 +145,11 @@ export function notifyWeeklyOpenings(s: State, timestamp = Date.now()) {
         !p.awaitingApproval &&
         !p.registrationRejectedAt,
     )) {
-      if (!weeklyPublishedAt(r, p.divisionId)) continue;
+      if (
+        !s.divisions.some((d) => d._id === p.divisionId) ||
+        !weeklyPublishedAt(r, p.divisionId)
+      )
+        continue;
       const opensAt = weeklyOpeningAt(r, p.divisionId);
       if (!opensAt || opensAt > now) continue;
       const dedupe = `weekly-open:${r.weekStart}:${opensAt}:${p._id}`;

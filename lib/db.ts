@@ -1,3 +1,5 @@
+import type { LeagueType } from "./types";
+import { scopeToLeague } from "./league";
 import { reconcileStickerTrades } from "./sticker-trading";
 import { validateProfilePhoto } from "./photo-access";
 import { matchOrder } from "./match-order";
@@ -524,7 +526,12 @@ export async function mutate(actor: Actor, command: unknown) {
 }
 export async function view(
   actor: Actor,
-  options: { includeAudit?: boolean; previewDivision?: string } = {},
+  options: {
+    includeAudit?: boolean;
+    previewDivision?: string;
+    /** Administrators' chosen league; players always get their own. */
+    league?: LeagueType;
+  } = {},
 ): Promise<View> {
   const { db } = await database();
   const s = await readState(db, undefined, {
@@ -552,6 +559,7 @@ export async function view(
     actor.role === "admin"
       ? s.registrationLinks.map((x) => ({ ...x, tokenHash: "" }))
       : [];
+  const viewLeague = scopeToLeague(s, actor, options.league);
   filterFeatureView(s, actor);
   if (s.stickerAccess?.enabled)
     s.stickerAccess.pendingProposals = await db
@@ -704,6 +712,7 @@ export async function view(
   s.challenges.sort(matchOrder());
   return {
     ...s,
+    viewLeague,
     actor: publicActor(actor),
     demo: process.env.DEMO_MODE === "true",
   };
