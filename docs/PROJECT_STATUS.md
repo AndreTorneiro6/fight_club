@@ -1,6 +1,14 @@
-## Version 2.12.1 — committed, release pending — 23 December 2026
+## Version 2.13.0 — women's league home (NOT deployed, awaiting owner's go-ahead)
 
-- Phone layout polish on the detailed cromo (player type, reputation, value cells, badge corners).
+- When the active season is women's: header with art and wordmark, eight phone tiles (Duplas → /perfil, Prova → /jornadas, Novidades → /notificacoes, Chat → /apostas), feminine wording on home and header, pink bottom bar and Tema button.
+- News banner is admin text on the season (Épocas → Editar época, `season.news`, max 140; empty hides it).
+- Browser check: `e2e/women-home.spec.ts` (added to the `checks` job).
+
+## Versions 2.12.1 and 2.12.2 LIVE verified — 23 December 2026
+
+- GitHub Actions runs 51208610472 (`95a2cc4`) and 51211409333 (`5748018`) succeeded; public health returned ok.
+- Phone layout polish on the detailed cromo. The back shows only the chosen player types; rank and score share one ribbon.
+- Open: the Caderneta is still closed to players (opening it freezes the catalogue); decided: an admin opens it in the app ("Disponibilizar caderneta à comunidade"), not an agent.
 
 ## Version 2.12.0 LIVE verified — 23 December 2026
 

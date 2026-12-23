@@ -99,6 +99,7 @@ export function SeasonEditor({
     pauseStart: season.pauseStart,
     pauseEnd: season.pauseEnd,
     leagueType: season.leagueType ?? "both",
+    news: season.news ?? "",
   }));
   const [version, setVersion] = useState(season.version ?? 0),
     [error, setError] = useState("");
@@ -143,6 +144,7 @@ export function SeasonEditor({
                 pauseStart: season.pauseStart,
                 pauseEnd: season.pauseEnd,
                 leagueType: season.leagueType ?? "both",
+                news: season.news ?? "",
               });
               setVersion(season.version ?? 0);
               setError("");
@@ -179,6 +181,17 @@ export function SeasonEditor({
           época.
         </small>
       </label>
+      {draft.leagueType === "women" && (
+        <label>
+          Novidades na página inicial
+          <input
+            value={draft.news}
+            maxLength={140}
+            onChange={(e) => setDraft({ ...draft, news: e.target.value })}
+          />
+          <small>Aparece em destaque na liga feminina. Vazio esconde.</small>
+        </label>
+      )}
       <div className="form-grid">
         {(
           [

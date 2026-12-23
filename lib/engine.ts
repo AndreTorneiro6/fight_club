@@ -783,6 +783,8 @@ export const commandSchema = z.discriminatedUnion("type", [
     pauseEnd: z.union([day, z.literal("")]),
     // Omitted on plain date/name edits; the season keeps its league type.
     leagueType: z.enum(["men", "women", "both"]).optional(),
+    // Omitted keeps the announcement; empty removes it.
+    news: z.string().trim().max(140).optional(),
   }),
   z.object({
     type: z.literal("admin.season.status"),
@@ -5790,6 +5792,7 @@ function executeCommand(
         pauseStart: cmd.pauseStart,
         pauseEnd: cmd.pauseEnd,
         version: (target.version ?? 0) + 1,
+        ...(cmd.news === undefined ? {} : { news: cmd.news }),
         ...(cmd.leagueType === undefined
           ? {}
           : {

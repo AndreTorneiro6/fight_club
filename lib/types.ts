@@ -387,6 +387,8 @@ export interface Season extends Entity {
    * combined men's & women's league (legacy seasons and the original format).
    */
   leagueType?: LeagueType | null;
+  /** Announcement shown on the women's league home; empty hides it. */
+  news?: string;
 }
 export interface RegistrationLink extends Entity {
   leagueType?: LeagueType | null;
