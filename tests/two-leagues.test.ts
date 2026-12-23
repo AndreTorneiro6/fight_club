@@ -240,3 +240,14 @@ test("the open album follows players joining and leaving", () => {
   s.seasons.find((x) => x._id === "men")!.status = "completed";
   assert.deepEqual(ids(), ["p0", "p1", "p2", "p3"]);
 });
+
+test("an admin in the player view previews the other league without moving", () => {
+  const asPlayer = { playerId: "p0", role: "player", accountRole: "admin" };
+  const view = twoLeagues().s;
+  assert.equal(scopeToLeague(view, asPlayer, "women"), "women");
+  const me = view.players.find((p) => p._id === "p0")!;
+  assert.ok(view.divisions.some((d) => d._id === me.divisionId));
+  const player = twoLeagues().s;
+  const plain = { playerId: "p0", role: "player" };
+  assert.equal(scopeToLeague(player, plain, "women"), "men");
+});

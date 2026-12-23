@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { enterAdminWorkspace } from "./workspace-helper";
+import { enterAdminWorkspace, switchWorkspace } from "./workspace-helper";
 
 async function login(page: Page, email: string) {
   await page.goto("/auth");
@@ -111,6 +111,16 @@ test("two leagues: separate homes, data and admin switch", async ({
     partner: "",
     leagueType: "women",
   });
+
+  // The administrator can look at either league as a player sees it.
+  await switchWorkspace(page, "player");
+  await page.goto("/inicio");
+  const preview = page.getByRole("combobox", { name: "Ver como liga" });
+  await preview.selectOption("women");
+  await expect(page.locator(".league-hero")).toContainText("WOMEN'S LEAGUE");
+  await preview.selectOption("men");
+  await expect(page.locator(".league-hero")).toContainText("MEN'S LEAGUE");
+  await switchWorkspace(page, "admin");
 
   const man = await browser.newContext({
     viewport: { width: 390, height: 844 },

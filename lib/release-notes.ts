@@ -1,6 +1,14 @@
 /** Every release increments package.json and adds an immutable entry here. */
-export const applicationVersion = "3.1.0";
+export const applicationVersion = "3.1.1";
 export const releaseNotes = [
+  {
+    version: "3.1.1",
+    date: "2026-12-23",
+    title: "Administração vê a liga como jogador",
+    changes: [
+      "Na vista de jogador, a administração pode escolher \"Ver liga\" para ver a aplicação como na outra liga, sem mudar o seu perfil.",
+    ],
+  },
   {
     version: "3.1.0",
     date: "2026-12-23",

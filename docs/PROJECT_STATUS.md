@@ -1,3 +1,7 @@
+## Version 3.1.1
+
+- Admin accounts in the player view can preview the other league (read-only snapshot, `previewAsPlayer` in `lib/league.ts`); their real profile is unchanged.
+
 ## Version 3.1.0 — separate men's and women's leagues (approved for deploy 23 December 2026)
 
 - `Division.leagueType` (missing = men). Each league has its own active season. Owner confirmed (23 December 2026) that all existing players are men.
