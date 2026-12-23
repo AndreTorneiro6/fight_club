@@ -2,7 +2,7 @@ import { enterAdminWorkspace } from "./workspace-helper";
 import { test, expect } from "@playwright/test";
 import type { View } from "../lib/types";
 
-test("registration requires an explicit ranking category and approval preserves that choice", async ({
+test("registration no longer asks for a division; admin assigns it on approval", async ({
   browser,
 }) => {
   const context = await browser.newContext({
@@ -11,12 +11,9 @@ test("registration requires an explicit ranking category and approval preserves 
   const page = await context.newPage();
   await page.goto("/auth");
   await page.getByRole("button", { name: "Criar conta", exact: true }).click();
-  const category = page.getByRole("combobox", {
-    name: "Categoria / Ranking",
-    exact: true,
-  });
-  await expect(category.getByRole("option")).toHaveCount(4);
-  await expect(category).toHaveValue("");
+  await expect(
+    page.getByRole("combobox", { name: "Categoria / Ranking", exact: true }),
+  ).toHaveCount(0);
   await page.getByLabel("Nome", { exact: true }).fill("Nova Jogadora Prata");
   await page
     .getByLabel("Email", { exact: true })
@@ -25,16 +22,7 @@ test("registration requires an explicit ranking category and approval preserves 
     .getByLabel("Palavra-passe", { exact: true })
     .fill("FightClub2026!");
   await page.getByRole("checkbox").check();
-  const submit = page.getByRole("button", { name: "Criar conta", exact: true });
-  await submit.click();
-  expect(
-    await category.evaluate(
-      (element: HTMLSelectElement) => element.validity.valueMissing,
-    ),
-  ).toBe(true);
-  await expect(page).toHaveURL(/\/auth/);
-  await category.selectOption("prata");
-  await submit.click();
+  await page.getByRole("button", { name: "Criar conta", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Inscrição recebida" }),
   ).toBeVisible();
@@ -54,14 +42,29 @@ test("registration requires an explicit ranking category and approval preserves 
   const player = state.players.find(
     (player) => player.email === "ranking-choice@example.test",
   )!;
-  expect(player.divisionId).toBe("prata");
+  expect(player.divisionId).toBe("");
   expect(player.awaitingApproval).toBe(true);
+  const unassigned = await admin.request.post("/api/league", {
+    headers: { Origin: "http://localhost:3100" },
+    data: {
+      type: "admin.player.save",
+      playerId: player._id,
+      ...player,
+      position: 1,
+      teamPosition: undefined,
+      status: "active",
+    },
+  });
+  expect(unassigned.ok()).toBe(false);
+  expect(await unassigned.text()).toContain("divisionId");
   const result = await admin.request.post("/api/league", {
     headers: { Origin: "http://localhost:3100" },
     data: {
       type: "admin.player.save",
       playerId: player._id,
       ...player,
+      divisionId: "prata",
+      position: 1,
       teamPosition: undefined, // Pending profiles have no ranked team yet.
       status: "active",
     },
@@ -87,6 +90,8 @@ test("registration requires an explicit ranking category and approval preserves 
       type: "admin.player.save",
       playerId: player._id,
       ...player,
+      divisionId: "prata",
+      position: 1,
       teamPosition: undefined, // Pending profiles have no ranked team yet.
       status: "removed",
     },

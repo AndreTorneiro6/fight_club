@@ -243,9 +243,6 @@ test("desktop and mobile league flows with isolated player/admin sessions", asyn
   await invited.goto(inviteUrl);
   await invited.getByLabel("Nome", { exact: true }).fill("Jogador de teste");
   await invited.locator('input[name="password"]').fill("NovoAcesso2026!");
-  await invited
-    .getByRole("combobox", { name: "Categoria / Ranking", exact: true })
-    .selectOption("ouro");
   await invited.locator('input[name="privacyAccepted"]').check();
   await invited.getByRole("button", { name: "Guardar e entrar" }).click();
   await expect(invited).toHaveURL(/\/inicio/);

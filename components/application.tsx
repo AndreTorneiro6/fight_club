@@ -41,6 +41,7 @@ import AdminChangelog from "./admin-changelog";
 import { applicationVersion } from "@/lib/release-notes";
 import TitleFights from "./title-fights";
 import { isTitleMatch } from "@/lib/title-matches";
+import { leagueLabel, matchesLeague } from "@/lib/league";
 import ChallengeOriginLabel from "./challenge-origin";
 import { challengeOrigin, challengeOriginLabels } from "@/lib/challenge-origin";
 import AdminOverview from "./admin-overview";
@@ -179,6 +180,7 @@ import {
   defaultSettings,
   statusLabels,
   type Challenge,
+  type LeagueType,
   type Slot,
   type Player,
   type Settings,
@@ -236,7 +238,11 @@ async function request(
     );
   return data;
 }
-function Logo() {
+function Logo({
+  leagueType,
+}: {
+  leagueType?: "men" | "women" | null;
+}) {
   return (
     <div className="logo">
       <div className="logo-mark">
@@ -244,7 +250,13 @@ function Logo() {
       </div>
       <div>
         <div className="wordmark">FIGHT CLUB</div>
-        <div className="submark">PADEL LEAGUE</div>
+        <div className="submark">
+          {leagueType === "women"
+            ? "WOMEN'S LEAGUE"
+            : leagueType === "men"
+              ? "MEN'S LEAGUE"
+              : "PADEL LEAGUE"}
+        </div>
       </div>
     </div>
   );
@@ -268,10 +280,11 @@ function Avatar({ p, large = false }: { p?: Player; large?: boolean }) {
 }
 function DivisionBadge({ s, id }: { s: View; id: string }) {
   const d = s.divisions.find((d) => d._id === id);
+  if (!d) return <span className="badge">Sem divisão</span>;
   return (
-    <span className={`badge ${d?.code === "ouro" ? "gold" : d?.code}`}>
+    <span className={`badge ${d.code === "ouro" ? "gold" : d.code}`}>
       <Medal size={12} />
-      {d?.name.toUpperCase()}
+      {d.name.toUpperCase()}
     </span>
   );
 }
@@ -472,6 +485,7 @@ export function Application({
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [menu, setMenu] = useState(false),
+    [previewDivision, setPreviewDivision] = useState(""),
     [toast, setToast] = useState<{ text: string; bad: boolean } | null>(null);
   const notify = useCallback(
     (text: string, bad = false) => setToast({ text, bad }),
@@ -508,6 +522,50 @@ export function Application({
       setError((e as Error).message);
     }
   }, [router, includeAudit]);
+  const previewPlayerId =
+    s?.demo && s.actor.role === "player" ? s.actor.playerId : "";
+  const previewKey = previewPlayerId
+    ? `fightclub:demo:division:${previewPlayerId}`
+    : "";
+  const previewCookie = previewPlayerId
+    ? `fc_demo_division_${previewPlayerId}`
+    : "";
+  useEffect(() => {
+    if (!s?.demo || !previewKey || !previewCookie) {
+      setPreviewDivision("");
+      return;
+    }
+    let stored = "";
+    try {
+      for (const part of document.cookie.split(";")) {
+        const separator = part.indexOf("=");
+        if (separator < 0) continue;
+        if (part.slice(0, separator).trim() !== previewCookie) continue;
+        stored = decodeURIComponent(part.slice(separator + 1).trim());
+        break;
+      }
+      const legacy = localStorage.getItem(previewKey) ?? "";
+      if (!stored && legacy) {
+        stored = legacy;
+        document.cookie = `${previewCookie}=${encodeURIComponent(legacy)}; path=/; max-age=31536000; SameSite=Lax`;
+      }
+      if (stored) localStorage.setItem(previewKey, stored);
+    } catch {
+      stored = "";
+    }
+    if (!s.divisions.some((d) => d._id === stored)) stored = "";
+    setPreviewDivision(stored);
+    const current = s.players.find((p) => p._id === s.actor.playerId);
+    if (stored && current && current.divisionId !== stored) void refresh();
+  }, [
+    previewKey,
+    previewCookie,
+    s?.demo,
+    s?.divisions,
+    s?.actor.playerId,
+    s?.players,
+    refresh,
+  ]);
   const { connection: chatConnection, updateAvailable } = useLeagueUpdates(
     !!route && !["auth", "inscricao"].includes(route),
     refresh,
@@ -685,8 +743,18 @@ export function Application({
       apostas: "Central de Apostas",
     }[route] ??
     "Desafio";
+  const activeLeague =
+    s.seasons.find((x) => x.status === "active")?.leagueType ?? null;
   return (
-    <>
+    <div
+      className={
+        activeLeague === "women"
+          ? "league-women"
+          : activeLeague === "men"
+            ? "league-men"
+            : undefined
+      }
+    >
       {!spectator &&
         !route.startsWith("ajuda") &&
         (!admin || route === "admin") && (
@@ -698,7 +766,7 @@ export function Application({
         )}
       <aside className="sidebar">
         <Link href={admin ? "/admin" : spectator ? "/ranking" : "/inicio"}>
-          <Logo />
+          <Logo leagueType={activeLeague} />
         </Link>
         {admin ? (
           <>
@@ -816,6 +884,39 @@ export function Application({
             >
               <Menu size={20} />
             </button>
+            {s.demo && !admin && !spectator && (
+              <label
+                className="preview-division"
+                title="Mudar divisão (demonstração)"
+              >
+                <span className="hide-mobile">DIVISÃO</span>
+                <select
+                  aria-label="Mudar divisão"
+                  value={previewDivision || p.divisionId}
+                  disabled={busy}
+                  onChange={(e) => {
+                    const divisionId = e.target.value;
+                    const current = previewDivision || p.divisionId;
+                    if (divisionId === current) return;
+                    setPreviewDivision(divisionId);
+                    try {
+                      document.cookie = `${previewCookie}=${encodeURIComponent(divisionId)}; path=/; max-age=31536000; SameSite=Lax`;
+                      localStorage.setItem(previewKey, divisionId);
+                    } catch {}
+                    notify(
+                      `Pré-visualização: ${s.divisions.find((d) => d._id === divisionId)?.name ?? divisionId}.`,
+                    );
+                    void refresh();
+                  }}
+                >
+                  {s.divisions.map((d) => (
+                    <option key={d._id} value={d._id}>
+                      {d.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <span className="badge gold desktop-meta">
               <span className="dot" />
               {s.seasons.find((x) => x.status === "active")?.name ??
@@ -1053,46 +1154,105 @@ export function Application({
           {toast.text}
         </div>
       )}
-    </>
+    </div>
   );
 }
 
 function Landing() {
+  const [leagueType, setLeagueType] = useState<"men" | "women" | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    request("/api/auth/landing")
+      .then((data: { leagueType?: "men" | "women" | null }) => {
+        if (!cancelled)
+          setLeagueType(
+            data.leagueType === "men" || data.leagueType === "women"
+              ? data.leagueType
+              : null,
+          );
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const copy =
+    leagueType === "men"
+      ? {
+          hero: "/landing/hero-men.webp",
+          sub: "MEN'S LEAGUE",
+          badge: "A ARENA É TUA",
+          alt: "Jogador de padel em ação na arena do Neiva Padel Club",
+        }
+      : leagueType === "women"
+        ? {
+            hero: "/landing/hero-women.jpg",
+            sub: "WOMEN'S LEAGUE",
+            badge: "A ARENA É TUA",
+            alt: "Jogadora de padel em ação na arena do Neiva Padel Club",
+          }
+        : {
+            hero: "/landing/hero-combined.jpg",
+            sub: "MEN'S & WOMEN'S LEAGUE",
+            badge: "A ARENA É TUA",
+            alt: "Jogadores de padel em ação na arena do Neiva Padel Club",
+          };
+
   return (
-    <div className="landing">
+    <div className={`landing landing-${leagueType ?? "combined"}`}>
+      <div className="landing-art">
+        <img src={copy.hero} alt={copy.alt} fetchPriority="high" />
+      </div>
       <header>
-        <Logo />
-        <div className="row">
-          <span className="eyebrow muted">NEIVA PADEL CLUB · PORTUGAL</span>
-          <Link href="/auth" className="button">
-            Entrar <ArrowRight size={15} />
-          </Link>
-        </div>
+        <Link href="/" className="landing-brand" aria-label="Fight Club">
+          <img
+            src="/landing/neiva-mark-white.png"
+            alt=""
+            width={52}
+            height={52}
+          />
+          <span>
+            <strong>FIGHT CLUB</strong>
+            <small>NEIVA PADEL CLUB</small>
+          </span>
+        </Link>
+        <Link href="/auth" className="button landing-enter">
+          Entrar <ArrowRight size={15} />
+        </Link>
       </header>
       <main className="landing-hero">
-        <span className="badge gold">
-          <span className="dot" /> A ARENA É TUA
+        <span className="badge gold landing-badge">
+          <span className="dot" /> {copy.badge}
         </span>
-        <h1>
-          FIGHT <span className="gold">CLUB</span>
+        <h1 className="landing-wordmark">
+          <span className="landing-wordmark-fight">FIGHT</span>
+          <span className="landing-wordmark-club">CLUB</span>
         </h1>
         <div className="landing-sub">PADEL LEAGUE</div>
+        <div className="landing-league">{copy.sub}</div>
         <p>
           Desafia. Marca. Vence.
           <br />
           Sobe no ranking do Neiva Padel Club.
         </p>
         <div className="landing-divisions">
-          <span className="gold">OURO</span>
-          <span className="muted">·</span>
-          <span style={{ color: "var(--silver)" }}>PRATA</span>
-          <span className="muted">·</span>
-          <span style={{ color: "var(--bronze)" }}>BRONZE</span>
+          <span className="landing-crown gold">
+            <Crown size={18} /> OURO
+          </span>
+          <span className="muted">|</span>
+          <span className="landing-crown silver">
+            <Crown size={18} /> PRATA
+          </span>
+          <span className="muted">|</span>
+          <span className="landing-crown bronze">
+            <Crown size={18} /> BRONZE
+          </span>
         </div>
-        <Link className="button primary" href="/auth">
+        <Link className="button primary landing-cta" href="/auth">
           ENTRAR NA ARENA <ArrowRight size={17} />
         </Link>
-        <small style={{ marginTop: 22 }}>Uma vitória é uma vitória.</small>
+        <small className="landing-motto">Uma vitória é uma vitória.</small>
       </main>
       <footer>
         <span>TRÊS DIVISÕES. UM OBJETIVO. CONQUISTA O TEU LUGAR.</span>
@@ -1121,15 +1281,14 @@ function Auth({
     [token, setToken] = useState(""),
     [invitation, setInvitation] = useState(""),
     [invitationSetup, setInvitationSetup] = useState(false),
-    [registrationDivisions, setRegistrationDivisions] = useState<
-      { _id: string; name: string }[]
-    >([]);
+    [leagueType, setLeagueType] = useState<"men" | "women" | null>(null);
   useEffect(() => {
     setReady(true);
     const q = new URLSearchParams(location.search),
-      t = q.get("token");
-    if (q.get("invite")) {
-      setInvitation(q.get("invite")!);
+      t = q.get("token"),
+      invite = q.get("invite") ?? "";
+    if (invite) {
+      setInvitation(invite);
       setMode("register");
     }
     if (q.get("error") === "invite_required")
@@ -1156,24 +1315,35 @@ function Auth({
         setMode("reset");
       }
     }
+    // The running season decides the men's, women's or combined look. It is
+    // also kept on this device so the app opens with the same arena next time.
+    const remembered = (() => {
+      try {
+        return localStorage.getItem("fightclub-leaguetype");
+      } catch {
+        return null;
+      }
+    })();
+    if (remembered === "men" || remembered === "women") setLeagueType(remembered);
+    request(
+      `/api/auth/landing${invite ? `?invite=${encodeURIComponent(invite)}` : ""}`,
+    )
+      .then((data: { leagueType?: "men" | "women" | null }) => {
+        const type =
+          data.leagueType === "men" || data.leagueType === "women"
+            ? data.leagueType
+            : null;
+        setLeagueType(type);
+        try {
+          if (type) localStorage.setItem("fightclub-leaguetype", type);
+          else localStorage.removeItem("fightclub-leaguetype");
+        } catch {}
+      })
+      .catch(() => {});
   }, []);
   useEffect(() => {
     setShowPassword(false);
   }, [mode]);
-  useEffect(() => {
-    if (mode !== "register" && !invitationSetup) return;
-    let cancelled = false;
-    void request("/api/auth/divisions")
-      .then((data) => {
-        if (!cancelled) setRegistrationDivisions(data.divisions);
-      })
-      .catch((error) => {
-        if (!cancelled) setError(error.message);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [mode, invitationSetup]);
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setBusy(true);
@@ -1208,14 +1378,20 @@ function Auth({
     }
   }
   return (
-    <main className="center-screen">
+    <main className={`center-screen auth-main ${leagueType ? `auth-${leagueType}` : ""}`}>
       <div className="panel auth-panel stack">
         <Link href="/">
           <Logo />
         </Link>
         <div className="divider" />
         <div>
-          <div className="eyebrow gold">BEM-VINDO À ARENA</div>
+          <div className="eyebrow gold">
+            {leagueType === "men"
+              ? "BEM-VINDO À ARENA MASCULINA"
+              : leagueType === "women"
+                ? "BEM-VINDO À ARENA FEMININA"
+                : "BEM-VINDO À ARENA"}
+          </div>
           <h1 style={{ fontSize: 37, marginTop: 10 }}>
             {mode === "register"
               ? "Conquista o teu lugar"
@@ -1292,36 +1468,13 @@ function Auth({
           )}
           {(mode === "register" || invitationSetup) && (
             <>
-              <label>
-                Categoria / Ranking
-                <select
-                  name="divisionId"
-                  defaultValue=""
-                  required
-                  disabled={!registrationDivisions.length}
-                >
-                  <option value="" disabled>
-                    Escolher categoria
-                  </option>
-                  {registrationDivisions.map((division) => (
-                    <option key={division._id} value={division._id}>
-                      {division.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <small>
-                Escolhe Ouro, Prata ou Bronze. O clube pode rever a categoria ao
-                aprovar a inscrição. Se já tens uma categoria atribuída pelo
-                clube, essa atribuição é mantida.
-              </small>
-              {mode === "register" && (
-                <p>
-                  {invitation
-                    ? "O convite do clube aprova a tua entrada automaticamente. Confirma o email para começar."
-                    : "Depois de confirmares o email, aguarda a aprovação do clube para entrares na liga."}
-                </p>
-              )}
+              <p>
+                {mode === "register"
+                  ? invitation
+                    ? "O convite do clube valida a tua inscrição para a liga indicada. O clube atribui a tua categoria e confirma a entrada."
+                    : "Depois de confirmares o email, o clube aprova a tua inscrição e atribui a tua categoria."
+                  : "O clube atribui a tua categoria e confirma a entrada na liga."}
+              </p>
               <label className="check">
                 <input type="checkbox" name="privacyAccepted" required />
                 Li a{" "}
@@ -1337,12 +1490,7 @@ function Auth({
             </>
           )}
           <button
-            disabled={
-              busy ||
-              !ready ||
-              ((mode === "register" || invitationSetup) &&
-                !registrationDivisions.length)
-            }
+            disabled={busy || !ready}
             className="primary wide"
           >
             {busy
@@ -1517,7 +1665,17 @@ function Dashboard(a: Actions) {
           <div className="profile-stats">
             <div>
               <small>DIVISÃO</small>
-              <strong className="gold">{div?.name.toUpperCase()}</strong>
+              <strong
+                className={
+                  div?.code === "ouro"
+                    ? "gold"
+                    : div?.code === "prata"
+                      ? "prata"
+                      : "bronze"
+                }
+              >
+                {div?.name.toUpperCase()}
+              </strong>
             </div>
             <div>
               <small>VITÓRIAS / DERROTAS</small>
@@ -1914,6 +2072,9 @@ function Rankings(a: Actions) {
     [division, setDivision] = useState(
       p.divisionId || s.divisions[0]?._id || "",
     );
+  useEffect(() => {
+    setDivision(p.divisionId || s.divisions[0]?._id || "");
+  }, [p.divisionId, s.divisions]);
   return (
     <>
       <Heading
@@ -3177,6 +3338,15 @@ function Games(a: Actions) {
   const myDivision = s.players.find(
     (p) => p._id === s.actor.playerId,
   )?.divisionId;
+  const previousMyDivision = useRef(myDivision);
+  useEffect(() => {
+    const previous = previousMyDivision.current;
+    previousMyDivision.current = myDivision;
+    if (previous === myDivision) return;
+    setDivision((current) =>
+      current === previous && myDivision ? myDivision : current,
+    );
+  }, [myDivision]);
   const [selectedWeek, setWeek] = useState(() =>
     initialAgendaWeek(s.challenges),
   );
@@ -3976,6 +4146,23 @@ function Admin(a: Actions) {
   const requestedTab = searchParams.get("tab") ?? "summary";
   const tab = adminTabs.has(requestedTab) ? requestedTab : "summary";
   const [playersStatus, setPlayersStatus] = useState("approved");
+  const [monitoredLeague, setMonitoredLeague] = useState<LeagueType>(() => {
+    const active = s.seasons.find((season) => season.status === "active")
+      ?.leagueType;
+    return active === "women" ? "women" : "men";
+  });
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem("fightclub:admin:monitored-league");
+      if (stored === "men" || stored === "women") setMonitoredLeague(stored);
+    } catch {}
+  }, []);
+  function chooseMonitoredLeague(value: LeagueType) {
+    setMonitoredLeague(value);
+    try {
+      localStorage.setItem("fightclub:admin:monitored-league", value);
+    } catch {}
+  }
   const setTab = (value: string) =>
     router.replace(`/admin?tab=${encodeURIComponent(value)}`, {
       scroll: false,
@@ -3995,6 +4182,19 @@ function Admin(a: Actions) {
           description="Confirma jogos, acompanha a jornada e resolve o que está pendente."
           right={
             <div className="row wrap">
+              <label className="league-monitor">
+                <span>LIGA MONITORIZADA</span>
+                <select
+                  aria-label="Liga a monitorizar"
+                  value={monitoredLeague}
+                  onChange={(event) =>
+                    chooseMonitoredLeague(event.target.value as LeagueType)
+                  }
+                >
+                  <option value="men">Masculina</option>
+                  <option value="women">Feminina</option>
+                </select>
+              </label>
               <Link className="badge" href="/admin?tab=changelog">
                 v{applicationVersion}
               </Link>
@@ -4025,6 +4225,7 @@ function Admin(a: Actions) {
       ) : tab === "summary" ? (
         <AdminOverview
           state={s}
+          league={monitoredLeague}
           onSelect={setTab}
           onRegistrations={() => {
             setPlayersStatus("pending");
@@ -4134,10 +4335,11 @@ function Admin(a: Actions) {
           />
         </div>
       ) : tab === "registration" ? (
-        <AdminRegistration {...a} />
+        <AdminRegistration {...a} league={monitoredLeague} />
       ) : tab === "players" ? (
         <AdminPlayers
           {...a}
+          league={monitoredLeague}
           initialRegistrationFilter={
             searchParams.get("registration") ?? playersStatus
           }
@@ -4758,17 +4960,20 @@ function AdminResultButton(a: Actions & { c: Challenge }) {
     </div>
   );
 }
-function AdminRegistration(a: Actions) {
-  const { s, run, busy, notify } = a;
+function AdminRegistration(a: Actions & { league: LeagueType }) {
+  const { s, run, busy, notify, league } = a;
   const [link, setLink] = useState("");
+  const [inviteLeague, setInviteLeague] = useState<LeagueType>(league);
+  useEffect(() => setInviteLeague(league), [league]);
   return (
     <Section title="Inscrições pelo grupo de WhatsApp">
       <div className="stack">
         <p>
-          Cria um link e partilha-o com quem queres aceitar na liga. Quem se
-          inscrever com um convite válido fica aprovado automaticamente e só
-          precisa de confirmar o email. As inscrições feitas diretamente no
-          site, sem convite, ficam a aguardar a aprovação do clube.
+          Cria um link para a liga que estás a monitorizar e partilha-o com quem
+          queres inscrever. O convite identifica a liga e valida a inscrição,
+          mas a divisão e a aprovação continuam a ser atribuídas pelo clube.
+          Quem se inscreve diretamente no site fica também à espera de
+          aprovação.
         </p>
         <form
           onSubmit={async (e) => {
@@ -4780,6 +4985,7 @@ function AdminRegistration(a: Actions) {
                 label: f.get("label"),
                 expiryDays: Number(f.get("days")),
                 maxUses: Number(f.get("uses")),
+                leagueType: f.get("leagueType") ?? inviteLeague,
               },
               "Link de inscrição criado.",
             );
@@ -4796,6 +5002,23 @@ function AdminRegistration(a: Actions) {
               maxLength={150}
               defaultValue="Grupo Fight Club"
             />
+          </label>
+          <label>
+            Liga do convite
+            <select
+              name="leagueType"
+              value={inviteLeague}
+              onChange={(event) =>
+                setInviteLeague(event.target.value as LeagueType)
+              }
+            >
+              <option value="men">Masculina</option>
+              <option value="women">Feminina</option>
+            </select>
+            <small>
+              O link abre a arena desta liga e associa as novas inscrições à
+              mesma liga.
+            </small>
           </label>
           <div className="form-grid">
             <label>
@@ -4869,7 +5092,8 @@ function AdminRegistration(a: Actions) {
             <div>
               <strong>{x.label}</strong>
               <p>
-                {x.uses}/{x.maxUses} inscrições · até {fmtDate(x.expiresAt)} ·{" "}
+                {leagueLabel(x.leagueType)} · {x.uses}/{x.maxUses} inscrições ·
+                até {fmtDate(x.expiresAt)} ·{" "}
                 {x.active && Date.parse(x.expiresAt) > Date.now()
                   ? "Ativo"
                   : "Encerrado"}
@@ -4890,8 +5114,8 @@ function AdminRegistration(a: Actions) {
         ))}
         <p>
           As novas inscrições aparecem em Administração → Jogadores → Pendentes.
-          Podes aprovar ou recusar cada pedido. Aprovar ativa o jogador; podes
-          ajustar a divisão e posição ao editar.
+          Escolhe a divisão do jogador e aprova ou recusa cada pedido. A aprovação
+          só fica disponível depois de a divisão estar atribuída.
         </p>
       </div>
     </Section>
@@ -5458,9 +5682,13 @@ function AdminChallenges(a: Actions) {
 }
 
 function AdminPlayers(
-  a: Actions & { initialRegistrationFilter?: string; initialSearch?: string },
+  a: Actions & {
+    league: LeagueType;
+    initialRegistrationFilter?: string;
+    initialSearch?: string;
+  },
 ) {
-  const { s, run, busy, notify, refresh } = a,
+  const { s, run, busy, notify, refresh, league } = a,
     [filter, setFilter] = useState("all"),
     [registrationFilter, setRegistrationFilter] = useState(
       a.initialRegistrationFilter ?? "approved",
@@ -5475,16 +5703,17 @@ function AdminPlayers(
     setSearch(a.initialSearch ?? "");
     setRegistrationFilter(a.initialRegistrationFilter ?? "approved");
   }, [a.initialSearch, a.initialRegistrationFilter]);
+  const leaguePlayers = s.players.filter((p) => matchesLeague(p, league));
   const registrationCounts = {
-    approved: s.players.filter(
+    approved: leaguePlayers.filter(
       (p) => !p.awaitingApproval && !p.registrationRejectedAt,
     ).length,
-    pending: s.players.filter(
+    pending: leaguePlayers.filter(
       (p) => p.awaitingApproval && !p.registrationRejectedAt,
     ).length,
-    rejected: s.players.filter((p) => !!p.registrationRejectedAt).length,
+    rejected: leaguePlayers.filter((p) => !!p.registrationRejectedAt).length,
   };
-  const registrationPlayers = s.players.filter((p) =>
+  const registrationPlayers = leaguePlayers.filter((p) =>
     registrationFilter === "pending"
       ? p.awaitingApproval && !p.registrationRejectedAt
       : registrationFilter === "rejected"
@@ -5671,10 +5900,42 @@ function AdminPlayers(
                         {p.spectator ? (
                           <span className="badge">Espetador</span>
                         ) : (
-                          <DivisionBadge s={s} id={p.divisionId} />
-                        )}{" "}
-                        {!p.spectator && (
-                          <strong>#{teamPosition(s.players, p._id)}</strong>
+                          <>
+                            <DivisionBadge s={s} id={p.divisionId} />{" "}
+                            <strong>#{teamPosition(s.players, p._id)}</strong>
+                            <select
+                              className="division-select"
+                              aria-label={`Divisão de ${p.name}`}
+                              value={p.divisionId}
+                              disabled={busy}
+                              onChange={(e) => {
+                                const divisionId = e.target.value;
+                                if (divisionId === p.divisionId) return;
+                                void run(
+                                  {
+                                    type: "admin.player.save",
+                                    playerId: p._id,
+                                    ...playerData(p),
+                                    divisionId,
+                                    position: p.position || 1,
+                                    teamPosition:
+                                      rankingEntries(s.players, divisionId)
+                                        .length + 1,
+                                  },
+                                  "Divisão atualizada.",
+                                );
+                              }}
+                            >
+                              <option value="" disabled>
+                                Sem divisão
+                              </option>
+                              {s.divisions.map((d) => (
+                                <option key={d._id} value={d._id}>
+                                  {d.name}
+                                </option>
+                              ))}
+                            </select>
+                          </>
                         )}
                       </td>
                       <td>
@@ -5735,7 +5996,12 @@ function AdminPlayers(
                           </button>
                           <button
                             className="small"
-                            disabled={busy}
+                            disabled={busy || (!p.spectator && !p.divisionId)}
+                            title={
+                              !p.spectator && !p.divisionId
+                                ? "Atribui primeiro uma divisão ao jogador."
+                                : undefined
+                            }
                             onClick={() => {
                               if (
                                 confirm(
@@ -5942,6 +6208,7 @@ function AdminPlayers(
       {editing && (
         <PlayerEditor
           {...a}
+          league={league}
           p={editing === "new" ? undefined : editing}
           close={() => setEditing(null)}
         />
@@ -6260,8 +6527,9 @@ function PlayerEditor({
   busy,
   notify,
   p,
+  league,
   close,
-}: Actions & { p?: Player; close: () => void }) {
+}: Actions & { p?: Player; league?: LeagueType; close: () => void }) {
   const [photo, setPhoto] = useState(p?.photo ?? "");
   const [spectator, setSpectator] = useState(p?.spectator === true);
   return (
@@ -6270,6 +6538,7 @@ function PlayerEditor({
         onSubmit={async (e) => {
           e.preventDefault();
           const data = Object.fromEntries(new FormData(e.currentTarget));
+          const teamPosition = Number(data.teamPosition || 1);
           if (
             await run(
               {
@@ -6278,8 +6547,10 @@ function PlayerEditor({
                 ...data,
                 photo,
                 position:
-                  p && !p.spectator ? p.position : Number(data.teamPosition),
-                teamPosition: Number(data.teamPosition),
+                  p && !p.spectator && p.divisionId
+                    ? p.position
+                    : teamPosition,
+                teamPosition,
               },
               "Jogador guardado.",
             )
@@ -6323,6 +6594,17 @@ function PlayerEditor({
           </label>
           {!spectator && (
             <>
+              <label>
+                Liga
+                <select
+                  name="leagueType"
+                  defaultValue={p ? (p.leagueType ?? "both") : (league ?? "both")}
+                >
+                  <option value="men">Masculina</option>
+                  <option value="women">Feminina</option>
+                  <option value="both">Mista</option>
+                </select>
+              </label>
               <label>
                 Divisão
                 <select
@@ -6863,16 +7145,25 @@ function Seasons({ s, run, busy }: Actions) {
               key={season._id}
               title={season.name}
               right={
-                <span className="badge gold">
-                  {
+                <div className="row wrap" style={{ justifyContent: "flex-end" }}>
+                  {season.leagueType && (
+                    <span className="badge">
+                      {season.leagueType === "men"
+                        ? "Masculina"
+                        : "Feminina"}
+                    </span>
+                  )}
+                  <span className="badge gold">
                     {
-                      draft: "Preparação",
-                      active: "Em competição",
-                      paused: "Pausa",
-                      completed: "Arquivada",
-                    }[season.status]
-                  }
-                </span>
+                      {
+                        draft: "Preparação",
+                        active: "Em competição",
+                        paused: "Pausa",
+                        completed: "Arquivada",
+                      }[season.status]
+                    }
+                  </span>
+                </div>
               }
             >
               <div className="row between wrap">
@@ -7004,6 +7295,20 @@ function Seasons({ s, run, busy }: Actions) {
             <label>
               Nome
               <input name="name" placeholder="Season 2" required />
+            </label>
+            <label>
+              Liga desta época
+              <select name="leagueType" defaultValue="both">
+                <option value="both">
+                  Mista · masculina e feminina
+                </option>
+                <option value="men">Masculina</option>
+                <option value="women">Feminina</option>
+              </select>
+              <small>
+                Define a apresentação da arena (cartaz, cores e divisões) para
+                esta época.
+              </small>
             </label>
             <div className="form-grid">
               <label>

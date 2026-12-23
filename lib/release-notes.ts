@@ -1,6 +1,16 @@
 /** Every release increments package.json and adds an immutable entry here. */
-export const applicationVersion = "2.11.0";
+export const applicationVersion = "2.12.0";
 export const releaseNotes = [
+  {
+    version: "2.12.0",
+    date: "2026-12-22",
+    title: "Liga masculina e feminina",
+    changes: [
+      "A página de entrada e o interior da app seguem a liga da época ativa, com o visual rosa nas épocas femininas.",
+      "Quem se inscreve já não escolhe a divisão: o administrador atribui-a e aprova a inscrição.",
+      "O administrador escolhe a liga monitorizada e cria convites por liga.",
+    ],
+  },
   {
     version: "2.11.0",
     date: "2026-12-22",

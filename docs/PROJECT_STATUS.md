@@ -1,4 +1,10 @@
-## Version 2.11.0 — not yet released — 22 December 2026
+## Version 2.12.0 — not yet released — 22 December 2026
+
+- Merged `feature/landing-redesign` (men's/women's league art, admin assigns division on approval, per-league invites). New registrations are pending with `divisionId: ""`.
+
+## Version 2.11.0 LIVE verified — 23 December 2026
+
+- GitHub Actions run 51202171235 succeeded (revision `4cf3b1c`) and public health returned ok.
 
 - Admins set name and image per badge (`admin.gamification.badge`, `/api/badges`, files in `badgeFiles`, ≤512 KB PNG/JPG/WebP). Settings saves keep the overrides; players cannot edit them.
 - Detail art rebuilt with `scripts/build-cromo-detail-art.py` (needs opencv-python-headless): no baked-in ticks, fewer cleaning smudges. The app draws the earned tick.
@@ -93,6 +99,13 @@
 - The browser regression verifies all active courts on that shared page and the next page turn reaching a division. Typecheck, all 743 tests, the production build and `e2e/sticker-album.spec.ts` pass.
 - GitHub Actions run 50657247272 passed every required check and deployed exact revision `e9c65ab3cf3e0e2bd7908ad6ec004f9ba2cadd8b` through the protected `deploy` workflow. Its health step and an independent request to `https://fight-club.wbglabs.io/api/health` returned `{"ok":true}`.
 - No album, league or production data was rewritten. Not checked through a real production administrator login.
+
+## Branch feature/landing-redesign — 22 December 2026 (not deployed)
+
+- Landing/auth artwork and interior follow the active season's `leagueType`; women's interior uses the neon-pink template palette; demo division preview applies across the whole app.
+- Registration no longer asks players for a division: public and invited signups are pending/inactive/unassigned and the admin assigns a division and approves. Invite links carry a league; the public landing endpoint resolves a valid invite's league. Pending queue remains bounded at 100 registrations.
+- Administration has a monitored-league selector (men/women, persisted locally) filtering overview and player lists; invite creation defaults to that league. Legacy players with `leagueType: null` stay visible in both leagues.
+- Local validation: typecheck, 748/748 tests, production build, `e2e/league-admin-invites.spec.ts`, `e2e/registration-ranking.spec.ts`, `e2e/email-uniqueness.spec.ts`, and isolated `e2e/league.spec.ts` desktop/mobile flow passed. No deployment was performed; only the authorized `deploy` branch workflow publishes.
 
 ## Version 2.8.1 LIVE verified — 20 December 2026
 

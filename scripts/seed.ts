@@ -30,6 +30,8 @@ export async function seed(demo = false) {
         pauseStart: "",
         pauseEnd: "",
         status: "active",
+        // null = the original mixed men's & women's league.
+        leagueType: null,
       },
     ];
     if (!demo) return;

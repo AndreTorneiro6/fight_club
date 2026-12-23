@@ -14,11 +14,20 @@ import {
   settlePredictions,
 } from "@/lib/predictions";
 import { teamName } from "@/lib/ranking-groups";
+import {
+  applyDemoDivisionPreview,
+  demoPreviewDivision,
+} from "@/lib/demo-preview";
 export const runtime = "nodejs";
-export async function GET() {
+export async function GET(request: Request) {
   try {
     const actor = await requireActor();
     const state = await readState((await database()).db);
+    applyDemoDivisionPreview(
+      state,
+      actor,
+      demoPreviewDivision(request, actor.playerId),
+    );
     const profile = state.players.find((p) => p._id === actor.playerId);
     if (
       actor.role === "spectator" ||
