@@ -1,6 +1,8 @@
-## Version 2.12.1 — committed, release pending — 23 December 2026
+## Versions 2.12.1 and 2.12.2 LIVE verified — 23 December 2026
 
-- Phone layout polish on the detailed cromo (player type, reputation, value cells, badge corners).
+- GitHub Actions runs 51208610472 (`95a2cc4`) and 51211409333 (`5748018`) succeeded; public health returned ok.
+- Phone layout polish on the detailed cromo. The back shows only the chosen player types; rank and score share one ribbon.
+- Open: the Caderneta is still closed to players (opening it freezes the catalogue); owner has not decided.
 
 ## Version 2.12.0 LIVE verified — 23 December 2026
 
