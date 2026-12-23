@@ -121,7 +121,7 @@ input,
 select,
 textarea {
   width: 100%;
-  background: #091423;
+  background: var(--surface-deep);
   color: var(--text);
   border: 1px solid #ffffff20;
   border-radius: 8px;
@@ -761,6 +761,7 @@ body:has(.landing) .theme-trigger {
   display: flex;
   flex-direction: column;
   z-index: 30;
+  overflow-y: auto;
 }
 .sidebar .logo {
   margin-bottom: 46px;
@@ -1301,7 +1302,7 @@ td .row {
   max-width: 610px;
   max-height: 90dvh;
   overflow: auto;
-  background: #122137;
+  background: var(--surface);
   border: 1px solid #ffffff22;
   border-radius: 16px;
   padding: 28px;
@@ -1711,6 +1712,22 @@ td .row {
   }
 }
 
+/* Names used by the CSS modules. Declared again on the league wrappers so they
+   follow that league's palette instead of the root one. */
+:root,
+.league-men,
+.league-women {
+  --card: var(--panel);
+  --background: var(--surface-deep, var(--bg));
+  --muted-foreground: var(--muted);
+}
+
+/* Panels follow whichever theme was picked. */
+html[data-theme] {
+  --panel: var(--surface);
+  --panel2: var(--surface-raised);
+}
+
 /* Each palette keeps the same accessible dark surfaces and layout. */
 :root {
   --surface: #111f32;
@@ -1722,7 +1739,8 @@ td .row {
 /* The running season's league tints the whole app: plum-black surfaces with
    hot pink accents for the women's league (sampled from templates/woman),
    warm amber for the men's. The season is the source of truth. */
-html:not([data-theme]) .league-women {
+html:not([data-theme]) .league-women,
+html:not([data-theme]) body:has(.league-women) {
   --bg: #0d0509;
   --surface: #14080f;
   --surface-raised: #1e0d16;
@@ -1735,7 +1753,8 @@ html:not([data-theme]) .league-women {
   --muted: #c9a7b8;
   --theme-danger: #f08c8d;
 }
-html:not([data-theme]) .league-men {
+html:not([data-theme]) .league-men,
+html:not([data-theme]) body:has(.league-men) {
   --bg: #140d07;
   --surface: #211509;
   --surface-raised: #2e1d0e;
@@ -2167,6 +2186,10 @@ body .league-men .challenge-card {
   color: var(--gold);
   border-radius: 30px;
   padding: 11px 15px;
+}
+/* Signed-in pages open the picker from the sidebar or the profile instead. */
+body:has(.app-main) .theme-trigger {
+  display: none;
 }
 .theme-dialog {
   color: var(--text);
@@ -3991,7 +4014,6 @@ body::before {
 .betting-highlight > svg { flex-shrink: 0; color: var(--gold); }
 .betting-highlight h2 { font-size: 20px; margin: 8px 0; }
 .betting-highlight p { margin: 0; color: var(--muted); }
-.mobile-nav a.betting-nav { color: var(--gold); border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent); background: color-mix(in srgb, var(--gold) 10%, transparent); }
 .betting-notification { color: inherit; cursor: pointer; }
 .betting-notification:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
 
@@ -4244,4 +4266,9 @@ html:not([data-theme]) body:has(.league-men) .theme-trigger {
   .league-men .quick-grid {
     display: none;
   }
+}
+
+button.primary small,
+.button.primary small {
+  color: inherit;
 }

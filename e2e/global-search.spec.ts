@@ -141,10 +141,10 @@ test("iPhone-sized layout keeps header, dialogs and touch controls inside simula
     .boundingBox();
   expect(switcher!.height).toBeGreaterThanOrEqual(44);
   expect(switcher!.width).toBeGreaterThanOrEqual(44);
-  const theme = await page
-    .getByRole("button", { name: "Escolher tema de cores", exact: true })
-    .boundingBox();
-  expect(theme!.y + theme!.height).toBeLessThanOrEqual(844 - 34);
+  // Signed-in pages keep the theme picker out of the way of the content.
+  await expect(
+    page.getByRole("button", { name: "Escolher tema de cores", exact: true }),
+  ).toBeHidden();
   const nav = page.getByRole("navigation", {
     name: "Menu principal",
     exact: true,

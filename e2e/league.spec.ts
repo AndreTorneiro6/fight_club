@@ -304,6 +304,8 @@ test("themes, rule/prize publication and administrative attack/defense assignmen
     await page
       .getByRole("button", { name: "Saltar visita", exact: true })
       .click();
+  // On phones the picker lives on the profile page.
+  await page.goto("/perfil");
   await page.getByRole("button", { name: "Escolher tema de cores" }).click();
   await page
     .getByRole("button", { name: "Tema Fight Club", exact: true })

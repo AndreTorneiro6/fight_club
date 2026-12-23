@@ -84,6 +84,7 @@ import AdminTeamRanking from "./admin-team-ranking";
 import MatchdayGenerator from "./matchday-generator";
 import AppGuide, { FirstVisitWalkthrough } from "./app-guide";
 import MobileApp, { PlayerAppRegistration } from "./mobile-app";
+import { ThemeButton } from "./theme-selector";
 import {
   DeliveryStatus,
   NotificationSettings,
@@ -841,6 +842,7 @@ export function Application({
             <span className="club-label">NEIVA PADEL CLUB</span>
           </div>
           <small>Uma vitória é uma vitória.</small>
+          <ThemeButton className="ghost small wide space-top" />
           <button
             className="ghost small wide space-top"
             onClick={async () => {
@@ -3816,6 +3818,7 @@ function SpectatorProfile({ s, run, busy, notify }: Actions) {
           save={(input) => run(input, "Preferências de alertas guardadas.")}
         />
       </Section>
+      <ThemeButton />
     </>
   );
 }
@@ -4124,6 +4127,7 @@ function Profile(a: Actions) {
                 Para alterar o email ou recuperar o acesso, contacta o
                 administrador do clube.
               </p>
+              <ThemeButton />
               <button
                 className="danger"
                 onClick={async () => {
