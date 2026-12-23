@@ -181,7 +181,7 @@ export function SeasonEditor({
           época.
         </small>
       </label>
-      {draft.leagueType === "women" && (
+      {draft.leagueType !== "both" && (
         <label>
           Novidades na página inicial
           <input
@@ -189,7 +189,7 @@ export function SeasonEditor({
             maxLength={140}
             onChange={(e) => setDraft({ ...draft, news: e.target.value })}
           />
-          <small>Aparece em destaque na liga feminina. Vazio esconde.</small>
+          <small>Aparece em destaque na página inicial da liga. Vazio esconde.</small>
         </label>
       )}
       <div className="form-grid">

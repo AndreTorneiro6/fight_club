@@ -1,4 +1,5 @@
 "use client";
+import { LEAGUE_COOKIE, hasWomenDivisions } from "@/lib/league";
 import { matchdayWeekLabel } from "@/lib/matchday";
 import {
   isDraftMatchup,
@@ -745,7 +746,9 @@ export function Application({
     }[route] ??
     "Desafio";
   const activeLeague =
-    s.seasons.find((x) => x.status === "active")?.leagueType ?? null;
+    s.viewLeague ??
+    s.seasons.find((x) => x.status === "active")?.leagueType ??
+    null;
   return (
     <div
       className={
@@ -1571,7 +1574,8 @@ function Dashboard(a: Actions) {
       .sort(matchOrder())[0],
     div = s.divisions.find((d) => d._id === p.divisionId),
     season = s.seasons.find((x) => x.status === "active"),
-    women = season?.leagueType === "women";
+    league = s.viewLeague ?? season?.leagueType,
+    women = league === "women";
   const completed = mine
     .filter((c) => c.status === "completed")
     .sort((a, b) => (b.completedAt ?? "").localeCompare(a.completedAt ?? ""));
@@ -1587,17 +1591,18 @@ function Dashboard(a: Actions) {
   }
   return (
     <>
-      {women ? (
+      {league ? (
         <>
-          <header className="women-hero">
+          <header className={`league-hero hero-${league}`}>
             <Crown aria-hidden="true" />
-            <div className="women-wordmark" aria-hidden="true">
+            <div className="league-wordmark" aria-hidden="true">
               FIGHT<span>CLUB</span>
             </div>
-            <div className="women-sub">WOMEN&apos;S LEAGUE</div>
+            <div className="league-sub">{women ? "WOMEN'S LEAGUE" : "MEN'S LEAGUE"}
+            </div>
             <h1>{`Vamos a jogo, ${p.name.split(" ")[0]}.`}</h1>
           </header>
-          <nav className="women-tiles" aria-label="Atalhos da liga">
+          <nav className="league-tiles" aria-label="Atalhos da liga">
             {[
               { href: "/ranking", icon: Medal, label: "Ranking" },
               { href: "/desafios", icon: Swords, label: "Desafios" },
@@ -1615,7 +1620,7 @@ function Dashboard(a: Actions) {
             ))}
           </nav>
           {season?.news && (
-            <aside className="women-news">
+            <aside className="league-news">
               <strong>NOVIDADES</strong>
               <p>{season.news}</p>
               <Crown aria-hidden="true" />
@@ -4198,7 +4203,11 @@ function Admin(a: Actions) {
   useEffect(() => {
     try {
       const stored = localStorage.getItem("fightclub:admin:monitored-league");
-      if (stored === "men" || stored === "women") setMonitoredLeague(stored);
+      if (stored === "men" || stored === "women") {
+        setMonitoredLeague(stored);
+        if (!document.cookie.includes(`${LEAGUE_COOKIE}=${stored}`))
+          chooseMonitoredLeague(stored);
+      }
     } catch {}
   }, []);
   function chooseMonitoredLeague(value: LeagueType) {
@@ -4206,6 +4215,8 @@ function Admin(a: Actions) {
     try {
       localStorage.setItem("fightclub:admin:monitored-league", value);
     } catch {}
+    document.cookie = `${LEAGUE_COOKIE}=${value}; path=/; max-age=31536000; SameSite=Lax`;
+    void a.refresh();
   }
   const setTab = (value: string) =>
     router.replace(`/admin?tab=${encodeURIComponent(value)}`, {
@@ -4249,6 +4260,26 @@ function Admin(a: Actions) {
           }
         />
       </div>
+      {monitoredLeague === "women" && !hasWomenDivisions(s) && (
+        <div className="panel stack">
+          <p>
+            A liga feminina ainda não tem divisões. Cria Ouro, Prata e Bronze
+            femininas e depois uma época da liga feminina em Épocas.
+          </p>
+          <button
+            className="primary"
+            disabled={a.busy}
+            onClick={() =>
+              void a.run(
+                { type: "admin.division.women.create" },
+                "Divisões femininas criadas.",
+              )
+            }
+          >
+            Criar divisões femininas
+          </button>
+        </div>
+      )}
       <AdminNavigation
         tab={tab === "approvals" ? "games" : tab}
         onSelect={(value) => {

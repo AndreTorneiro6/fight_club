@@ -1,3 +1,4 @@
+import { requestedLeague } from "@/lib/league";
 import { clubWeek } from "@/lib/calendar";
 import { z } from "zod";
 import { requireActor } from "@/lib/auth";
@@ -11,6 +12,7 @@ export async function GET(request: Request) {
     const actor = await requireActor(),
       s = await view(actor, {
         previewDivision: demoPreviewDivision(request, actor.playerId),
+        league: requestedLeague(request),
       }),
       params = new URL(request.url).searchParams;
     const challengeId = params.get("challenge"),

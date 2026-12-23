@@ -1,3 +1,4 @@
+import { requestedLeague } from "@/lib/league";
 import { readJson } from "@/lib/request-body";
 import { dispatchNotifications } from "@/lib/notification-delivery";
 import { after, NextResponse } from "next/server";
@@ -13,6 +14,7 @@ export async function GET(request: Request) {
       await view(actor, {
         includeAudit: request.headers.get("X-League-View") !== "compact",
         previewDivision: demoPreviewDivision(request, actor.playerId),
+        league: requestedLeague(request),
       }),
       {
         headers: { "Cache-Control": "no-store" },
@@ -31,7 +33,7 @@ export async function POST(request: Request) {
       actor.role === "admin" ? 1500 : 300,
     );
     const result = await mutate(
-      actor,
+      { ...actor, league: requestedLeague(request) },
       await readJson(request, 2 * 1024 * 1024),
     );
     after(async () => {

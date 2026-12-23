@@ -1,3 +1,4 @@
+import { onlyActiveLeague } from "./league";
 import { workspaceActor } from "./workspace";
 import { randomBytes, createHash, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
@@ -204,9 +205,7 @@ export async function createAccount(data: {
       409,
     );
     const bootstrap = isConfiguredAdminEmail(data.email);
-    const activeLeague =
-      s.seasons.find((season) => season.status === "active")?.leagueType ??
-      null;
+    const activeLeague = onlyActiveLeague(s.seasons);
     let invited = false;
     let leagueType = activeLeague;
     if (data.invite) {

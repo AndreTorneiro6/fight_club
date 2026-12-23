@@ -13,13 +13,61 @@ async function login(page: Page, email: string) {
 const skipTour = (page: Page) =>
   page.getByRole("button", { name: "Saltar visita", exact: true }).click();
 
-test("women's league home: header, phone tiles, feminine wording and admin news", async ({
+test("two leagues: separate homes, data and admin switch", async ({
   page,
   browser,
 }, testInfo) => {
   await login(page, "admin@fightclub.local");
   await enterAdminWorkspace(page);
   await skipTour(page);
+  const league = page.getByRole("combobox", { name: "Liga a monitorizar" });
+  await league.selectOption("women");
+  await expect(page.locator("div.league-women")).toBeVisible();
+  await page.getByRole("button", { name: "Criar divisões femininas" }).click();
+  await expect(
+    page.getByRole("button", { name: "Criar divisões femininas" }),
+  ).toHaveCount(0);
+
+  const post = async (data: object) => {
+    const response = await page.request.post("/api/league", {
+      data,
+      headers: { origin: new URL(page.url()).origin },
+    });
+    expect(response.ok(), await response.text()).toBeTruthy();
+    return response.json();
+  };
+  const state = async () =>
+    (await page.request.get("/api/league")).json() as Promise<any>;
+
+  // The seeded season covers both leagues; make it the men's, as in production.
+  const [current] = (await state()).seasons;
+  await post({
+    type: "admin.season.update",
+    seasonId: current._id,
+    expectedVersion: current.version ?? 0,
+    name: current.name,
+    start: current.start,
+    end: current.end,
+    pauseStart: current.pauseStart,
+    pauseEnd: current.pauseEnd,
+    leagueType: "men",
+  });
+  await post({
+    type: "admin.season.create",
+    name: "Época feminina",
+    start: "2026-01-01",
+    end: "2027-12-31",
+    pauseStart: "",
+    pauseEnd: "",
+    leagueType: "women",
+  });
+  const womenView = await state();
+  await post({
+    type: "admin.season.status",
+    seasonId: womenView.seasons.find((x: any) => x.name === "Época feminina")
+      ._id,
+    status: "active",
+  });
   await page.goto("/epocas");
   await page
     .getByRole("button", { name: "Editar época", exact: true })
@@ -29,7 +77,6 @@ test("women's league home: header, phone tiles, feminine wording and admin news"
     name: "Editar época",
     exact: true,
   });
-  await dialog.getByLabel("Liga desta época").selectOption("women");
   await dialog
     .getByLabel("Novidades na página inicial")
     .fill("Próxima semana há novidades!");
@@ -38,6 +85,44 @@ test("women's league home: header, phone tiles, feminine wording and admin news"
     .click();
   await expect(dialog).toHaveCount(0);
 
+  // Move the second seeded player to the women's league.
+  await page.context().addCookies([
+    { name: "fc_league", value: "men", url: page.url() },
+  ]);
+  const menView = await state();
+  expect(menView.viewLeague).toBe("men");
+  const moved = menView.players.find(
+    (p: any) => p.email === "jogador@fightclub.local",
+  );
+  await page.context().addCookies([
+    { name: "fc_league", value: "women", url: page.url() },
+  ]);
+  const gold = (await state()).divisions.find((d: any) => d.code === "ouro");
+  await post({
+    type: "admin.player.save",
+    playerId: moved._id,
+    name: moved.name,
+    email: moved.email,
+    phone: moved.phone,
+    photo: moved.photo ?? "",
+    divisionId: gold._id,
+    position: 1,
+    status: "active",
+    partner: "",
+    leagueType: "women",
+  });
+
+  const man = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+  });
+  const manPage = await man.newPage();
+  await login(manPage, "adversario@fightclub.local");
+  await skipTour(manPage);
+  await expect(manPage.locator(".league-hero")).toContainText("MEN'S LEAGUE");
+  await expect(manPage.getByText(/^JOGADOR #/)).toBeVisible();
+  await expect(manPage.getByText(moved.name)).toHaveCount(0);
+  await manPage.screenshot({ path: testInfo.outputPath("men.png") });
+
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
   });
@@ -45,7 +130,7 @@ test("women's league home: header, phone tiles, feminine wording and admin news"
   await login(player, "jogador@fightclub.local");
   await skipTour(player);
   const tiles = player.getByRole("navigation", { name: "Atalhos da liga" });
-  await expect(player.locator(".women-hero")).toContainText("WOMEN'S LEAGUE");
+  await expect(player.locator(".league-hero")).toContainText("WOMEN'S LEAGUE");
   await expect(tiles.getByRole("link")).toHaveCount(8);
   await expect(player.locator(".quick-grid")).toBeHidden();
   await expect(player.getByText(/^JOGADORA #/)).toBeVisible();
@@ -75,9 +160,10 @@ test("women's league home: header, phone tiles, feminine wording and admin news"
   }
   await player.setViewportSize({ width: 1672, height: 941 });
   await player.goto("/inicio");
-  await expect(player.locator(".women-hero")).toBeVisible();
+  await expect(player.locator(".league-hero")).toBeVisible();
   await expect(tiles).toBeHidden();
   await player.screenshot({ path: testInfo.outputPath("desktop.png") });
   expect(await overflow()).toBeLessThanOrEqual(0);
   await context.close();
+  await man.close();
 });

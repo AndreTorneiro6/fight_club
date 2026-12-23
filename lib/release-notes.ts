@@ -1,6 +1,16 @@
 /** Every release increments package.json and adds an immutable entry here. */
-export const applicationVersion = "3.0.0";
+export const applicationVersion = "3.1.0";
 export const releaseNotes = [
+  {
+    version: "3.1.0",
+    date: "2026-12-23",
+    title: "Ligas masculina e feminina separadas",
+    changes: [
+      "Cada liga tem as suas divisões, época, ranking, jogos e desafios; cada jogador vê só a sua.",
+      "A administração escolhe a liga que está a ver e cria as divisões femininas no painel.",
+      "A liga masculina ganha a mesma página inicial: cabeçalho, atalhos e novidades.",
+    ],
+  },
   {
     version: "3.0.0",
     date: "2026-12-23",

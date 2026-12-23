@@ -4104,7 +4104,7 @@ html[data-theme] .inset.weekly-role-history-latest, .weekly-role-history-latest 
   }
 }
 
-/* Women's league home, after templates/woman. */
+/* League home, after templates/woman; the men's uses its own art and accent. */
 body .league-women .mobile-nav {
   background: color-mix(in srgb, var(--surface-deep) 94%, transparent);
   border-color: color-mix(in srgb, var(--gold) 45%, transparent);
@@ -4117,7 +4117,7 @@ body:has(.league-women) .theme-trigger {
   border-color: #ff2f8e66;
   color: #ff2f8e;
 }
-.women-hero {
+.league-hero {
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
@@ -4132,29 +4132,29 @@ body:has(.league-women) .theme-trigger {
     url("/landing/hero-women.jpg") right 20% / cover;
   text-shadow: 0 2px 12px #000;
 }
-.women-hero > svg {
+.league-hero > svg {
   color: var(--gold);
   filter: drop-shadow(0 0 8px var(--gold));
 }
-.women-wordmark {
+.league-wordmark {
   font: italic 56px/1 "Bebas Neue", sans-serif;
 }
-.women-wordmark span {
+.league-wordmark span {
   color: var(--gold);
 }
-.women-sub {
+.league-sub {
   letter-spacing: 0.3em;
   font-size: 12px;
   font-weight: 800;
 }
-.women-hero h1 {
+.league-hero h1 {
   font-size: 22px;
   margin-top: 14px;
 }
-.women-tiles {
+.league-tiles {
   display: none;
 }
-.women-news {
+.league-news {
   display: flex;
   align-items: center;
   gap: 14px;
@@ -4162,38 +4162,42 @@ body:has(.league-women) .theme-trigger {
   margin-bottom: 14px;
   border-radius: 16px;
   border: 1px solid var(--gold);
-  background: linear-gradient(100deg, #ff2f8e33, var(--surface));
-  box-shadow: 0 0 18px #ff2f8e44;
+  background: linear-gradient(
+    100deg,
+    color-mix(in srgb, var(--gold) 20%, transparent),
+    var(--surface)
+  );
+  box-shadow: 0 0 18px color-mix(in srgb, var(--gold) 27%, transparent);
 }
-.women-news strong {
+.league-news strong {
   color: var(--gold);
 }
-.women-news p {
+.league-news p {
   flex: 1;
   overflow-wrap: anywhere;
 }
-.women-news svg {
+.league-news svg {
   flex: none;
   color: var(--gold);
 }
 @media (max-width: 600px) {
-  .women-hero {
+  .league-hero {
     min-height: 320px;
     padding: 16px;
     background:
       linear-gradient(0deg, #0d0509f2 20%, #0d050900 65%),
       url("/landing/hero-women.jpg") 45% top / cover;
   }
-  .women-wordmark {
+  .league-wordmark {
     font-size: 44px;
   }
-  .women-tiles {
+  .league-tiles {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 8px;
     margin-bottom: 14px;
   }
-  .women-tiles a {
+  .league-tiles a {
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -4202,15 +4206,42 @@ body:has(.league-women) .theme-trigger {
     border-radius: 14px;
     border: 1px solid var(--gold);
     background: var(--surface);
-    box-shadow: 0 0 12px #ff2f8e55;
+    box-shadow: 0 0 12px color-mix(in srgb, var(--gold) 33%, transparent);
     font-size: 11px;
     font-weight: 800;
     text-transform: uppercase;
   }
-  .women-tiles svg {
+  .league-tiles svg {
     color: var(--accent-secondary);
   }
   .league-women .quick-grid {
+    display: none;
+  }
+}
+.league-hero.hero-men {
+  background:
+    linear-gradient(90deg, #140d07f2 25%, #140d0700 75%),
+    url("/landing/hero-men.webp") right 20% / cover;
+}
+body .league-men .mobile-nav {
+  background: color-mix(in srgb, var(--surface-deep) 94%, transparent);
+  border-color: color-mix(in srgb, var(--gold) 45%, transparent);
+}
+body .league-men .mobile-nav a.active {
+  color: var(--gold);
+}
+body:has(.league-men) .theme-trigger {
+  background: #2e1d0e;
+  border-color: #e8a34c66;
+  color: #e8a34c;
+}
+@media (max-width: 600px) {
+  .league-hero.hero-men {
+    background:
+      linear-gradient(0deg, #140d07f2 20%, #140d0700 65%),
+      url("/landing/hero-men.webp") center top / cover;
+  }
+  .league-men .quick-grid {
     display: none;
   }
 }

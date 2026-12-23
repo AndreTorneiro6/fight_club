@@ -1,3 +1,10 @@
+## Version 3.1.0 — separate men's and women's leagues (branch feature/two-leagues)
+
+- `Division.leagueType` (missing = men). Each league has its own active season. Owner confirmed (23 December 2026) that all existing players are men.
+- Views are narrowed per league (`scopeToLeague`); commands and jobs run per league (`inLeague`, `lib/league.ts`). Admin choice travels in the `fc_league` cookie.
+- Go-live: admin picks Feminina → Criar divisões femininas → creates and starts a Feminina season in Épocas → assigns women to those divisions.
+- Not yet separated: Caderneta album and engagement route use the first active season.
+
 ## Version 2.13.0 — women's league home (NOT deployed, awaiting owner's go-ahead)
 
 - When the active season is women's: header with art and wordmark, eight phone tiles (Duplas → /perfil, Prova → /jornadas, Novidades → /notificacoes, Chat → /apostas), feminine wording on home and header, pink bottom bar and Tema button.
