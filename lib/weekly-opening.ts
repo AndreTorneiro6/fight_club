@@ -1,3 +1,4 @@
+import { roundSeasonId } from "./competition-calendar";
 import { matchdayWeekLabel } from "./matchday";
 import { weeklyPublishedAt } from "./weekly-publication";
 import { divisionRankingPublished } from "./round-transition";
@@ -59,7 +60,7 @@ export function scheduleWeeklyOpening(
       ensure(
         divisionRankingPublished(
           s,
-          r.seasonId!,
+          roundSeasonId(s, r)!,
           d,
           source.previousWeek,
           timestamp,
@@ -135,7 +136,7 @@ export function notifyWeeklyOpenings(s: State, timestamp = Date.now()) {
     if (
       !weeklyPublishedAt(r) ||
       ![current, next].includes(r.weekStart) ||
-      (r.seasonId && r.seasonId !== season._id)
+      (r.seasonId && roundSeasonId(s, r) !== season._id)
     )
       continue;
     let created = 0;

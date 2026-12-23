@@ -50,17 +50,40 @@ export function inLeague<T>(
   run: (view: State) => T,
 ): T {
   if (!league) return run(s);
-  const view: State = {
-    ...s,
+  // Another league's seasons and managed competitions are invisible, so they
+  // cannot date or switch off this league's automation.
+  const hidden = new Set(
+    s.seasons
+      .filter((x) => x.leagueType && x.leagueType !== league)
+      .map((x) => x._id),
+  );
+  const narrowed: Record<string, unknown[]> = {
     divisions: s.divisions.filter((d) => divisionLeague(d) === league),
-    seasons: s.seasons.filter(
-      (season) => !season.leagueType || season.leagueType === league,
-    ),
+    seasons: s.seasons.filter((x) => !hidden.has(x._id)),
   };
-  const before = { ...view };
+  if (s.competitionConfigurations)
+    narrowed.competitionConfigurations = s.competitionConfigurations.filter(
+      (c) => !hidden.has(c.seasonId),
+    );
+  const view = { ...s, ...narrowed } as State;
+  const before = { ...view } as unknown as Record<string, unknown>,
+    sizes = new Map(
+      Object.entries(narrowed).map(([key, list]) => [key, list.length]),
+    );
   const result = run(view);
-  for (const key of Object.keys(view) as (keyof State)[])
-    if (view[key] !== before[key]) Object.assign(s, { [key]: view[key] });
+  for (const [key, value] of Object.entries(view)) {
+    const size = sizes.get(key);
+    if (size === undefined) {
+      if (value !== before[key]) Object.assign(s, { [key]: value });
+    } else if (value !== before[key] || (value as unknown[]).length !== size) {
+      // Keep the other league's entries around whatever this pass changed.
+      const shown = new Set(narrowed[key]);
+      const all = s[key as keyof State] as unknown as unknown[];
+      Object.assign(s, {
+        [key]: [...all.filter((x) => !shown.has(x)), ...(value as unknown[])],
+      });
+    }
+  }
   return result;
 }
 

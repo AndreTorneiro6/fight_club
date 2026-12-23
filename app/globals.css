@@ -1722,7 +1722,7 @@ td .row {
 /* The running season's league tints the whole app: plum-black surfaces with
    hot pink accents for the women's league (sampled from templates/woman),
    warm amber for the men's. The season is the source of truth. */
-.league-women {
+html:not([data-theme]) .league-women {
   --bg: #0d0509;
   --surface: #14080f;
   --surface-raised: #1e0d16;
@@ -1735,7 +1735,7 @@ td .row {
   --muted: #c9a7b8;
   --theme-danger: #f08c8d;
 }
-.league-men {
+html:not([data-theme]) .league-men {
   --bg: #140d07;
   --surface: #211509;
   --surface-raised: #2e1d0e;
@@ -1748,10 +1748,10 @@ td .row {
   --muted: #bfae9d;
   --theme-danger: #f08c8d;
 }
-body:has(.league-women) {
+html:not([data-theme]) body:has(.league-women) {
   --bg: #0a0508;
 }
-body:has(.league-men) {
+html:not([data-theme]) body:has(.league-men) {
   --bg: #140d07;
 }
 .league-women .sidebar {
@@ -4112,7 +4112,7 @@ body .league-women .mobile-nav {
 body .league-women .mobile-nav a.active {
   color: var(--gold);
 }
-body:has(.league-women) .theme-trigger {
+html:not([data-theme]) body:has(.league-women) .theme-trigger {
   background: #1e0d16;
   border-color: #ff2f8e66;
   color: #ff2f8e;
@@ -4221,7 +4221,7 @@ body:has(.league-women) .theme-trigger {
 .league-hero.hero-men {
   background:
     linear-gradient(90deg, #140d07f2 25%, #140d0700 75%),
-    url("/landing/hero-men.webp") right 20% / cover;
+    url("/landing/hero-men-auth.jpg") right 8% / cover;
 }
 body .league-men .mobile-nav {
   background: color-mix(in srgb, var(--surface-deep) 94%, transparent);
@@ -4230,7 +4230,7 @@ body .league-men .mobile-nav {
 body .league-men .mobile-nav a.active {
   color: var(--gold);
 }
-body:has(.league-men) .theme-trigger {
+html:not([data-theme]) body:has(.league-men) .theme-trigger {
   background: #2e1d0e;
   border-color: #e8a34c66;
   color: #e8a34c;
@@ -4239,7 +4239,7 @@ body:has(.league-men) .theme-trigger {
   .league-hero.hero-men {
     background:
       linear-gradient(0deg, #140d07f2 20%, #140d0700 65%),
-      url("/landing/hero-men.webp") center top / cover;
+      url("/landing/hero-men-auth.jpg") center 20% / cover;
   }
   .league-men .quick-grid {
     display: none;

@@ -100,9 +100,14 @@ test("admin chooses the monitored league, creates a league invite and assigns a 
   await monitor.selectOption("women");
   await expect(row).toHaveCount(1);
 
+  // Women are placed only in women's divisions, which the club creates once.
+  await admin.getByRole("button", { name: "Criar divisões femininas" }).click();
+  await expect(
+    admin.getByRole("button", { name: "Criar divisões femininas" }),
+  ).toHaveCount(0);
   await row
     .getByRole("combobox", { name: "Divisão de Convidada Feminina" })
-    .selectOption("prata");
+    .selectOption({ label: "Prata" });
   await expect(
     admin.getByText("Divisão atualizada.", { exact: true }),
   ).toBeVisible();
@@ -118,7 +123,9 @@ test("admin chooses the monitored league, creates a league invite and assigns a 
   const player = state.players.find(
     (entry: { email: string }) => entry.email === "league-invite@example.test",
   );
-  expect(player.divisionId).toBe("prata");
+  expect(
+    state.divisions.find((d: { _id: string }) => d._id === player.divisionId),
+  ).toMatchObject({ code: "prata", leagueType: "women" });
   expect(player.awaitingApproval).toBe(false);
   expect(player.status).toBe("active");
   expect(player.leagueType).toBe("women");

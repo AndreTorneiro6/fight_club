@@ -9,6 +9,7 @@ export const releaseNotes = [
       "Cada liga tem as suas divisões, época, ranking, jogos e desafios; cada jogador vê só a sua.",
       "A administração escolhe a liga que está a ver e cria as divisões femininas no painel.",
       "A liga masculina ganha a mesma página inicial: cabeçalho, atalhos e novidades.",
+      "Cada liga tem a sua caderneta, que acompanha quem entra e sai da liga.",
     ],
   },
   {

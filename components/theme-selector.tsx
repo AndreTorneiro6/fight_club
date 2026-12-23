@@ -3,6 +3,12 @@ import { useEffect, useRef, useState } from "react";
 import { Check, Palette, X } from "lucide-react";
 export const themes = [
   {
+    id: "liga",
+    name: "Cores da liga",
+    description: "Laranja na masculina, rosa na feminina.",
+    colors: ["#140d07", "#e8a34c", "#0d0509", "#ff2f8e"],
+  },
+  {
     id: "arena",
     name: "Arena Dourada",
     description: "O original: azul-noite e dourado.",
@@ -35,7 +41,7 @@ export const themes = [
 ] as const;
 type Theme = (typeof themes)[number]["id"];
 export default function ThemeSelector() {
-  const [theme, setTheme] = useState<Theme>("arena"),
+  const [theme, setTheme] = useState<Theme>("liga"),
     dialog = useRef<HTMLDialogElement>(null),
     trigger = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -57,10 +63,13 @@ export default function ThemeSelector() {
     return () => window.removeEventListener("storage", onStorage);
   }, []);
   function choose(id: Theme) {
-    document.documentElement.dataset.theme = id;
+    // "liga" is the absence of a choice: the league's own colours show.
+    if (id === "liga") delete document.documentElement.dataset.theme;
+    else document.documentElement.dataset.theme = id;
     setTheme(id);
     try {
-      localStorage.setItem("fightclub-theme", id);
+      if (id === "liga") localStorage.removeItem("fightclub-theme");
+      else localStorage.setItem("fightclub-theme", id);
     } catch {}
     const meta = document.querySelector('meta[name="theme-color"]');
     meta?.setAttribute("content", themes.find((t) => t.id === id)!.colors[0]);

@@ -1,3 +1,4 @@
+import { requestedLeague, scopeToLeague } from "@/lib/league";
 import { matchOrder } from "@/lib/match-order";
 import { competitiveCromoAssessment } from "@/lib/competitive-cromo";
 import { normalizePlayerAttributes } from "@/lib/padel-attributes";
@@ -28,6 +29,7 @@ export async function GET(request: Request) {
       actor,
       demoPreviewDivision(request, actor.playerId),
     );
+    scopeToLeague(state, actor, requestedLeague(request));
     const profile = state.players.find((p) => p._id === actor.playerId);
     if (
       actor.role === "spectator" ||

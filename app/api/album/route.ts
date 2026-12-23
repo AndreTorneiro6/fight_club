@@ -1,3 +1,4 @@
+import { requestedLeague, scopeToLeague } from "@/lib/league";
 import { NextResponse } from "next/server";
 import { requireActor } from "@/lib/auth";
 import { database, readState } from "@/lib/db";
@@ -20,6 +21,7 @@ export async function GET(request: Request) {
       actor,
       demoPreviewDivision(request, actor.playerId),
     );
+    scopeToLeague(state, actor, requestedLeague(request));
     return NextResponse.json(
       stickerAlbumView(state, actor, Date.now(), {
         seasonId: new URL(request.url).searchParams.get("epoca") ?? undefined,

@@ -69,7 +69,7 @@ function totals(s: State) {
   );
 }
 
-test("legacy migration is repeatable, keeps packs/vouchers, and freezes the season catalogue", () => {
+test("legacy migration is repeatable, keeps packs/vouchers, and follows the season's players", () => {
   const s = state(),
     packs = structuredClone(s.stickerPacks),
     inventory = structuredClone(s.stickerInventories),
@@ -98,9 +98,9 @@ test("legacy migration is repeatable, keeps packs/vouchers, and freezes the seas
   const view = stickerAlbumView(s, admin, now);
   assert.deepEqual(
     view.roster.map((p) => p.playerId),
-    ["p1", "p2", "p4", "p5"],
+    ["p1", "p2", "p4", "p5", "p6"],
   );
-  assert.equal(view.roster[0].divisionCode, "ouro");
+  assert.equal(view.roster[0].divisionCode, "prata");
 });
 
 test("one-for-three chat negotiation transfers all four copies once and updates collection rewards", () => {
