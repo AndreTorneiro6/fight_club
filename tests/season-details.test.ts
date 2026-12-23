@@ -338,3 +338,15 @@ test("seasons choose a league type on create/update and keep it on plain edits",
   );
   assert.equal(s.seasons.find((x) => x._id === women._id)!.leagueType, null);
 });
+test("women's home announcement: admin only, versioned, kept when omitted and cleared when empty", () => {
+  const s = fixture();
+  const player: Actor = { userId: "u2", playerId: "p2", role: "player" };
+  assert.throws(() => execute(s, player, { ...update, news: "x" }, now));
+  execute(s, admin, { ...update, news: " Prova na sexta " }, now);
+  assert.equal(s.seasons[0].news, "Prova na sexta");
+  assert.throws(() => execute(s, admin, { ...update, news: "old" }, now));
+  execute(s, admin, { ...update, expectedVersion: 1 }, now);
+  assert.equal(s.seasons[0].news, "Prova na sexta");
+  execute(s, admin, { ...update, expectedVersion: 2, news: "" }, now);
+  assert.equal(s.seasons[0].news, "");
+});

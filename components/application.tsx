@@ -152,6 +152,7 @@ import {
   Search,
   Settings2,
   Shield,
+  Star,
   Swords,
   Sword,
   Gift,
@@ -949,7 +950,9 @@ export function Application({
                     ? "Administrador"
                     : spectator
                       ? "Espetador"
-                      : "Jogador"}
+                      : activeLeague === "women"
+                        ? "Jogadora"
+                        : "Jogador"}
                   {!spectator && ` · #${p.number}`}
                 </small>
               </div>
@@ -1567,7 +1570,8 @@ function Dashboard(a: Actions) {
       .filter((c) => !terminal.has(effectiveStatus(c)))
       .sort(matchOrder())[0],
     div = s.divisions.find((d) => d._id === p.divisionId),
-    season = s.seasons.find((x) => x.status === "active");
+    season = s.seasons.find((x) => x.status === "active"),
+    women = season?.leagueType === "women";
   const completed = mine
     .filter((c) => c.status === "completed")
     .sort((a, b) => (b.completedAt ?? "").localeCompare(a.completedAt ?? ""));
@@ -1583,17 +1587,54 @@ function Dashboard(a: Actions) {
   }
   return (
     <>
-      <Heading
-        eyebrow="A TUA ARENA"
-        title={`Vamos a jogo, ${p.name.split(" ")[0]}.`}
-        description="Cada desafio é uma oportunidade de subir. O próximo passo é teu."
-        right={
-          <span className="badge">
-            <CalendarDays size={12} />
-            {fmtDate(new Date().toISOString())}
-          </span>
-        }
-      />
+      {women ? (
+        <>
+          <header className="women-hero">
+            <Crown aria-hidden="true" />
+            <div className="women-wordmark" aria-hidden="true">
+              FIGHT<span>CLUB</span>
+            </div>
+            <div className="women-sub">WOMEN&apos;S LEAGUE</div>
+            <h1>{`Vamos a jogo, ${p.name.split(" ")[0]}.`}</h1>
+          </header>
+          <nav className="women-tiles" aria-label="Atalhos da liga">
+            {[
+              { href: "/ranking", icon: Medal, label: "Ranking" },
+              { href: "/desafios", icon: Swords, label: "Desafios" },
+              { href: "/jogos", icon: CalendarDays, label: "Jogos" },
+              { href: "/perfil", icon: Users, label: "Duplas" },
+              { href: "/jornadas", icon: Crown, label: "Prova" },
+              { href: "/notificacoes", icon: Star, label: "Novidades" },
+              { href: "/premios", icon: Gift, label: "Prémios" },
+              { href: "/apostas", icon: MessageCircle, label: "Chat" },
+            ].map((tile) => (
+              <Link href={tile.href} key={tile.label}>
+                <tile.icon size={28} aria-hidden="true" />
+                {tile.label}
+              </Link>
+            ))}
+          </nav>
+          {season?.news && (
+            <aside className="women-news">
+              <strong>NOVIDADES</strong>
+              <p>{season.news}</p>
+              <Crown aria-hidden="true" />
+            </aside>
+          )}
+        </>
+      ) : (
+        <Heading
+          eyebrow="A TUA ARENA"
+          title={`Vamos a jogo, ${p.name.split(" ")[0]}.`}
+          description="Cada desafio é uma oportunidade de subir. O próximo passo é teu."
+          right={
+            <span className="badge">
+              <CalendarDays size={12} />
+              {fmtDate(new Date().toISOString())}
+            </span>
+          }
+        />
+      )}
       <Link href="/apostas" className="panel betting-highlight">
         <Target size={28} aria-hidden="true" />
         <div>
@@ -1644,7 +1685,9 @@ function Dashboard(a: Actions) {
             <div>
               <h2>{p.name.toUpperCase()}</h2>
               <div className="row wrap">
-                <span className="badge">JOGADOR #{p.number}</span>
+                <span className="badge">
+                  {women ? "JOGADORA" : "JOGADOR"} #{p.number}
+                </span>
                 <Trend
                   p={{
                     position: teamPosition(s.players, p._id),
@@ -1653,11 +1696,12 @@ function Dashboard(a: Actions) {
                 />
                 <span className="badge">
                   <span className="dot" />
-                  {p.status === "active"
+                  {(p.status === "active"
                     ? "Ativo"
                     : p.status === "suspended"
                       ? "Suspenso"
-                      : "Inativo"}
+                      : "Inativo"
+                  ).replace(/o$/, women ? "a" : "o")}
                 </span>
               </div>
             </div>

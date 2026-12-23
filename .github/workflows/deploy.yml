@@ -62,6 +62,10 @@ jobs:
         run: npx playwright test e2e/league-admin-invites.spec.ts e2e/registration-ranking.spec.ts
         env:
           TMPDIR: ${{ runner.temp }}
+      - name: Check women's league home
+        run: npx playwright test e2e/women-home.spec.ts
+        env:
+          TMPDIR: ${{ runner.temp }}
       - name: Check original personal cromo artwork and PNG export
         run: npx playwright test e2e/personal-cromo.spec.ts
         env:

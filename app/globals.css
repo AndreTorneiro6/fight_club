@@ -4103,3 +4103,114 @@ html[data-theme] .inset.weekly-role-history-latest, .weekly-role-history-latest 
     gap: 3px;
   }
 }
+
+/* Women's league home, after templates/woman. */
+body .league-women .mobile-nav {
+  background: color-mix(in srgb, var(--surface-deep) 94%, transparent);
+  border-color: color-mix(in srgb, var(--gold) 45%, transparent);
+}
+body .league-women .mobile-nav a.active {
+  color: var(--gold);
+}
+body:has(.league-women) .theme-trigger {
+  background: #1e0d16;
+  border-color: #ff2f8e66;
+  color: #ff2f8e;
+}
+.women-hero {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: flex-start;
+  min-height: 300px;
+  padding: 24px;
+  margin-bottom: 14px;
+  border-radius: 18px;
+  border: 1px solid color-mix(in srgb, var(--gold) 55%, transparent);
+  background:
+    linear-gradient(90deg, #0d0509f2 25%, #0d050900 75%),
+    url("/landing/hero-women.jpg") right 20% / cover;
+  text-shadow: 0 2px 12px #000;
+}
+.women-hero > svg {
+  color: var(--gold);
+  filter: drop-shadow(0 0 8px var(--gold));
+}
+.women-wordmark {
+  font: italic 56px/1 "Bebas Neue", sans-serif;
+}
+.women-wordmark span {
+  color: var(--gold);
+}
+.women-sub {
+  letter-spacing: 0.3em;
+  font-size: 12px;
+  font-weight: 800;
+}
+.women-hero h1 {
+  font-size: 22px;
+  margin-top: 14px;
+}
+.women-tiles {
+  display: none;
+}
+.women-news {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px;
+  margin-bottom: 14px;
+  border-radius: 16px;
+  border: 1px solid var(--gold);
+  background: linear-gradient(100deg, #ff2f8e33, var(--surface));
+  box-shadow: 0 0 18px #ff2f8e44;
+}
+.women-news strong {
+  color: var(--gold);
+}
+.women-news p {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.women-news svg {
+  flex: none;
+  color: var(--gold);
+}
+@media (max-width: 600px) {
+  .women-hero {
+    min-height: 320px;
+    padding: 16px;
+    background:
+      linear-gradient(0deg, #0d0509f2 20%, #0d050900 65%),
+      url("/landing/hero-women.jpg") 45% top / cover;
+  }
+  .women-wordmark {
+    font-size: 44px;
+  }
+  .women-tiles {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .women-tiles a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 14px 2px;
+    border-radius: 14px;
+    border: 1px solid var(--gold);
+    background: var(--surface);
+    box-shadow: 0 0 12px #ff2f8e55;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+  }
+  .women-tiles svg {
+    color: var(--accent-secondary);
+  }
+  .league-women .quick-grid {
+    display: none;
+  }
+}

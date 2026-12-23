@@ -1,6 +1,15 @@
 /** Every release increments package.json and adds an immutable entry here. */
-export const applicationVersion = "2.12.2";
+export const applicationVersion = "2.13.0";
 export const releaseNotes = [
+  {
+    version: "2.13.0",
+    date: "2026-12-23",
+    title: "Nova página inicial da liga feminina",
+    changes: [
+      "Cabeçalho próprio, atalhos no telemóvel e cores rosa na barra inferior.",
+      "A administração pode publicar uma novidade em destaque em Épocas → Editar época.",
+    ],
+  },
   {
     version: "2.12.2",
     date: "2026-12-23",
