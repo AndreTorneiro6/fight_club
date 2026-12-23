@@ -96,13 +96,41 @@ export function onlyActiveLeague(
 }
 
 export const LEAGUE_COOKIE = "fc_league";
-/** The league an administrator chose to look at; men's until they choose. */
-export function requestedLeague(request: Request): LeagueType {
-  return new RegExp(`(?:^|;\\s*)${LEAGUE_COOKIE}=women(?:;|$)`).test(
+/** The league an administrator chose to look at, if they have chosen one. */
+export function requestedLeague(request: Request): LeagueType | undefined {
+  const chosen = new RegExp(`(?:^|;\\s*)${LEAGUE_COOKIE}=(men|women)(?:;|$)`).exec(
     request.headers.get("cookie") ?? "",
-  )
-    ? "women"
-    : "men";
+  )?.[1];
+  return chosen as LeagueType | undefined;
+}
+
+/**
+ * An administrator using the player view can look at the other league: in this
+ * read-only snapshot only, their profile stands in that league's top division.
+ */
+function previewAsPlayer(s: State, playerId: string, league: LeagueType) {
+  const me = s.players.find((p) => p._id === playerId);
+  if (!me || me.spectator || playerLeague(s, me) === league) return;
+  const [division] = s.divisions
+    .filter((d) => divisionLeague(d) === league)
+    .sort((a, b) => a.tier - b.tier);
+  if (!division) return;
+  const position =
+    1 +
+    Math.max(
+      0,
+      ...s.players
+        .filter((p) => p.divisionId === division._id && p.status !== "removed")
+        .map((p) => p.position),
+    );
+  Object.assign(me, {
+    divisionId: division._id,
+    leagueType: league,
+    position,
+    previousPosition: position,
+    partner: "",
+    partnerId: undefined,
+  });
 }
 
 /**
@@ -111,12 +139,21 @@ export function requestedLeague(request: Request): LeagueType {
  */
 export function scopeToLeague(
   s: State,
-  actor: { playerId?: string; role: string },
+  actor: { playerId?: string; role: string; accountRole?: string },
   chosen?: LeagueType,
 ): LeagueType | undefined {
+  if (
+    chosen &&
+    actor.playerId &&
+    actor.accountRole === "admin" &&
+    actor.role === "player"
+  )
+    previewAsPlayer(s, actor.playerId, chosen);
   const me = s.players.find((p) => p._id === actor.playerId);
   const league =
-    actor.role === "admin" ? chosen : me && (playerLeague(s, me) ?? undefined);
+    actor.role === "admin"
+      ? (chosen ?? "men")
+      : me && (playerLeague(s, me) ?? undefined);
   if (!league) return undefined;
   const separated = league === "women" || hasWomenLeague(s);
   const players = s.players.filter(

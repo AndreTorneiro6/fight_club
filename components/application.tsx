@@ -888,6 +888,35 @@ export function Application({
             >
               <Menu size={20} />
             </button>
+            {!admin &&
+              !spectator &&
+              s.viewLeague &&
+              s.actor.accountRole === "admin" && (
+                <label
+                  className="preview-division"
+                  title="Ver a aplicação como um jogador desta liga"
+                >
+                  <span className="hide-mobile">VER LIGA</span>
+                  <select
+                    aria-label="Ver como liga"
+                    value={s.viewLeague}
+                    disabled={busy}
+                    onChange={(e) => {
+                      document.cookie = `${LEAGUE_COOKIE}=${e.target.value}; path=/; max-age=31536000; SameSite=Lax`;
+                      try {
+                        localStorage.setItem(
+                          "fightclub:admin:monitored-league",
+                          e.target.value,
+                        );
+                      } catch {}
+                      void refresh();
+                    }}
+                  >
+                    <option value="men">Masculina</option>
+                    <option value="women">Feminina</option>
+                  </select>
+                </label>
+              )}
             {s.demo && !admin && !spectator && (
               <label
                 className="preview-division"
