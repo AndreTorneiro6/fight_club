@@ -1,3 +1,11 @@
+## Version 3.1.3 — LIVE verified, 23 December 2026
+
+- GitHub Actions run 51410464842 succeeded; public health returned ok.
+- UI/UX review phase 1: readable player cards, palette-following popups and fields, one active bottom tab, theme picker moved to the sidebar (computer) and Perfil (phone).
+- Next: phase 2 (navigation and headers) starts with a mock-up of the home and admin header for approval. Phase 3: Perfil, Jogadores, Gerir jornada. Phase 4: type sizes, colour tokens, split `application.tsx`.
+- Open: four tests in `e2e/league.spec.ts` and one in `e2e/ranking-teams.spec.ts` already failed before 3.1.3; CI runs neither file.
+- Open: on a phone, an admin viewing the women's league as a player gets a crowded top bar with the avatar cut off.
+
 ## Version 3.1.2 — LIVE verified, 23 December 2026
 
 - GitHub Actions run 51395060675 (`b03782f` on `deploy`, `7ae81fd` on `main`) succeeded; public health returned ok.
