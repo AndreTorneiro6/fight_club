@@ -1,5 +1,5 @@
 "use client";
-import { matchdayWeekLabel } from "@/lib/matchday";
+import { jornadaSuperseded, matchdayWeekLabel } from "@/lib/matchday";
 import { weeklyRoleName } from "@/lib/weekly-role-rules";
 import Link from "next/link";
 import { challengeDistance } from "@/lib/challenge-distance";
@@ -41,7 +41,8 @@ export default function AdminRoundTransition({
   const candidates = season
     ? s.weeklyRounds.flatMap((r) =>
         s.divisions.flatMap((d) =>
-          divisionRoundCompletion(s, season._id, d._id, r.weekStart).ready
+          divisionRoundCompletion(s, season._id, d._id, r.weekStart).ready &&
+          !jornadaSuperseded(s, season, d._id, r.weekStart)
             ? [{ week: r.weekStart, division: d }]
             : [],
         ),

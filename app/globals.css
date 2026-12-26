@@ -112,7 +112,7 @@ button.ghost,
 button.small,
 .button.small {
   padding: 6px 10px;
-  font-size: 11px;
+  font-size: 12px;
 }
 .wide {
   width: 100%;
@@ -200,7 +200,7 @@ p {
   color: var(--muted);
 }
 small {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
 }
 strong {
@@ -219,7 +219,7 @@ strong {
   color: var(--red);
 }
 .eyebrow {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.19em;
   text-transform: uppercase;
@@ -284,7 +284,7 @@ strong {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   padding: 4px 9px;
   border-radius: 5px;
@@ -483,7 +483,7 @@ body:has(.landing) .theme-trigger {
   text-shadow: 0 1px 8px rgba(0, 0, 0, 0.85);
 }
 .landing-brand small {
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.26em;
   color: #cfc4c9;
 }
@@ -581,7 +581,7 @@ body:has(.landing) .theme-trigger {
   border-radius: 999px;
   padding: 7px 18px 7px 14px;
   letter-spacing: 0.16em;
-  font-size: 11px;
+  font-size: 12px;
   background: #0b0709cc;
   backdrop-filter: blur(4px);
   box-shadow: 0 0 22px color-mix(in srgb, var(--gold) 30%, transparent);
@@ -730,7 +730,7 @@ body:has(.landing) .theme-trigger {
   padding: 12px 20px max(14px, calc(var(--safe-bottom) + 10px));
   text-align: center;
   color: #8d8187;
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.15em;
   text-transform: uppercase;
 }
@@ -743,7 +743,7 @@ body:has(.landing) .theme-trigger {
   background: linear-gradient(90deg, transparent, var(--landing-pink), transparent);
 }
 .landing-credit {
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: 0.08em;
 }
 .landing-credit strong {
@@ -767,7 +767,7 @@ body:has(.landing) .theme-trigger {
   margin-bottom: 46px;
 }
 .nav-label {
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.2em;
   color: #61718c;
@@ -815,14 +815,14 @@ body:has(.landing) .theme-trigger {
   margin-top: 14px;
   text-align: center;
   color: var(--muted);
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: 0.06em;
 }
 .sidebar-credit strong {
   color: var(--gold);
 }
 .club-label {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.1em;
 }
@@ -841,7 +841,7 @@ body:has(.landing) .theme-trigger {
   gap: 16px;
 }
 .topbar .breadcrumb {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
 }
 .topbar .breadcrumb span {
@@ -967,27 +967,25 @@ body:has(.landing) .theme-trigger {
   max-width: 104px;
   margin-top: 6px;
   padding: 4px 8px;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   border-radius: 6px;
 }
-.preview-division,
-.league-monitor {
+.preview-division {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.12em;
   color: var(--muted);
 }
-.preview-division select,
-.league-monitor select {
+.preview-division select {
   width: auto;
   padding: 5px 8px;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -1018,11 +1016,6 @@ body:has(.landing) .theme-trigger {
   font-size: 25px;
   font-style: italic;
 }
-.quick-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 12px;
-}
 .quick {
   padding: 20px;
   display: flex;
@@ -1040,7 +1033,7 @@ body:has(.landing) .theme-trigger {
 }
 .quick small {
   display: block;
-  font-size: 10px;
+  font-size: 12px;
 }
 .ranking-row {
   display: grid;
@@ -1066,7 +1059,7 @@ body:has(.landing) .theme-trigger {
   color: var(--gold);
 }
 .ranking-header {
-  font-size: 9px;
+  font-size: 12px;
   color: var(--muted);
   text-transform: uppercase;
   letter-spacing: 0.1em;
@@ -1089,7 +1082,7 @@ body:has(.landing) .theme-trigger {
 .tabs button,
 .tabs a {
   padding: 8px 16px;
-  font-size: 11px;
+  font-size: 12px;
   border: 1px solid transparent;
   background: transparent;
   color: var(--muted);
@@ -1169,7 +1162,7 @@ body:has(.landing) .theme-trigger {
   background: color-mix(in srgb, var(--gold) 8.24%, transparent);
 }
 .message strong {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--gold);
   display: block;
   margin-bottom: 5px;
@@ -1266,7 +1259,7 @@ table {
 }
 th {
   text-align: left;
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--muted);
@@ -1359,7 +1352,7 @@ td .row {
   }
 }
 .demo-note {
-  font-size: 10px;
+  font-size: 12px;
   background: color-mix(in srgb, var(--gold) 4.71%, transparent);
   color: var(--gold);
   padding: 8px 18px;
@@ -1405,7 +1398,7 @@ td .row {
 }
 .footer-note {
   text-align: center;
-  font-size: 9px;
+  font-size: 12px;
   color: #53647e;
   letter-spacing: 0.13em;
   padding-top: 36px;
@@ -1512,9 +1505,6 @@ td .row {
     display: block;
     padding: 8px;
   }
-  .quick-grid {
-    grid-template-columns: 1fr 1fr;
-  }
   .quick {
     padding: 16px;
   }
@@ -1529,18 +1519,20 @@ td .row {
     z-index: 40;
     padding: 8px 5px calc(8px + env(safe-area-inset-bottom));
   }
-  .mobile-nav a {
+  .mobile-nav a,
+  .mobile-nav button {
     flex: 1;
     display: flex;
     flex-direction: column;
     align-items: center;
     color: var(--muted);
     gap: 5px;
-    font-size: 9px;
+    font-size: 12px;
     padding: 7px 0;
     border-radius: 8px;
   }
-  .mobile-nav a.active {
+  .mobile-nav a.active,
+  .mobile-nav button.active {
     color: var(--gold);
     background: color-mix(in srgb, var(--gold) 4.31%, transparent);
   }
@@ -1561,10 +1553,10 @@ td .row {
     gap: 8px;
   }
   .ranking-row .player-name {
-    font-size: 11px;
+    font-size: 12px;
   }
   .ranking-row .small {
-    font-size: 9px;
+    font-size: 12px;
     padding: 7px;
   }
   .three-grid,
@@ -1583,7 +1575,7 @@ td .row {
   .tabs button,
   .tabs a {
     padding: 8px 11px;
-    font-size: 10px;
+    font-size: 12px;
   }
   .detail-grid {
     gap: 16px;
@@ -1666,7 +1658,7 @@ td .row {
     height: 65px;
   }
   .page-heading p {
-    font-size: 11px;
+    font-size: 12px;
   }
   .footer-note {
     padding-top: 25px;
@@ -2033,7 +2025,7 @@ body .league-women .stat-card .value {
 }
 body .league-women .stat-card .eyebrow,
 body .league-women .quick .eyebrow {
-  font-size: 10px !important;
+  font-size: 12px !important;
   font-weight: 800;
   letter-spacing: 0.14em;
   color: #fff;
@@ -2229,7 +2221,7 @@ body:has(.app-main) .theme-trigger {
   background: color-mix(in srgb, var(--gold) 6%, var(--surface-deep));
 }
 .theme-option p {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 400;
   line-height: 1.6;
 }
@@ -2296,7 +2288,7 @@ body:has(.app-main) .theme-trigger {
     height: 35px;
   }
   .topbar .button.small {
-    font-size: 10px;
+    font-size: 12px;
     padding: 6px 8px;
     gap: 4px;
   }
@@ -2325,7 +2317,7 @@ body:has(.app-main) .theme-trigger {
   margin-top: 12px;
 }
 .calendar-weekday {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--muted);
   text-align: center;
   padding: 7px 0;
@@ -2413,7 +2405,7 @@ body:has(.app-main) .theme-trigger {
   font-size: 12px;
 }
 .party small {
-  font-size: 10px;
+  font-size: 12px;
   overflow-wrap: anywhere;
 }
 .party .badge {
@@ -2431,7 +2423,7 @@ body:has(.app-main) .theme-trigger {
     padding: 12px 4px;
   }
   .party .badge {
-    font-size: 9px;
+    font-size: 12px;
     padding: 4px;
   }
 }
@@ -2760,7 +2752,7 @@ body:has(.app-main) .theme-trigger {
   padding-top: 20px;
 }
 .ranking-team-label {
-  font-size: 10px;
+  font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--gold);
@@ -2772,7 +2764,7 @@ body:has(.app-main) .theme-trigger {
   margin-top: 4px;
 }
 .ranking-action-name {
-  font-size: 10px;
+  font-size: 12px;
 }
 @media (max-width: 700px) {
   .ranking-action-name {
@@ -2782,7 +2774,7 @@ body:has(.app-main) .theme-trigger {
     padding-top: 20px;
   }
   .ranking-member-values {
-    font-size: 11px;
+    font-size: 12px;
   }
 }
 
@@ -2835,7 +2827,7 @@ body:has(.app-main) .theme-trigger {
   border-radius: 6px;
   color: var(--gold);
   font-family: ui-monospace, monospace;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.5px;
   overflow-wrap: anywhere;
@@ -2973,7 +2965,7 @@ body:has(.app-main) .theme-trigger {
 }
 .weekly-round-table thead th {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
 }
 .weekly-round-table tbody th {
@@ -3005,7 +2997,7 @@ body:has(.app-main) .theme-trigger {
   }
   .weekly-round-table .weekly-history-role {
     padding: 1px 5px;
-    font-size: 10px;
+    font-size: 12px;
   }
 }
 /* Each team is one full-width row; its sections follow the row's own width. */
@@ -3147,33 +3139,11 @@ body:has(.app-main) .theme-trigger {
   overflow: auto;
 }
 
-.admin-navigation {
-  display: grid;
-  gap: 12px;
-  margin: 20px 0 8px;
-}
-.admin-navigation > button {
-  justify-self: start;
-}
-.admin-navigation-groups {
-  display: grid;
-  grid-template-columns: 1fr 1.6fr 1fr;
-  gap: 12px;
-}
-.admin-navigation-group {
-  display: grid;
-  align-content: start;
-  gap: 8px;
-  padding: 14px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--panel);
-}
-.admin-navigation-group > strong {
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-}
+
+
+
+
+
 .admin-secondary-links {
   margin-bottom: 20px;
   font-size: 12px;
@@ -3201,9 +3171,7 @@ body:has(.app-main) .theme-trigger {
   margin-bottom: 16px;
 }
 @media (max-width: 850px) {
-  .admin-navigation-groups {
-    grid-template-columns: 1fr;
-  }
+  
   .admin-priority-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -3337,7 +3305,7 @@ body:has(.app-main) .theme-trigger {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--muted);
   white-space: nowrap;
 }
@@ -3431,7 +3399,7 @@ body:has(.app-main) .theme-trigger {
   display: flex;
   flex-wrap: wrap;
   gap: 10px 18px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
 }
 .court-timeline-legend > span {
@@ -3512,7 +3480,7 @@ body:has(.app-main) .theme-trigger {
   position: absolute;
   top: 12px;
   transform: translateX(-50%);
-  font-size: 10px;
+  font-size: 12px;
   white-space: nowrap;
 }
 .court-timeline-axis > span.first {
@@ -3750,6 +3718,7 @@ button.court-timeline-block:focus-visible {
   .button,
   .icon-button,
   .mobile-nav a,
+  .mobile-nav button,
   .workspace-switcher > button {
     min-height: 44px;
   }
@@ -3820,54 +3789,16 @@ body::before {
 }
 
 /* Administration: daily operations first, occasional tools on demand. */
-.admin-primary-navigation {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.admin-primary-navigation button {
-  min-height: 44px;
-}
-.admin-tools {
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--panel);
-}
-.admin-tools-toggle {
-  width: 100%;
-  display: flex;
-  justify-content: space-between;
-  text-align: left;
-  background: transparent;
-  border: 0;
-  padding: 12px 16px;
-  min-height: 48px;
-}
-.admin-tools-toggle span {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-.admin-tools-toggle small {
-  color: var(--muted);
-  font-weight: 400;
-}
-.admin-tools-content {
-  padding: 0 16px 16px;
-}
-.admin-tool-search {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-.admin-tool-search input {
-  width: 100%;
-}
-.admin-tools-content .admin-navigation-groups {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
+
+
+
+
+
+
+
+
+
+
 .admin-overview {
   display: grid;
   grid-template-columns: minmax(0, 1.7fr) minmax(270px, 1fr);
@@ -3882,7 +3813,7 @@ body::before {
 }
 .admin-overview .panel { padding: 18px; min-width: 0; }
 .admin-overview h2 { margin: 0; font-size: 17px; }
-.admin-overview .eyebrow { font-size: 10px; }
+.admin-overview .eyebrow { font-size: 12px; }
 .admin-overview .panel > p { margin: 8px 0 12px; font-size: 12px; }
 .admin-overview > .admin-league-stats { grid-column: 1/-1; margin: 0; }
 .admin-overview .admin-league-stats > h2 { margin: 0 0 12px; font-size: 13px; color: var(--muted); }
@@ -3903,7 +3834,7 @@ body::before {
   color: var(--gold); font-size: 19px; font-weight: 800;
 }
 .admin-task-copy { display: grid; flex: 1; gap: 2px; min-width: 0; }
-.admin-task-copy small { color: var(--muted); font-weight: 400; line-height: 1.4; font-size: 11px; }
+.admin-task-copy small { color: var(--muted); font-weight: 400; line-height: 1.4; font-size: 12px; }
 .admin-all-clear { display: flex; align-items: center; gap: 10px; padding: 8px 0 0; color: var(--green); }
 .admin-all-clear p { color: var(--muted); font-size: 12px; margin: 4px 0 0; }
 .admin-next-actions { margin-top: 14px; border-top: 1px solid var(--border); padding-top: 10px; }
@@ -3925,7 +3856,7 @@ body::before {
 }
 .admin-unscheduled-game:last-child { border-bottom: 0; }
 .admin-unscheduled-game:hover .admin-game-teams { color: var(--gold); }
-.admin-game-meta, .admin-game-status { grid-column: 1; font-size: 11px; color: var(--muted); overflow-wrap: anywhere; }
+.admin-game-meta, .admin-game-status { grid-column: 1; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
 .admin-game-teams { grid-column: 1; grid-row: 2; font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
 .admin-game-arrow { grid-column: 2; grid-row: 1/4; align-self: center; }
 .admin-turnover-panel .button { justify-content: space-between; white-space: normal; text-align: left; font-size: 12px; }
@@ -3935,27 +3866,18 @@ body::before {
   }
   .admin-overview-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
   .admin-overview-metric:nth-child(2) { border-right: 0; }
-  .admin-tools-content .admin-navigation-groups {
-    grid-template-columns: 1fr;
-  }
+  
 }
 @media (max-width: 480px) {
-  .admin-primary-navigation {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .admin-primary-navigation button {
-    padding: 10px 8px;
-  }
+  
+  
   .admin-next-actions a {
     flex-wrap: wrap;
   }
   .admin-next-actions a > span:first-child {
     flex-basis: 100%;
   }
-  .admin-tools-toggle small {
-    display: none;
-  }
+  
 }
 
 @media (max-width: 600px) {
@@ -3980,33 +3902,21 @@ body::before {
 }
 
 /* Keep navigation and long content from enlarging the administration viewport. */
-.app-main, .content, .content > *, .admin-navigation, .admin-tools, .admin-navigation-group { min-width: 0; }
+.app-main,
+.content,
+.content > * { min-width: 0; }
 .topbar .breadcrumb { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .topbar > .row { flex-shrink: 0; }
-.admin-page-heading .page-heading { margin-bottom: 14px; gap: 10px; }
-.admin-page-heading .page-heading h1 { font-size: 34px; margin: 2px 0 4px; }
-.admin-page-heading .page-heading p { margin: 0; }
-.admin-navigation { margin-top: 12px; gap: 8px; }
-.admin-tools-content { max-height: min(50dvh, 400px); overflow-y: auto; overscroll-behavior: contain; }
+
+
+
+
+
 @media (min-width: 761px) and (max-width: 1250px) {
   .topbar .desktop-meta, .topbar .hide-mobile { display: none; }
 }
 @media (min-width: 761px) and (max-width: 1000px) {
   .topbar .workspace-current { display: none; }
-}
-@media (max-width: 760px) {
-  .admin-page-heading .page-heading { align-items: center; }
-  .admin-page-heading .page-heading > div:first-child { flex: 1 1 200px; }
-  .admin-page-heading .page-heading h1 { font-size: 28px; line-height: 1.15; }
-  .admin-page-heading .page-heading p { display: none; }
-  .admin-page-heading .page-heading > .row { gap: 6px; }
-  .admin-tools-toggle { padding: 8px 12px; }
-  .admin-tools-content { padding: 0 10px 10px; max-height: min(45dvh, 340px); }
-  .admin-navigation-group { padding: 10px; gap: 6px; }
-}
-@media (max-width: 1000px) {
-  .admin-primary-navigation { display: flex; flex-wrap: nowrap; overflow-x: auto; max-width: 100%; gap: 6px; padding-bottom: 4px; scrollbar-width: thin; }
-  .admin-primary-navigation button { flex: 0 0 auto; min-height: 44px; padding: 8px 12px; white-space: nowrap; }
 }
 
 .betting-highlight { display: flex; align-items: center; gap: 14px; border: 1px solid var(--gold); background: color-mix(in srgb, var(--gold) 8%, var(--panel)); color: var(--text); margin-bottom: 20px; }
@@ -4041,7 +3951,7 @@ body::before {
 .album-entry { display: flex; align-items: center; gap: 10px; padding: 10px 13px; margin-bottom: 16px; border: 1px solid color-mix(in srgb, var(--gold) 40%, transparent); background: color-mix(in srgb, var(--gold) 7%, transparent); border-radius: 10px; color: var(--gold); }
 .album-entry span { display: grid; gap: 3px; }
 .album-entry strong { font-size: 13px; }
-.album-entry small { color: var(--muted); font-size: 11px; }
+.album-entry small { color: var(--muted); font-size: 12px; }
 
 /* Weekly administration workspace */
 .admin-week-entry { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
@@ -4054,7 +3964,7 @@ body::before {
 .admin-week-steps button { display: flex; align-items: flex-start; text-align: left; gap: 10px; padding: 16px; min-width: 0; }
 .admin-week-steps button > svg { flex-shrink: 0; margin-top: 3px; }
 .admin-week-steps button > span { display: grid; gap: 5px; min-width: 0; }
-.admin-week-steps small { font-size: 11px; opacity: .8; }
+.admin-week-steps small { font-size: 12px; opacity: .8; }
 .admin-week-steps button.primary small, .admin-week-steps button.primary strong { color: inherit; opacity: 1; }
 .admin-week-steps strong { font-size: 13px; overflow-wrap: anywhere; }
 .admin-week-game { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px; border: 1px solid var(--border); border-radius: 12px; }
@@ -4072,7 +3982,7 @@ body::before {
 .weekly-role-history-summary { line-height: 2; }
 .weekly-role-history-summary > span { margin-right: 6px; }
 .weekly-history-week { color: var(--gold); font-weight: 700; }
-.weekly-history-role { display: inline-block; padding: 2px 8px; border: 1px solid currentColor; border-radius: 6px; font-size: 11px; line-height: 1.6; }
+.weekly-history-role { display: inline-block; padding: 2px 8px; border: 1px solid currentColor; border-radius: 6px; font-size: 12px; line-height: 1.6; }
 .weekly-history-role.attack { color: #f7cc73; background: #d6a33318; }
 .weekly-history-role.defense { color: #8bd5ff; background: #399ed018; }
 .weekly-history-role.unassigned { color: var(--muted); }
@@ -4094,7 +4004,7 @@ html[data-theme] .inset.weekly-role-history-latest, .weekly-role-history-latest 
     width: 100%;
     gap: 6px;
     padding: 8px 6px;
-    font-size: 11px;
+    font-size: 12px;
     white-space: nowrap;
   }
   .ranking-team-action button svg {
@@ -4119,7 +4029,7 @@ html[data-theme] .inset.weekly-role-history-latest, .weekly-role-history-latest 
     width: 52px;
     min-width: 0;
     padding-inline: 4px;
-    font-size: 10px;
+    font-size: 12px;
   }
   .topbar > .row:has(.preview-division) {
     gap: 3px;
@@ -4131,7 +4041,8 @@ body .league-women .mobile-nav {
   background: color-mix(in srgb, var(--surface-deep) 94%, transparent);
   border-color: color-mix(in srgb, var(--gold) 45%, transparent);
 }
-body .league-women .mobile-nav a.active {
+body .league-women .mobile-nav a.active,
+body .league-women .mobile-nav button.active {
   color: var(--gold);
 }
 html:not([data-theme]) body:has(.league-women) .theme-trigger {
@@ -4173,8 +4084,47 @@ html:not([data-theme]) body:has(.league-women) .theme-trigger {
   font-size: 22px;
   margin-top: 14px;
 }
+.league-hero p {
+  font-weight: 800;
+  font-size: 13px;
+}
 .league-tiles {
   display: none;
+}
+@media (max-width: 760px) {
+  .league-tiles {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .league-tiles a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 14px 2px;
+    border-radius: 14px;
+    border: 1px solid color-mix(in srgb, var(--gold) 55%, transparent);
+    background: var(--surface);
+    font-size: 12px;
+    font-weight: 800;
+  }
+  .league-tiles svg {
+    color: var(--gold);
+  }
+}
+.stats-grid.home-stats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.home-stats .eyebrow {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.home-grid + .league-tiles,
+.home-grid + .betting-highlight {
+  margin-top: 14px;
 }
 .league-news {
   display: flex;
@@ -4204,7 +4154,7 @@ html:not([data-theme]) body:has(.league-women) .theme-trigger {
 }
 @media (max-width: 600px) {
   .league-hero {
-    min-height: 320px;
+    min-height: 220px;
     padding: 16px;
     background:
       linear-gradient(0deg, #0d0509f2 20%, #0d050900 65%),
@@ -4212,32 +4162,6 @@ html:not([data-theme]) body:has(.league-women) .theme-trigger {
   }
   .league-wordmark {
     font-size: 44px;
-  }
-  .league-tiles {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 8px;
-    margin-bottom: 14px;
-  }
-  .league-tiles a {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    padding: 14px 2px;
-    border-radius: 14px;
-    border: 1px solid var(--gold);
-    background: var(--surface);
-    box-shadow: 0 0 12px color-mix(in srgb, var(--gold) 33%, transparent);
-    font-size: 11px;
-    font-weight: 800;
-    text-transform: uppercase;
-  }
-  .league-tiles svg {
-    color: var(--accent-secondary);
-  }
-  .league-women .quick-grid {
-    display: none;
   }
 }
 .league-hero.hero-men {
@@ -4249,7 +4173,8 @@ body .league-men .mobile-nav {
   background: color-mix(in srgb, var(--surface-deep) 94%, transparent);
   border-color: color-mix(in srgb, var(--gold) 45%, transparent);
 }
-body .league-men .mobile-nav a.active {
+body .league-men .mobile-nav a.active,
+body .league-men .mobile-nav button.active {
   color: var(--gold);
 }
 html:not([data-theme]) body:has(.league-men) .theme-trigger {
@@ -4263,12 +4188,265 @@ html:not([data-theme]) body:has(.league-men) .theme-trigger {
       linear-gradient(0deg, #140d07f2 20%, #140d0700 65%),
       url("/landing/hero-men-auth.jpg") center 20% / cover;
   }
-  .league-men .quick-grid {
-    display: none;
-  }
 }
 
 button.primary small,
 .button.primary small {
   color: inherit;
+}
+
+/* Admin tools: one grouped list, in the sidebar and in "Ferramentas". */
+.admin-navigation,
+.admin-navigation details > div,
+.sidebar-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.admin-navigation summary,
+.sidebar-group summary {
+  cursor: pointer;
+  padding: 12px 12px 6px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.admin-navigation .nav-link {
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 40px;
+  border-color: transparent;
+  background: transparent;
+  text-align: left;
+}
+.admin-navigation .nav-link.active {
+  background: color-mix(in srgb, var(--gold) 14%, transparent);
+}
+.sidebar > a,
+.sidebar > .admin-navigation,
+.sidebar > .sidebar-group,
+.sidebar-bottom {
+  flex-shrink: 0;
+}
+.modal .admin-navigation details > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.modal .admin-navigation .nav-link {
+  min-height: 48px;
+  background: #ffffff0d;
+}
+.topbar .page-title {
+  font-family: var(--display);
+  font-size: 28px;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1;
+}
+.league-monitor {
+  display: flex;
+  gap: 4px;
+  width: min(100%, 320px);
+  padding: 4px;
+  margin-bottom: 18px;
+  border-radius: 12px;
+  background: #ffffff0d;
+}
+.league-monitor button {
+  flex: 1;
+  min-height: 40px;
+  border-color: transparent;
+}
+.preview-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 16px 0;
+  justify-content: flex-end;
+}
+.mobile-nav button {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+@media (max-width: 760px) {
+  .topbar.titled:before {
+    display: none;
+  }
+  .topbar .page-title {
+    min-width: 0;
+    font-size: 24px;
+  }
+}
+@media (max-width: 380px) {
+  /* Five controls and the wordmark do not fit; the controls stay. */
+  .topbar:not(.titled):before {
+    display: none;
+  }
+  .topbar:not(.titled) {
+    justify-content: flex-end;
+  }
+}
+@media (max-width: 420px) {
+  .topbar .page-title {
+    font-size: 18px;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+}
+/* Tablet: the sidebar leaves too little room for the six ranking columns. */
+@media (min-width: 761px) and (max-width: 1000px) {
+  .ranking-row {
+    grid-template-columns: 32px minmax(0, 1fr) 56px 100px;
+  }
+  .ranking-row .hide-mobile {
+    display: none;
+  }
+}
+/* Summary: what needs doing comes first; the weekly shortcut goes last. */
+.admin-overview > .admin-week-entry {
+  order: 1;
+}
+@media (max-width: 760px) {
+  .admin-overview > .admin-overview-main {
+    order: -1;
+  }
+  .next-card .empty {
+    padding: 4px 0;
+  }
+  .next-card .empty > svg {
+    display: none;
+  }
+}
+.empty .button.primary svg {
+  color: inherit;
+  opacity: 1;
+}
+.preview-bar:empty {
+  display: none;
+}
+.stats-grid.home-stats {
+  margin-block: 14px;
+}
+
+/* Who to challenge and challenge chat */
+.who-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.who-list li {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  font-weight: 600;
+}
+.ranking-row.can-challenge {
+  box-shadow: inset 3px 0 0 var(--gold);
+}
+.chat-alert {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+  border: 1px solid var(--gold);
+  border-radius: 12px;
+  font-weight: 700;
+}
+.chat-alert svg:last-child {
+  margin-left: auto;
+}
+.chat-new {
+  align-self: flex-start;
+}
+.chat-panel {
+  scroll-margin-top: 90px;
+}
+.header-chat {
+  position: relative;
+  color: var(--gold);
+}
+.mobile-nav a {
+  position: relative;
+}
+.mobile-nav a .notification-count {
+  position: absolute;
+  top: 2px;
+  left: calc(50% + 6px);
+}
+.sidebar .nav-link .notification-count {
+  position: static;
+  margin-left: auto;
+}
+.mobile-nav a .notification-count {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+@media (max-width: 380px) {
+  .form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .home-stats .stat-card {
+    padding-inline: 8px;
+  }
+  .home-stats .eyebrow {
+    letter-spacing: 0;
+  }
+}
+.profile-tabs {
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+.stack[hidden] {
+  display: none;
+}
+.weekly-player .weekly-team-members,
+.weekly-player .weekly-team-kind {
+  display: none;
+}
+.weekly-player .weekly-team {
+  padding: 10px 12px;
+  gap: 6px;
+}
+.weekly-player .weekly-team-body:empty {
+  display: none;
+}
+@media (max-width: 360px) {
+  .mobile-nav a,
+  .mobile-nav button {
+    font-size: 11px;
+  }
+}
+fieldset {
+  min-width: 0;
+}
+@media (max-width: 380px) {
+  .content .badge {
+    white-space: normal;
+  }
+  .content .stack,
+  .content .stack > *,
+  .content .stack section {
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .content section svg {
+    max-width: 100%;
+  }
+}
+@media (max-width: 760px) {
+  .home-stats .eyebrow {
+    letter-spacing: 0;
+  }
 }

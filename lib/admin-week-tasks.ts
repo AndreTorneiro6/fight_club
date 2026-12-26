@@ -1,4 +1,4 @@
-import { matchdayWeekLabel } from "./matchday";
+import { continuationWeek, matchdayWeekLabel } from "./matchday";
 import { isDraftMatchup } from "./mandatory-matchups";
 import { addClubDays, clubWeek } from "./calendar";
 import { weeklyPublishedAt } from "./weekly-publication";
@@ -23,7 +23,7 @@ export interface AdminWeekTask {
   weekStart: string;
   divisionId: string;
 }
-/** The next admin actions for this week and the coming week; navigation only. */
+/** The next admin actions for the running and coming weeks; navigation only. */
 export function adminWeekTasks(
   s: WeeklyTaskState,
   now = Date.now(),
@@ -43,12 +43,21 @@ export function adminWeekTasks(
     .sort()
     .at(-1)!;
   const tasks: AdminWeekTask[] = [];
-  for (const week of [current, addClubDays(current, 7)]) {
+  const previous = addClubDays(current, -7);
+  for (const week of [previous, current, addClubDays(current, 7)]) {
     if (week > season.end) continue;
     const round = s.weeklyRounds.find(
       (r) => r.weekStart === week && (!r.seasonId || r.seasonId === season._id),
     );
     for (const d of s.divisions) {
+      // Last week only counts while its late-opened jornada is still played.
+      if (
+        week === previous &&
+        continuationWeek(s, d._id, current, now) !== previous
+      )
+        continue;
+      // A week the previous jornada runs into gets no papers of its own.
+      const carried = !!continuationWeek(s, d._id, week, now);
       const players = s.players.filter(
         (p) =>
           p.divisionId === d._id &&
@@ -74,7 +83,7 @@ export function adminWeekTasks(
           weekStart: week,
           divisionId: d._id,
         });
-      if (!weeklyPublishedAt(round, d._id)) {
+      if (week !== previous && !carried && !weeklyPublishedAt(round, d._id)) {
         const hasRoles =
           !!round &&
           players.every((p) =>
@@ -102,7 +111,10 @@ export function adminWeekTasks(
             "roles",
             "Os papéis estão aprovados. Falta a publicação pelo administrador.",
           );
-      } else if (!weeklyOpeningAt(round!, d._id)) {
+      } else if (
+        weeklyPublishedAt(round, d._id) &&
+        !weeklyOpeningAt(round!, d._id)
+      ) {
         add(
           "Desafios por abrir",
           "roles",

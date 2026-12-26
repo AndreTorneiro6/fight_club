@@ -127,7 +127,7 @@ test("published next-week Open Attack roles appear immediately to players and pe
     await attacker.reload();
     await expect(
       attacker.getByRole("heading", {
-        name: "🥊 OS MEUS DESAFIOS — MODO ATAQUE",
+        name: "OS MEUS DESAFIOS — MODO ATAQUE",
         exact: true,
       }),
     ).toBeVisible();
@@ -175,12 +175,12 @@ test("published next-week Open Attack roles appear immediately to players and pe
     await attacker.reload();
     await expect(
       attacker.getByRole("heading", {
-        name: "🥊 OS MEUS DESAFIOS — MODO ATAQUE",
+        name: "OS MEUS DESAFIOS — MODO ATAQUE",
         exact: true,
       }),
     ).toBeVisible();
     await expect(
-      attacker.getByText(/Jornada \d+ · Ranking:/),
+      attacker.getByText(/Jornada \d+ · Estás em \d+\.º/),
     ).toBeVisible();
     const earlierIncoming = await post(page, {
       type: "admin.challenge.create",

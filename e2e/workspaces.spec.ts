@@ -37,6 +37,9 @@ test("admin chooses an isolated workspace, saves private ideas and can switch to
       .locator(".sidebar")
       .getByRole("link", { name: "Cartões de jogador", exact: true }),
   ).toHaveCount(0);
+  await page
+    .locator(".sidebar summary", { hasText: "Informação da liga" })
+    .click();
   await expect(page.locator('.sidebar a[href="/regras"]')).toBeVisible();
   await expect(page.locator('.sidebar a[href="/campeoes"]')).toBeVisible();
   await openAdminSection(page, "Ideias");

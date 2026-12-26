@@ -113,7 +113,7 @@ function PreviousWeekRole({
   const last = teamRoleHistory(s, team, week, 1)[0];
   if (last?.week !== previous.weekStart) return null;
   return (
-    <span className="stack" style={{ gap: 4, fontSize: 11 }}>
+    <span className="stack" style={{ gap: 4, fontSize: 12 }}>
       <span className="muted">Semana anterior</span>
       <strong>{roleLabel(last.final)}</strong>
     </span>
@@ -485,23 +485,54 @@ export function WeeklyRoles({
       `Papéis de ${name} publicados. A abertura mantém a configuração definida pelo administrador.`,
     );
   };
+  const openWeekNote = (weekType === "OPEN_ATTACK" ||
+    round?.weekType === "OPEN_ATTACK") && (
+    <p>
+      <strong>SEMANA DE ATAQUE LIVRE</strong> — todas as duplas elegíveis podem
+      desafiar, exceto o campeão.
+    </p>
+  );
+  const openingNote = opening && (
+    <p className="inset" role="status">
+      {Date.now() < Date.parse(opening)
+        ? "Os desafios abrem em"
+        : "Desafios abertos desde"}{" "}
+      {new Date(opening).toLocaleString("pt-PT", {
+        timeZone: "Europe/Lisbon",
+      })}{" "}
+      (Portugal). {matchdayWeekLabel(s, week, division)}.
+    </p>
+  );
+  const statusNote = (
+    <p role="status">
+      {published && opening === null
+        ? "Papéis publicados. Esta divisão aguarda abertura pelo administrador."
+        : published && opening && Date.now() < Date.parse(opening)
+          ? "Papéis publicados. A aguardar a hora de abertura dos desafios."
+          : published
+            ? round?.weekType === "OPEN_ATTACK"
+              ? "Papéis publicados. Todas as duplas elegíveis podem desafiar acima, exceto o campeão."
+              : "Papéis publicados. As duplas em Ataque ou Combo podem desafiar as duplas elegíveis em Defesa ou Combo."
+            : "Os desafios só abrem depois de o administrador atribuir e publicar os papéis da semana."}
+    </p>
+  );
   return (
     <section
       id="weekly-role-assignment"
-      className="panel stack space-top"
+      className={`panel stack space-top ${admin ? "" : "weekly-player"}`}
       style={{ marginBottom: 24 }}
     >
       <h2>
         {admin
           ? "Atribuição semanal de ataque e defesa"
           : mandatoryAssignments.length
-            ? "🥊 JOGO OBRIGATÓRIO ATRIBUÍDO"
+            ? "JOGO OBRIGATÓRIO ATRIBUÍDO"
             : weeklyRole(s, me._id) === "super_attack"
-              ? "⚔️ OS MEUS DESAFIOS — MODO COMBO"
+              ? "OS MEUS DESAFIOS — MODO COMBO"
               : weeklyRole(s, me._id) === "attack"
-                ? "🥊 OS MEUS DESAFIOS — MODO ATAQUE"
+                ? "OS MEUS DESAFIOS — MODO ATAQUE"
                 : weeklyRole(s, me._id) === "defense"
-                  ? "🛡️ OS MEUS DESAFIOS — MODO DEFESA"
+                  ? "OS MEUS DESAFIOS — MODO DEFESA"
                   : "OS MEUS DESAFIOS"}
       </h2>
       {!admin && adminMatchmakingEnabled(s, me.divisionId) && (
@@ -579,11 +610,11 @@ export function WeeklyRoles({
         )
       ) : (
         <p>
-          {matchdayWeekLabel(s, week, me.divisionId)} · Ranking:{" "}
+          {matchdayWeekLabel(s, week, me.divisionId)} · Estás em{" "}
           {rankingEntries(s.players, me.divisionId).findIndex((t) =>
             t.members.some((m) => m._id === me._id),
-          ) + 1}{" "}
-          · Distância máxima:{" "}
+          ) + 1}
+          .º · podes subir até{" "}
           {challengeDistance(s, division === "all" ? me.divisionId : division)}{" "}
           posições.
         </p>
@@ -765,12 +796,7 @@ export function WeeklyRoles({
           </details>
         </>
       )}
-      {(weekType === "OPEN_ATTACK" || round?.weekType === "OPEN_ATTACK") && (
-        <p>
-          <strong>SEMANA DE ATAQUE LIVRE</strong> — todas as duplas elegíveis
-          podem desafiar, exceto o campeão.
-        </p>
-      )}
+      {admin && openWeekNote}
       {admin && round && (
         <WeeklyOpeningControl
           key={`opening:${round._id}:${round.version}:${division}`}
@@ -781,47 +807,28 @@ export function WeeklyRoles({
           busy={busy}
         />
       )}
-      {opening && (
-        <p className="inset" role="status">
-          {Date.now() < Date.parse(opening)
-            ? "Os desafios abrem em"
-            : "Desafios abertos desde"}{" "}
-          {new Date(opening).toLocaleString("pt-PT", {
-            timeZone: "Europe/Lisbon",
-          })}{" "}
-          (Portugal). {matchdayWeekLabel(s, week, division)}.
-        </p>
-      )}
-      <p role="status">
-        {published && opening === null
-          ? "Papéis publicados. Esta divisão aguarda abertura pelo administrador."
-          : published && opening && Date.now() < Date.parse(opening)
-            ? "Papéis publicados. A aguardar a hora de abertura dos desafios."
-            : published
-              ? round?.weekType === "OPEN_ATTACK"
-                ? "Papéis publicados. Todas as duplas elegíveis podem desafiar acima, exceto o campeão."
-                : "Papéis publicados. As duplas em Ataque ou Combo podem desafiar as duplas elegíveis em Defesa ou Combo."
-              : "Os desafios só abrem depois de o administrador atribuir e publicar os papéis da semana."}
-      </p>
-      {!admin && (
-        <p>
-          O teu papel: <WeeklyBadge s={s} player={me} />
-        </p>
-      )}
-      {!admin &&
-        !mandatoryAssignments.length &&
-        !ownTeamCommitment &&
-        weeklyRole(s, me._id) === "defense" && (
-          <p>
-            Esta jornada estás em modo DEFESA. Aguarda pelos desafios das duplas
-            elegíveis.
-          </p>
-        )}
-      {!admin && weeklyRole(s, me._id) === "super_attack" && (
-        <p>
-          Esta jornada estás em modo COMBO. Podes desafiar e também ser
-          desafiado.
-        </p>
+      {admin ? (
+        <>
+          {openingNote}
+          {statusNote}
+        </>
+      ) : (
+        <>
+          {opening && Date.now() < Date.parse(opening)
+            ? openingNote
+            : !published && statusNote}
+          {published && (
+            <details className="weekly-collapsible">
+              <summary>Como funciona esta jornada</summary>
+              {openWeekNote}
+              {opening && Date.now() >= Date.parse(opening) && openingNote}
+              {statusNote}
+              {weeklyRole(s, me._id) === "super_attack" && (
+                <p>Em Combo podes desafiar e também ser desafiado.</p>
+              )}
+            </details>
+          )}
+        </>
       )}
       {!admin &&
         published &&
@@ -1010,7 +1017,7 @@ export function WeeklyRoles({
                         : " · Tu"
                       : ""}
                   </strong>
-                  <small>
+                  <small className="weekly-team-kind">
                     {members.length > 1 ? "Equipa" : "Jogador sem parceiro"} ·{" "}
                     {
                       s.divisions.find(
@@ -1146,13 +1153,11 @@ export function WeeklyRoles({
                     <small>{reason}</small>
                   ) : (
                     <>
-                      {weeklyPendingReceived(s, members[0]._id).length > 0 ? (
+                      {weeklyPendingReceived(s, members[0]._id).length > 0 && (
                         <p role="status">
                           Já recebeu um desafio. Podes enviar o teu, mas fica
                           pendente e sujeito à prioridade regulamentar.
                         </p>
-                      ) : (
-                        <span className="success">Podes desafiar</span>
                       )}
                       <button
                         className="small"

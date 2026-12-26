@@ -125,10 +125,8 @@ test("admins configure coins, record and redeem rewards, edit idea markers; play
       ),
       JSON.stringify(overflow),
     ).toBe(true);
-    const coinBox = await coinShortcut.boundingBox();
-    expect(coinBox!.width).toBeGreaterThanOrEqual(44);
-    expect(coinBox!.height).toBeGreaterThanOrEqual(44);
-    expect(coinBox!.x + coinBox!.width).toBeLessThanOrEqual(width);
+    // Phones have no room for it in the header: coins are under "Ferramentas".
+    await expect(coinShortcut).toBeHidden();
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({ path: `/var/tmp/coin-header-${width}.png` });
   }

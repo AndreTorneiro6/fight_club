@@ -27,14 +27,14 @@
   box-shadow: inset 0 0 0 2px #a77826;
   color: #50350e;
   font-weight: 900;
-  font-size: 10px;
+  font-size: 12px;
 }
 .identity {
   max-width: 110px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 11px;
+  font-size: 12px;
 }
 .balance {
   color: var(--gold);
@@ -63,7 +63,7 @@
     border-width: 1px;
   }
   .balance {
-    font-size: 10px;
+    font-size: 12px;
     line-height: 12px;
   }
 }

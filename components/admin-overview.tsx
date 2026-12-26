@@ -1,5 +1,5 @@
 "use client";
-import { matchdayWeekLabel } from "@/lib/matchday";
+import { jornadaSuperseded, matchdayWeekLabel } from "@/lib/matchday";
 import { adminWeekTasks } from "@/lib/admin-week-tasks";
 import { LiveMatchScore } from "./live-match-score";
 import { todayMatches } from "@/lib/result-readiness";
@@ -173,7 +173,11 @@ export default function AdminOverview({
             d._id,
             r.weekStart,
           );
-          if (!complete.ready) return [];
+          if (
+            !complete.ready ||
+            jornadaSuperseded(s, season, d._id, r.weekStart)
+          )
+            return [];
           const next = s.weeklyRounds.find(
             (n) => n.weekStart === complete.nextWeek,
           );
@@ -191,9 +195,8 @@ export default function AdminOverview({
               className="button"
               href={`/admin?tab=turnover&division=${d._id}&week=${r.weekStart}&season=${season._id}`}
             >
-              {d.name} · {matchdayWeekLabel(s, r.weekStart, d._id)} ·
-              Continuar publicação{" "}
-              <ArrowRight size={15} />
+              {d.name} · {matchdayWeekLabel(s, r.weekStart, d._id)} · Continuar
+              publicação <ArrowRight size={15} />
             </Link>,
           ];
         }),
@@ -278,7 +281,11 @@ export default function AdminOverview({
                   </>
                 );
                 return task.href ? (
-                  <Link className="button admin-task" key={task.href} href={task.href}>
+                  <Link
+                    className="button admin-task"
+                    key={task.href}
+                    href={task.href}
+                  >
                     {content}
                   </Link>
                 ) : (
@@ -436,8 +443,7 @@ export default function AdminOverview({
             <CalendarDays size={20} />
           </div>
           <p className="muted">
-            {matchdayWeekLabel(s, week)}{" "}
-            ·{" "}
+            {matchdayWeekLabel(s, week)} ·{" "}
             {round?.weekType === "OPEN_ATTACK"
               ? "Ataque livre"
               : "Papéis semanais"}

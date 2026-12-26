@@ -218,6 +218,17 @@ export function jornadaEnd(
     .end;
 }
 
+/** A later jornada already opened, so this one needs no more handover work. */
+export function jornadaSuperseded(
+  state: JornadaState,
+  season: Season,
+  divisionId: string,
+  week: string,
+  now = Date.now(),
+) {
+  return launchedWeeks(state, season, divisionId, now).some((w) => w > week);
+}
+
 /** The week whose papers and games a division is playing today. */
 export function runningWeek(
   state: JornadaState,

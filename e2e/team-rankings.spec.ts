@@ -73,9 +73,7 @@ test("partners share dashboard rank and the title displays both team members", a
   await switchWorkspace(page, "player");
   const tour = page.getByRole("button", { name: "Saltar visita", exact: true });
   if (await tour.isVisible()) await tour.click();
-  await expect(
-    page.locator(".stat-card").filter({ hasText: "POSIÇÃO ATUAL" }),
-  ).toContainText("#1");
+  await expect(page.getByText(/· #1 no /)).toBeVisible();
   await page.goto("/title-fight");
   const titleGame = page.locator(
     `a.challenge-card[href="/desafios/${created.id}"]`,
@@ -92,9 +90,7 @@ test("partners share dashboard rank and the title displays both team members", a
     await other
       .getByRole("button", { name: "Saltar visita", exact: true })
       .click();
-    await expect(
-      other.locator(".stat-card").filter({ hasText: "POSIÇÃO ATUAL" }),
-    ).toContainText("#1");
+    await expect(other.getByText(/· #1 no /)).toBeVisible();
   } finally {
     await ctx.close();
   }

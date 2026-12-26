@@ -1388,6 +1388,9 @@ export function PlayerCompetition({ s, run, busy }: Props) {
       <div className="panel competition-management">
         <h2>Jornadas oficiais</h2>
         <p>
+          <a className="link" href="/desafios">
+            Ver os teus desafios →
+          </a>{" "}
           A próxima jornada será apresentada quando o clube configurar a
           competição.
         </p>

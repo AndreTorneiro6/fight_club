@@ -1,132 +1,115 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { ChevronDown, Search } from "lucide-react";
-import { adminGroups as groups } from "@/lib/admin-sections";
+import { useRouter } from "next/navigation";
+import {
+  BookOpen,
+  CalendarDays,
+  Camera,
+  Check,
+  ClipboardList,
+  Coins,
+  CreditCard,
+  Dices,
+  FileClock,
+  Gamepad2,
+  Handshake,
+  Home,
+  IdCard,
+  Image,
+  Lightbulb,
+  ListOrdered,
+  Mail,
+  MapPin,
+  Repeat,
+  Route,
+  Scale,
+  Shuffle,
+  SkipForward,
+  Sparkles,
+  Swords,
+  Target,
+  Users,
+  UsersRound,
+  type LucideIcon,
+} from "lucide-react";
+import { adminGroups } from "@/lib/admin-sections";
 
-const primary = [
-  ["summary", "Resumo"],
-  ["week", "Gerir jornada"],
-  ["games", "Jogos"],
-  ["challenges", "Desafios"],
-  ["results", "Resultados"],
-  ["players", "Jogadores"],
-] as const;
-const primaryIds = new Set<string>(primary.map(([id]) => id));
+const icons: Record<string, LucideIcon> = {
+  summary: Home,
+  week: ClipboardList,
+  games: CalendarDays,
+  challenges: Swords,
+  results: Check,
+  rankings: ListOrdered,
+  matchmaking: Shuffle,
+  weekly: Repeat,
+  turnover: SkipForward,
+  placement: Route,
+  simulation: Dices,
+  posters: Image,
+  players: Users,
+  registration: Mail,
+  partners: UsersRound,
+  payments: CreditCard,
+  album: BookOpen,
+  voting: Target,
+  coins: Coins,
+  engagement: IdCard,
+  gamification: Gamepad2,
+  photos: Camera,
+  sponsors: Handshake,
+  notes: Lightbulb,
+  rules: Scale,
+  courts: MapPin,
+  audit: FileClock,
+  changelog: Sparkles,
+};
 
+/** Every admin tool, grouped: the sidebar on computers, "Ferramentas" on phones. */
 export default function AdminNavigation({
   tab,
-  onSelect,
+  allOpen,
+  onNavigate,
 }: {
   tab: string;
-  onSelect: (tab: string) => void;
+  allOpen?: boolean;
+  onNavigate?: () => void;
 }) {
-  const [expanded, setExpanded] = useState(false);
-  useEffect(() => {
-    setExpanded(false);
-  }, [tab]);
-  const [query, setQuery] = useState("");
-  const normalized = (value: string) =>
-    value
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .toLowerCase();
-  const open = expanded;
-  const currentTool = groups
-    .flatMap((group) => [...group.items])
-    .find(([id]) => id === tab && !primaryIds.has(id))?.[1];
-  const select = (value: string) => {
-    setExpanded(false);
-    setQuery("");
-    onSelect(value);
+  const router = useRouter();
+  const item = (id: string, label: string) => {
+    const Icon = icons[id] ?? Home;
+    return (
+      <button
+        type="button"
+        key={id}
+        className={`nav-link ${tab === id ? "active" : ""}`}
+        aria-current={tab === id ? "page" : undefined}
+        onClick={() => {
+          onNavigate?.();
+          router.push(`/admin?tab=${id}`, { scroll: false });
+        }}
+      >
+        <Icon size={17} aria-hidden="true" />
+        {label}
+      </button>
+    );
   };
   return (
     <nav className="admin-navigation" aria-label="Secções da administração">
-      <div className="admin-primary-navigation" aria-label="Gestão diária">
-        {primary.map(([value, label]) => (
-          <button
-            key={value}
-            className={tab === value ? "primary" : ""}
-            aria-current={tab === value ? "page" : undefined}
-            onClick={() => select(value)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-      <div className="admin-tools">
-        <button
-          className="admin-tools-toggle"
-          aria-expanded={open}
-          aria-controls="admin-tools-panel"
-          onClick={() => {
-            setExpanded(!open);
-          }}
+      {item("summary", "Resumo")}
+      {adminGroups.map((group) => (
+        <details
+          key={group.label}
+          open={
+            allOpen ||
+            group.label !== "Configuração" ||
+            group.items.some(([id]) => id === tab)
+          }
         >
-          <span>
-            Mais ferramentas{" "}
-            <small>{currentTool ?? "Configuração, comunicação e extras"}</small>
-          </span>
-          <ChevronDown
-            size={16}
-            style={{ transform: open ? "rotate(180deg)" : undefined }}
-          />
-        </button>
-        {open && (
-          <div id="admin-tools-panel" className="admin-tools-content">
-            <label className="admin-tool-search">
-              <Search size={16} />
-              <span className="sr-only">
-                Procurar ferramenta de administração
-              </span>
-              <input
-                type="search"
-                placeholder="Procurar ferramenta…"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
-            </label>
-            <div className="admin-navigation-groups">
-              {groups.map((group) => {
-                const items = group.items.filter(
-                  ([id, label]) =>
-                    !primaryIds.has(id) &&
-                    normalized(label).includes(normalized(query)),
-                );
-                if (!items.length) return null;
-                return (
-                  <div className="admin-navigation-group" key={group.label}>
-                    <strong className="muted">{group.label}</strong>
-                    <div className="row wrap">
-                      {items.map(([value, label]) => (
-                        <button
-                          key={value}
-                          className={tab === value ? "primary small" : "small"}
-                          aria-current={tab === value ? "page" : undefined}
-                          onClick={() => select(value)}
-                        >
-                          {label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-            {!groups.some((g) =>
-              g.items.some(
-                ([id, label]) =>
-                  !primaryIds.has(id) &&
-                  normalized(label).includes(normalized(query)),
-              ),
-            ) && (
-              <p role="status" className="muted">
-                Nenhuma ferramenta encontrada.
-              </p>
-            )}
-          </div>
-        )}
-      </div>
+          <summary>{group.label}</summary>
+          <div>{group.items.map(([id, label]) => item(id, label))}</div>
+        </details>
+      ))}
     </nav>
   );
 }

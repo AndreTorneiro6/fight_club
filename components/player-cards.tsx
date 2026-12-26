@@ -129,7 +129,8 @@ export function PlayerCards({ revision }: { revision?: unknown }) {
     [search, setSearch] = useState(""),
     [league, setLeague] = useState(""),
     [notice, setNotice] = useState(""),
-    [busy, setBusy] = useState<string | null>(null);
+    [busy, setBusy] = useState<string | null>(null),
+    [limit, setLimit] = useState(6);
   async function share(card: PlayerCard, download = false) {
     setBusy(card.playerId);
     setNotice("");
@@ -161,6 +162,13 @@ export function PlayerCards({ revision }: { revision?: unknown }) {
       setBusy(null);
     }
   }
+  const matching = (data?.cards ?? []).filter(
+    (c) =>
+      (!league || c.division === league) &&
+      c.name
+        .toLocaleLowerCase("pt-PT")
+        .includes(search.toLocaleLowerCase("pt-PT")),
+  );
   return (
     <section className={styles.layout}>
       {data?.cards.find((card) => card.playerId === data.currentPlayerId) && (
@@ -209,77 +217,74 @@ export function PlayerCards({ revision }: { revision?: unknown }) {
             </label>
           </div>
           <div className={styles.grid}>
-            {data.cards
-              .filter(
-                (c) =>
-                  (!league || c.division === league) &&
-                  c.name
-                    .toLocaleLowerCase("pt-PT")
-                    .includes(search.toLocaleLowerCase("pt-PT")),
-              )
-              .map((card) => (
-                <article
-                  key={card.playerId}
-                  className={`${styles.card} ${styles[card.theme]} ${card.champion ? styles.champion : ""}`}
-                >
-                  <div className={styles.top}>
-                    <div>
-                      <strong className={styles.rating}>
-                        {card.rating ?? "—"}
-                      </strong>
-                      <div>RATING</div>
-                    </div>
-                    <strong>{card.division.toUpperCase()}</strong>
+            {matching.slice(0, limit).map((card) => (
+              <article
+                key={card.playerId}
+                className={`${styles.card} ${styles[card.theme]} ${card.champion ? styles.champion : ""}`}
+              >
+                <div className={styles.top}>
+                  <div>
+                    <strong className={styles.rating}>
+                      {card.rating ?? "—"}
+                    </strong>
+                    <div>RATING</div>
                   </div>
-                  {card.photo ? (
-                    <img
-                      className={styles.photo}
-                      src={card.photo}
-                      alt={card.name}
-                    />
-                  ) : (
-                    <div className={styles.photo}>{initials(card.name)}</div>
+                  <strong>{card.division.toUpperCase()}</strong>
+                </div>
+                {card.photo ? (
+                  <img
+                    className={styles.photo}
+                    src={card.photo}
+                    alt={card.name}
+                  />
+                ) : (
+                  <div className={styles.photo}>{initials(card.name)}</div>
+                )}
+                <div className={styles.name}>{card.name}</div>
+                <div className={styles.actions}>
+                  {card.champion && (
+                    <span className={styles.badge}>CAMPEÃO</span>
                   )}
-                  <div className={styles.name}>{card.name}</div>
-                  <div className={styles.actions}>
-                    {card.champion && (
-                      <span className={styles.badge}>CAMPEÃO</span>
-                    )}
-                    {card.teamOfWeek && (
-                      <span className={styles.badge}>EQUIPA DA JORNADA</span>
-                    )}
-                  </div>
-                  <div className={styles.metrics}>
-                    {(Object.keys(labels) as (keyof typeof labels)[]).map(
-                      (key) => (
-                        <span key={key}>
-                          {labels[key]}
-                          <strong>{card[key] ?? "—"}</strong>
-                        </span>
-                      ),
-                    )}
-                  </div>
-                  <small>
-                    {card.played} jogos · {card.won} vitórias · Forma:{" "}
-                    {card.recent.join(" ") || "sem jogos"}
-                  </small>
-                  <div className={styles.actions}>
-                    <button
-                      disabled={busy === card.playerId}
-                      onClick={() => void share(card)}
-                    >
-                      Partilhar cartão
-                    </button>
-                    <button
-                      disabled={busy === card.playerId}
-                      onClick={() => void share(card, true)}
-                    >
-                      PNG
-                    </button>
-                  </div>
-                </article>
-              ))}
+                  {card.teamOfWeek && (
+                    <span className={styles.badge}>EQUIPA DA JORNADA</span>
+                  )}
+                </div>
+                <div className={styles.metrics}>
+                  {(Object.keys(labels) as (keyof typeof labels)[]).map(
+                    (key) => (
+                      <span key={key}>
+                        {labels[key]}
+                        <strong>{card[key] ?? "—"}</strong>
+                      </span>
+                    ),
+                  )}
+                </div>
+                <small>
+                  {card.played} jogos · {card.won} vitórias · Forma:{" "}
+                  {card.recent.join(" ") || "sem jogos"}
+                </small>
+                <div className={styles.actions}>
+                  <button
+                    disabled={busy === card.playerId}
+                    onClick={() => void share(card)}
+                  >
+                    Partilhar cartão
+                  </button>
+                  <button
+                    disabled={busy === card.playerId}
+                    onClick={() => void share(card, true)}
+                  >
+                    PNG
+                  </button>
+                </div>
+              </article>
+            ))}
           </div>
+          {matching.length > limit && (
+            <button onClick={() => setLimit(limit + 12)}>
+              Mostrar mais ({matching.length - limit})
+            </button>
+          )}
           <details className={styles.panel}>
             <summary>Como são calculados os cartões?</summary>
             <p>

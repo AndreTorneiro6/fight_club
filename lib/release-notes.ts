@@ -1,6 +1,26 @@
 /** Every release increments package.json and adds an immutable entry here. */
-export const applicationVersion = "3.1.3";
+export const applicationVersion = "3.2.0";
 export const releaseNotes = [
+  {
+    version: "3.2.0",
+    date: "2026-12-26",
+    title: "Início e administração mais simples",
+    changes: [
+      "No telemóvel, a administração tem Resumo, Jornada, Jogos, Jogadores e Ferramentas em baixo, e cada página mostra o seu nome.",
+      "No computador, as ferramentas estão agrupadas no menu lateral.",
+      "O início do jogador mostra primeiro o próximo desafio, três ou quatro atalhos e o ranking à tua volta.",
+      "A pesquisa passou a um ícone no topo.",
+      "O início diz quem podes desafiar, ou porque ainda não podes.",
+      "A conversa do desafio tem um botão no topo e avisa quantas mensagens estão por ler.",
+      "No ranking, as equipas que podes desafiar ficam marcadas e os motivos já não se repetem em cada linha.",
+      "O perfil está dividido em separadores: Dados, Cromo, Alertas, Horários e Conta.",
+      "Desafios mais simples: o essencial primeiro, adversários em linhas curtas e regras recolhidas.",
+      "O menu de baixo tem cinco botões; o perfil abre pela tua fotografia.",
+      "Os cartões de jogador aparecem seis de cada vez, com pesquisa.",
+      "Texto maior no telemóvel.",
+      "Organização: o Resumo já não pede papéis para uma semana em que a jornada anterior continua, e deixa de listar jornadas já ultrapassadas.",
+    ],
+  },
   {
     version: "3.1.3",
     date: "2026-12-23",

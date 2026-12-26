@@ -22,18 +22,15 @@ export async function switchWorkspace(
   await page.goto(workspace === "admin" ? "/admin" : "/inicio");
 }
 
-/** Secondary tools are intentionally tucked away until an admin needs them. */
+/** The tools are in the sidebar; on phones, behind "Ferramentas". */
 export async function openAdminSection(page: Page, label: string) {
   const nav = page.getByRole("navigation", {
     name: "Secções da administração",
   });
-  const search = nav.getByRole("searchbox", {
-    name: "Procurar ferramenta de administração",
-  });
-  const toggle = nav.getByRole("button", { name: /^Mais ferramentas/ });
-  await expect(toggle).toBeVisible();
-  if ((await toggle.getAttribute("aria-expanded")) !== "true")
-    await toggle.click();
-  await search.fill("");
+  const sheet = page.getByRole("button", { name: "Ferramentas", exact: true });
+  await expect(nav.or(sheet).first()).toBeVisible();
+  if (!(await nav.isVisible())) await sheet.click();
+  for (const group of await nav.locator("details:not([open]) > summary").all())
+    await group.click();
   await nav.getByRole("button", { name: label, exact: true }).click();
 }

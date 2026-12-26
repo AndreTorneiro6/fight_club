@@ -17,7 +17,7 @@ test("global search supports Ctrl/Cmd K, direct admin tabs and role-safe results
     .getByRole("button", { name: "Saltar visita" })
     .click();
   await expect(
-    page.getByRole("searchbox", { name: "Pesquisa global", exact: true }),
+    page.getByRole("button", { name: /^Abrir pesquisa/ }),
   ).toBeVisible();
   await page.keyboard.press("Control+k");
   const dialog = page.getByRole("dialog", {
@@ -54,14 +54,13 @@ test("global search supports Ctrl/Cmd K, direct admin tabs and role-safe results
   await expect(
     page.getByRole("heading", { name: "Bloco de ideias", exact: true }),
   ).toBeVisible();
-  await page
-    .getByRole("searchbox", { name: "Pesquisa global", exact: true })
+  await page.getByRole("button", { name: /^Abrir pesquisa/ })
     .click();
   await expect(dialog).toBeVisible();
   await input.press("Escape");
   await expect(dialog).not.toBeVisible();
   await expect(
-    page.getByRole("searchbox", { name: "Pesquisa global", exact: true }),
+    page.getByRole("button", { name: /^Abrir pesquisa/ }),
   ).toBeFocused();
   const state = await (await page.request.get("/api/league")).json();
   const player = state.players.find(
@@ -94,7 +93,7 @@ test("global search supports Ctrl/Cmd K, direct admin tabs and role-safe results
   );
   await switchWorkspace(page, "player");
   await expect(
-    page.getByRole("searchbox", { name: "Pesquisa global", exact: true }),
+    page.getByRole("button", { name: /^Abrir pesquisa/ }),
   ).toBeVisible();
   await page.keyboard.press("Control+k");
   await expect(dialog).toBeVisible();
@@ -149,7 +148,7 @@ test("iPhone-sized layout keeps header, dialogs and touch controls inside simula
     name: "Menu principal",
     exact: true,
   });
-  const buttons = nav.locator("a");
+  const buttons = nav.locator("a, button");
   for (let i = 0; i < (await buttons.count()); i++) {
     const box = await buttons.nth(i).boundingBox();
     if (box) {
@@ -157,8 +156,7 @@ test("iPhone-sized layout keeps header, dialogs and touch controls inside simula
       expect(box.y + box.height).toBeLessThanOrEqual(844 - 34);
     }
   }
-  await page
-    .getByRole("searchbox", { name: "Pesquisa global", exact: true })
+  await page.getByRole("button", { name: /^Abrir pesquisa/ })
     .click();
   const dialog = page.getByRole("dialog", {
     name: "Pesquisar na app",
