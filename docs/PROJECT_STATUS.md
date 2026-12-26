@@ -1,3 +1,15 @@
+## 3.2.1 — live, 26 December 2026
+
+Deployed from `deploy` commit 447cabd by GitHub Actions run 52009250415 (checks about 14 minutes, deploy about 2.5); `/api/health` returned ok afterwards.
+
+- Jogadores on phones: player cards instead of a sideways table, one search box, filters in a scrolling row, import/export folded. Gerir jornada: help and possible opponents open on tap.
+- Screens moved unchanged from `components/application.tsx` (9298 to 6428 lines) into `components/screens/` and `components/admin/players.tsx`.
+- Phone top bar fixed: with the chat button showing, controls were pushed off screen at 320 and 390px. Admin player-view header, Gerir jornada role buttons and Jogadores actions now fit or are 44px.
+- Three repeated fixed colours in `globals.css` are named variables with the same values. Making colours follow themes is not done (needs a visual decision).
+- Outdated browser tests updated; every e2e spec file, including all of `league.spec.ts`, is now in `deploy.yml` (job timeout raised 20 to 35 minutes). Full local run: typecheck, 779 unit tests, build, all browser steps passed.
+- `league.spec.ts` passed three runs in a row; one earlier `ECONNRESET` was seen, so it may occasionally flake.
+- Not looked into: whether the four weekly admin tools overlap. Not tried on a real phone.
+
 ## Version 3.2.0 — LIVE verified, 26 December 2026
 
 - GitHub Actions run 51970963448 (`3b216b2` on `deploy`) succeeded; public health returned ok.
