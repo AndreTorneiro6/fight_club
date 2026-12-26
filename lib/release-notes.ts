@@ -1,6 +1,16 @@
 /** Every release increments package.json and adds an immutable entry here. */
-export const applicationVersion = "3.2.0";
+export const applicationVersion = "3.2.1";
 export const releaseNotes = [
+  {
+    version: "3.2.1",
+    date: "2026-12-26",
+    title: "Melhor no telemóvel",
+    changes: [
+      "No telemóvel, os botões do topo já não saem do ecrã quando há conversa de um desafio.",
+      "Na administração, cada jogador aparece num cartão no telemóvel, com uma só pesquisa e a importação e exportação recolhidas.",
+      "Em Gerir jornada, a explicação e os adversários possíveis abrem ao toque, e os botões são maiores.",
+    ],
+  },
   {
     version: "3.2.0",
     date: "2026-12-26",

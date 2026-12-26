@@ -578,17 +578,20 @@ export function WeeklyRoles({
           );
         })}
       {admin && (
-        <p>
-          Ataque: só pode desafiar. Defesa: aguarda um desafio. Combo: pode
-          desafiar e ser desafiada. A primeira equipa defende; a última ataca.
-        </p>
-      )}
-      {admin && lockedContext && (
-        <p className="inset">
-          Gera uma proposta, revê o ataque e a defesa de cada dupla e usa
-          «Publicar papéis» no fim. Para preparar sem avisar os jogadores,
-          guarda o rascunho.
-        </p>
+        <details>
+          <summary>Como funciona</summary>
+          <p>
+            Ataque: só pode desafiar. Defesa: aguarda um desafio. Combo: pode
+            desafiar e ser desafiada. A primeira equipa defende; a última ataca.
+          </p>
+          {lockedContext && (
+            <p>
+              Gera uma proposta, revê o ataque e a defesa de cada dupla e usa
+              «Publicar papéis» no fim. Para preparar sem avisar os jogadores,
+              guarda o rascunho.
+            </p>
+          )}
+        </details>
       )}
       {admin && s.divisions.some((d) => usesManagedCompetition(s, d._id)) && (
         <p>

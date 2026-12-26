@@ -15,14 +15,17 @@ export default function DataRows<T>({
   children,
   label = "tabela",
   compact = false,
+  initialSearch = "",
 }: {
   data: T[];
   searchText: (row: T) => string;
   children: (rows: T[]) => ReactNode;
   label?: string;
   compact?: boolean;
+  initialSearch?: string;
 }) {
-  const [globalFilter, setGlobalFilter] = useState("");
+  const [globalFilter, setGlobalFilter] = useState(initialSearch);
+  useEffect(() => setGlobalFilter(initialSearch), [initialSearch]);
   const columns = useMemo(
     () => [{ id: "search", accessorFn: searchText }],
     [searchText],

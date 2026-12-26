@@ -1,255 +1,190 @@
 "use client";
-import { LEAGUE_COOKIE, hasWomenDivisions } from "@/lib/league";
+import { LEAGUE_COOKIE,hasWomenDivisions } from "@/lib/league";
 import { matchdayWeekLabel } from "@/lib/matchday";
 import {
-  isDraftMatchup,
-  isWaitingMatchup,
-  playerMandatoryMatchups,
+isDraftMatchup,
+isWaitingMatchup
 } from "@/lib/mandatory-matchups";
-import { canBeChallenged, canChallenge } from "@/lib/weekly-role-rules";
+import { canBeChallenged,canChallenge } from "@/lib/weekly-role-rules";
 import {
-  adminMatchmakingEnabled,
-  ADMIN_MATCHMAKING_MESSAGE,
+adminMatchmakingEnabled
 } from "@/lib/weekly-matchmaking-mode";
 import {
-  manualMatchmakingWeeks,
-  manualPairingReason,
+manualMatchmakingWeeks,
+manualPairingReason,
 } from "@/lib/manual-week-matchups";
 import { notificationTarget } from "@/lib/notification-link";
 import { matchFrozenUntil } from "@/lib/match-freeze";
-import { OriginalTitleArt } from "./original-title-art";
-import { FrozenMatchNotice } from "./frozen-match";
-import frozenStyles from "./frozen-match.module.css";
-import { TeamWorkspace, AdminEntrySongs } from "./team-space";
-import { LiveMatchScore, LiveMatchScoreEditor } from "./live-match-score";
-import { matchOrder, matchStart } from "@/lib/match-order";
+import { OriginalTitleArt } from "@/components/original-title-art";
+import { FrozenMatchNotice } from "@/components/frozen-match";
+import frozenStyles from "@/components/frozen-match.module.css";
+import { AdminEntrySongs } from "@/components/team-space";
+import { LiveMatchScore,LiveMatchScoreEditor } from "@/components/live-match-score";
+import { matchOrder,matchStart } from "@/lib/match-order";
 import { canRecordOfficialResult } from "@/lib/result-readiness";
-import ChallengeChat from "./challenge-chat";
-import MatchCalendarActions from "./match-calendar-actions";
-import { weeklyPublishedAt } from "@/lib/weekly-publication";
-import AdminRoundTransition from "./admin-round-transition";
+import ChallengeChat from "@/components/challenge-chat";
+import MatchCalendarActions from "@/components/match-calendar-actions";
+import AdminRoundTransition from "@/components/admin-round-transition";
 import {
-  teamPosition,
-  challengeSide,
-  challengeRepresentative,
-  challengeMemberIds,
-  challengeParticipants,
-  challengeTeamName,
+teamPosition,
+challengeSide,
+challengeRepresentative,challengeTeamName
 } from "@/lib/team-competition";
-import NotificationEventIcon from "./notification-event-icon";
-import MatchCardExport from "./match-card-export";
-import AdminChangelog from "./admin-changelog";
+import NotificationEventIcon from "@/components/notification-event-icon";
+import MatchCardExport from "@/components/match-card-export";
+import AdminChangelog from "@/components/admin-changelog";
 import { applicationVersion } from "@/lib/release-notes";
-import TitleFights from "./title-fights";
+import TitleFights from "@/components/title-fights";
 import { isTitleMatch } from "@/lib/title-matches";
-import { divisionLeague, leagueLabel, matchesLeague } from "@/lib/league";
-import ChallengeOriginLabel from "./challenge-origin";
-import { challengeOrigin, challengeOriginLabels } from "@/lib/challenge-origin";
-import AdminOverview from "./admin-overview";
-import AdminWeekWorkspace from "./admin-week-workspace";
-import ChallengeOpeningCountdown from "./challenge-opening-countdown";
+import { leagueLabel } from "@/lib/league";
+import ChallengeOriginLabel from "@/components/challenge-origin";
+import { challengeOrigin,challengeOriginLabels } from "@/lib/challenge-origin";
+import AdminOverview from "@/components/admin-overview";
+import AdminWeekWorkspace from "@/components/admin-week-workspace";
+import ChallengeOpeningCountdown from "@/components/challenge-opening-countdown";
 import { challengeDistance } from "@/lib/challenge-distance";
 import { initialAgendaWeek } from "@/lib/game-agenda";
-import { firstCompetitionWeek, seasonWeek } from "@/lib/competition-calendar";
+import { firstCompetitionWeek,seasonWeek } from "@/lib/competition-calendar";
 import {
-  SetScoreFields,
-  SetScoreDisplay,
-  setScoresFromForm,
-} from "./set-score-fields";
-import AdminPlacement from "./admin-placement";
-import AdminSimulation from "./admin-simulation";
+SetScoreFields,
+SetScoreDisplay,
+setScoresFromForm,
+} from "@/components/set-score-fields";
+import AdminPlacement from "@/components/admin-placement";
+import AdminSimulation from "@/components/admin-simulation";
 import {
-  adminOnlyRoutes,
-  managementLinks,
-  playerLinks,
-  isManagementRoute,
-  spectatorLinks,
-  spectatorRoutes,
+adminOnlyRoutes,
+managementLinks,
+playerLinks,
+isManagementRoute,
+spectatorLinks,
+spectatorRoutes,
 } from "@/lib/workspace-routes";
 import {
-  Suspense,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type FormEvent,
-  type ReactNode,
+Suspense,
+useCallback,
+useEffect,
+useRef,
+useState,
+type FormEvent
 } from "react";
-import { rankingEntries, teamMembers, teamName } from "@/lib/ranking-groups";
+import { rankingEntries,teamMembers,teamName } from "@/lib/ranking-groups";
 import { usesManagedCompetition } from "@/lib/competition-mode";
-import DataRows from "./data-rows";
+import DataRows from "@/components/data-rows";
 import { teamRecord } from "@/lib/ranking-groups";
-import { useLeagueUpdates } from "./use-league-updates";
-import AdminTeamRanking from "./admin-team-ranking";
-import MatchdayGenerator from "./matchday-generator";
-import AppGuide, { FirstVisitWalkthrough } from "./app-guide";
-import MobileApp, { PlayerAppRegistration } from "./mobile-app";
-import { ThemeButton } from "./theme-selector";
+import { useLeagueUpdates } from "@/components/use-league-updates";
+import AdminTeamRanking from "@/components/admin-team-ranking";
+import MatchdayGenerator from "@/components/matchday-generator";
+import AppGuide,{ FirstVisitWalkthrough } from "@/components/app-guide";
+import { PlayerAppRegistration } from "@/components/mobile-app";
+import { ThemeButton } from "@/components/theme-selector";
 import {
-  DeliveryStatus,
-  NotificationSettings,
-  PushNotificationSettings,
-  restorePush,
-  signOut,
-} from "./notification-settings";
-import CourtAvailability from "./court-availability";
-import { StickerAlbum } from "./sticker-album";
-import { SeasonOverview, SeasonEditor } from "./season-overview";
-import AdminNavigation from "./admin-navigation";
-import AdminNotes from "./admin-notes";
-import AdminCoins from "./admin-coins";
-import AdminClubPhotos from "./admin-club-photos";
-import AdminCoinShortcut from "./admin-coin-shortcut";
-import AdminMatchVoting from "./admin-match-voting";
-import AdminGamification from "./admin-gamification";
-import MyCromo from "./my-cromo";
-import { AdminSponsors, SponsorPage, PrizeSponsor } from "./sponsors";
-import { AdminPlayerCards } from "./player-attributes";
-import WorkspaceChoice, { WorkspaceSwitcher } from "./workspace-choice";
-import { PlayerCards } from "./player-cards";
-import { EngagementAdmin } from "./prediction-center";
+DeliveryStatus,
+NotificationSettings,
+PushNotificationSettings,
+restorePush,
+signOut,
+} from "@/components/notification-settings";
+import CourtAvailability from "@/components/court-availability";
+import { StickerAlbum } from "@/components/sticker-album";
+import AdminNavigation from "@/components/admin-navigation";
+import AdminNotes from "@/components/admin-notes";
+import AdminCoins from "@/components/admin-coins";
+import AdminClubPhotos from "@/components/admin-club-photos";
+import AdminCoinShortcut from "@/components/admin-coin-shortcut";
+import AdminMatchVoting from "@/components/admin-match-voting";
+import AdminGamification from "@/components/admin-gamification";
+import { AdminSponsors,SponsorPage } from "@/components/sponsors";
+import { AdminPlayerCards } from "@/components/player-attributes";
+import WorkspaceChoice,{ WorkspaceSwitcher } from "@/components/workspace-choice";
+import { PlayerCards } from "@/components/player-cards";
+import { EngagementAdmin } from "@/components/prediction-center";
 import {
-  CompetitionMatchmaking,
-  PlayerCompetition,
-} from "./competition-matchmaking";
-import AdminPayments, {
-  MembershipPaymentControl,
-  CourtPaymentDetails,
-} from "./admin-payments";
+CompetitionMatchmaking,
+PlayerCompetition,
+} from "@/components/competition-matchmaking";
+import AdminPayments,{
+CourtPaymentDetails
+} from "@/components/admin-payments";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { adminTabs, adminTabTitle } from "@/lib/admin-sections";
-import GlobalSearch from "./global-search";
+import { useRouter,useSearchParams } from "next/navigation";
+import { adminTabs,adminTabTitle } from "@/lib/admin-sections";
+import GlobalSearch from "@/components/global-search";
 import {
-  ClipboardList,
-  ArrowDown,
-  ArrowLeft,
-  ArrowRight,
-  ArrowUp,
-  Bell,
-  CalendarDays,
-  Check,
-  ChevronRight,
-  ChevronDown,
-  CirclePause,
-  CirclePlay,
-  Ellipsis,
-  KeyRound,
-  MailPlus,
-  Pencil,
-  Snowflake,
-  UserRoundCheck,
-  UserRoundMinus,
-  Trash2,
-  Clock3,
-  Crown,
-  Download,
-  Eye,
-  EyeOff,
-  Flame,
-  History,
-  Home,
-  LogOut,
-  Menu,
-  Medal,
-  MessageCircle,
-  Plus,
-  Search,
-  Settings2,
-  Shield,
-  Star,
-  Swords,
-  Sword,
-  Gift,
-  BookOpen,
-  Target,
-  Trophy,
-  Users,
-  UserRound,
-  X,
-  Zap,
+ClipboardList,
+ArrowDown,
+ArrowLeft,
+ArrowRight,
+ArrowUp,
+Bell,
+CalendarDays,
+Check,
+ChevronRight,Clock3,
+Crown,
+Download,
+Eye,
+EyeOff,Home,
+LogOut,
+Menu,
+Medal,
+MessageCircle,
+Plus,Shield,Swords,
+Sword,
+Gift,
+BookOpen,
+Target,
+Trophy,
+Users,
+UserRound,
+X
 } from "lucide-react";
 import {
-  activeChallenges,
-  limitChallenges,
-  canRefuse,
-  challengeReason,
-  compatibleStarts,
-  effectiveStatus,
-  fmtDate,
-  fmtTime,
-  involves,
-  terminal,
-  playLimit,
+canRefuse,
+challengeReason,
+compatibleStarts,
+effectiveStatus,
+fmtDate,
+fmtTime,
+involves,
+terminal,
+playLimit
 } from "@/lib/rules";
 import {
-  defaultSettings,
-  statusLabels,
-  type Challenge,
-  type LeagueType,
-  type Slot,
-  type Player,
-  type Settings,
-  type View,
+statusLabels,
+type Challenge,
+type LeagueType,
+type Slot,
+type Player,type View
 } from "@/lib/types";
 import {
-  WeeklyRoles,
-  WeeklyBadge,
-  WeekNavigation,
-  WeeklyQueueNotice,
-} from "./weekly-controls";
-import { ClubRegulation } from "./club-regulation";
+WeeklyRoles,
+WeeklyBadge,
+WeekNavigation,
+WeeklyQueueNotice,
+} from "@/components/weekly-controls";
 import { weeklyRoleName } from "@/lib/weekly-role-rules";
 import {
-  challengeChats,
-  challengeOptions,
-  unreadChat,
+challengeChats,
+challengeOptions,
+unreadChat,
 } from "@/lib/challenge-options";
 import {
-  weeklyWindow,
-  weeklyRole,
-  weeklyPriority,
-  weeklyChallengePriority,
-  weeklyTeamCommitment,
-  weeklyTeamCommitmentMessage,
-  weeklyPendingReceived,
-  weeklyChallengeWeek,
-  weeklyOpeningAt,
-  frozenRanking,
+weeklyWindow,
+weeklyRole,weeklyChallengePriority,weeklyPendingReceived,
+weeklyChallengeWeek
 } from "@/lib/weekly";
 import {
-  clubDateTime,
-  clubDay,
-  initialProposals,
-  clubWeek,
-  addClubDays,
+clubDateTime,
+clubDay,
+initialProposals,
+clubWeek,
+addClubDays,
 } from "@/lib/calendar";
+import { request,Avatar,DivisionBadge,Status,Empty,Section,Heading,teamPlayerStats,Modal,Actions,uploadPhoto } from "@/components/screens/shared";
+import { Profile } from "@/components/screens/profile";
+import { AdminPlayers,AdminPartners } from "@/components/admin/players";
+import { Rules,Courts,Champions,Seasons,Statistics,LeagueInformation } from "@/components/screens/league-pages";
 
-async function request(
-  url: string,
-  body?: unknown,
-  headers?: Record<string, string>,
-) {
-  const res = await fetch(
-    url,
-    body instanceof FormData
-      ? { method: "POST", body }
-      : body
-        ? {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(body),
-          }
-        : { cache: "no-store", headers },
-  );
-  const data = await res.json();
-  if (!res.ok)
-    throw Object.assign(
-      new Error(data.error ?? "Não foi possível concluir a operação."),
-      { status: res.status },
-    );
-  return data;
-}
 function Logo({ leagueType }: { leagueType?: "men" | "women" | null }) {
   return (
     <div className="logo">
@@ -269,104 +204,7 @@ function Logo({ leagueType }: { leagueType?: "men" | "women" | null }) {
     </div>
   );
 }
-function Avatar({ p, large = false }: { p?: Player; large?: boolean }) {
-  return p?.photo ? (
-    <img
-      className={`avatar ${large ? "large" : ""}`}
-      src={p.photo}
-      alt={p.name}
-    />
-  ) : (
-    <span className={`avatar ${large ? "large" : ""}`}>
-      {p?.name
-        .split(" ")
-        .map((n) => n[0])
-        .slice(0, 2)
-        .join("") ?? "FC"}
-    </span>
-  );
-}
-function DivisionBadge({ s, id }: { s: View; id: string }) {
-  const d = s.divisions.find((d) => d._id === id);
-  if (!d) return <span className="badge">Sem divisão</span>;
-  return (
-    <span className={`badge ${d.code === "ouro" ? "gold" : d.code}`}>
-      <Medal size={12} />
-      {d.name.toUpperCase()}
-    </span>
-  );
-}
-function Status({ c }: { c: Challenge }) {
-  const status = effectiveStatus(c);
-  return (
-    <span className={`badge status-${status}`}>
-      <span className="dot" style={{ background: "currentColor" }} />
-      {statusLabels[status]}
-    </span>
-  );
-}
-function Empty({ text, children }: { text: string; children?: ReactNode }) {
-  return (
-    <div className="empty">
-      <Swords size={30} />
-      <p>{text}</p>
-      {children}
-    </div>
-  );
-}
-function Section({
-  title,
-  right,
-  children,
-  className = "",
-}: {
-  title: string;
-  right?: ReactNode;
-  children: ReactNode;
-  className?: string;
-}) {
-  return (
-    <section className={`panel ${className}`}>
-      <div className="section-head">
-        <h2>{title}</h2>
-        {right}
-      </div>
-      {children}
-    </section>
-  );
-}
-function Heading({
-  eyebrow,
-  title,
-  description,
-  right,
-}: {
-  eyebrow: string;
-  title: string;
-  description: string;
-  right?: ReactNode;
-}) {
-  return (
-    <div className="page-heading">
-      <div>
-        <div className="eyebrow gold">{eyebrow}</div>
-        <h1>{title}</h1>
-        <p>{description}</p>
-      </div>
-      {right}
-    </div>
-  );
-}
-function teamPlayerStats(s: View, p: Player) {
-  const record = teamRecord(s.challenges, teamMembers(s.players, p._id));
-  return {
-    ...p,
-    wins: record.wins,
-    losses: record.losses,
-    challengesWon: record.wins,
-    challengesLost: record.losses,
-  };
-}
+
 function Trend({ p }: { p: Pick<Player, "position" | "previousPosition"> }) {
   const diff = p.previousPosition - p.position;
   return (
@@ -390,78 +228,7 @@ function Trend({ p }: { p: Pick<Player, "position" | "previousPosition"> }) {
     </span>
   );
 }
-function Modal({
-  title,
-  close,
-  children,
-}: {
-  title: string;
-  close: () => void;
-  children: ReactNode;
-}) {
-  const ref = useRef<HTMLDivElement>(null);
-  const closeRef = useRef(close);
-  useEffect(() => {
-    closeRef.current = close;
-  }, [close]);
-  // Focus and keyboard trapping belong to this dialog's lifetime, not form edits.
-  useEffect(() => {
-    const previous = document.activeElement as HTMLElement;
-    const old = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    ref.current
-      ?.querySelector<HTMLElement>("button,input,select,textarea")
-      ?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeRef.current();
-      if (e.key === "Tab") {
-        const els = ref.current?.querySelectorAll<HTMLElement>(
-          "button:not(:disabled),input,select,textarea,a[href]",
-        );
-        if (!els?.length) return;
-        const first = els[0],
-          last = els[els.length - 1];
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault();
-          last.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault();
-          first.focus();
-        }
-      }
-    };
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.body.style.overflow = old;
-      document.removeEventListener("keydown", onKey);
-      previous?.focus();
-    };
-  }, []);
-  return (
-    <div
-      className="modal-backdrop"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) close();
-      }}
-    >
-      <div
-        ref={ref}
-        className="modal"
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-      >
-        <div className="section-head">
-          <h2>{title}</h2>
-          <button className="icon-button" onClick={close} aria-label="Fechar">
-            <X size={20} />
-          </button>
-        </div>
-        {children}
-      </div>
-    </div>
-  );
-}
+
 const nav = [
   { path: "inicio", label: "Início", icon: Home },
   { path: "ranking", label: "Ranking", icon: Medal },
@@ -470,10 +237,12 @@ const nav = [
   { path: "apostas", label: "Apostas", icon: Target },
   { path: "perfil", label: "Perfil", icon: UserRound },
 ];
+
 const menuLabel = (n: { path: string; label: string }, chats: number) =>
   n.path === "desafios" && chats
     ? `${n.label}, ${unreadLabel(chats)}`
     : undefined;
+
 function MenuCount({ path, count }: { path: string; count: number }) {
   return path === "desafios" && count > 0 ? (
     <span className="notification-count" aria-hidden="true">
@@ -481,14 +250,6 @@ function MenuCount({ path, count }: { path: string; count: number }) {
     </span>
   ) : null;
 }
-type Actions = {
-  chatConnection?: "connecting" | "live" | "reconnecting";
-  s: View;
-  run: (cmd: unknown, message?: string) => Promise<any>;
-  busy: boolean;
-  notify: (text: string, bad?: boolean) => void;
-  refresh: () => Promise<void>;
-};
 
 export function Application({
   route,
@@ -1876,10 +1637,13 @@ function Dashboard(a: Actions) {
     </>
   );
 }
+
 /** The official jornadas page is empty until a competition has rounds. */
 const hasOfficialRounds = (s: View) => !!s.competitionRounds?.length;
+
 const unreadLabel = (n: number) =>
   n === 1 ? "1 mensagem nova" : `${n} mensagens novas`;
+
 /** The home answer to "who can I challenge?". */
 function WhoToChallenge({ s, player: p }: { s: View; player: Player }) {
   if (p.spectator) return null;
@@ -1948,6 +1712,7 @@ function WhoToChallenge({ s, player: p }: { s: View; player: Player }) {
     </div>
   );
 }
+
 function Versus({ s, c }: { s: View; c: Challenge }) {
   return (
     <div className="versus">
@@ -1980,6 +1745,7 @@ function Versus({ s, c }: { s: View; c: Challenge }) {
     </div>
   );
 }
+
 /** The first `limit` teams, or the `limit` teams around one player. */
 function rankingWindow(
   s: View,
@@ -1993,6 +1759,7 @@ function rankingWindow(
   const start = Math.max(0, Math.min(at - 2, teams - limit));
   return [start, start + limit];
 }
+
 function RankingTable({
   s,
   run,
@@ -2214,6 +1981,7 @@ function RankingTable({
     </>
   );
 }
+
 function Rankings(a: Actions) {
   const { s } = a,
     p = s.players.find((p) => p._id === s.actor.playerId)!,
@@ -2263,6 +2031,7 @@ function Rankings(a: Actions) {
     </>
   );
 }
+
 function ChallengeCard({ s, c }: { s: View; c: Challenge }) {
   const unread = unreadChat(s, s.actor.playerId, c._id).length;
   const name = (id: string) => challengeTeamName(c, id, s.players);
@@ -2329,6 +2098,7 @@ function ChallengeCard({ s, c }: { s: View; c: Challenge }) {
     </div>
   );
 }
+
 function Challenges(a: Actions) {
   const { s } = a,
     [filter, setFilter] = useState(s.actor.role === "admin" ? "all" : "active"),
@@ -3149,6 +2919,7 @@ function ChallengeDetail(a: Actions & { id: string }) {
     </>
   );
 }
+
 function WeeklySuggestions({ s, run, c, busy }: Actions & { c: Challenge }) {
   const windows = s.availability.filter((x) => x.playerId === s.actor.playerId),
     suggestions: { start: string; end: string }[] = [];
@@ -3206,6 +2977,7 @@ function WeeklySuggestions({ s, run, c, busy }: Actions & { c: Challenge }) {
     </details>
   ) : null;
 }
+
 function AdminChallenge(a: Actions & { c: Challenge }) {
   const { s, run, c, busy } = a;
   const [assign, setAssign] = useState(false);
@@ -3450,6 +3222,7 @@ function AdminChallenge(a: Actions & { c: Challenge }) {
     </div>
   );
 }
+
 function Games(a: Actions) {
   const { s } = a;
   const [all, setAll] = useState(true);
@@ -3594,6 +3367,7 @@ function Games(a: Actions) {
     </>
   );
 }
+
 function Notifications({ s, run, busy }: Actions) {
   return (
     <>
@@ -3767,20 +3541,6 @@ function Notifications({ s, run, busy }: Actions) {
   );
 }
 
-async function uploadPhoto(file: File) {
-  const form = new FormData();
-  form.set("photo", file);
-  return (await request("/api/photos/upload", form)).url as string;
-}
-const weekdays = [
-  "Domingo",
-  "Segunda-feira",
-  "Terça-feira",
-  "Quarta-feira",
-  "Quinta-feira",
-  "Sexta-feira",
-  "Sábado",
-];
 function SpectatorProfile({ s, run, busy, notify }: Actions) {
   const p = s.players.find((p) => p._id === s.actor.playerId)!;
   const [photo, setPhoto] = useState(p.photo);
@@ -3854,445 +3614,6 @@ function SpectatorProfile({ s, run, busy, notify }: Actions) {
       </Section>
       <ThemeButton />
     </>
-  );
-}
-
-const profileTabs = [
-  ["dados", "Dados"],
-  ["cromo", "Cromo"],
-  ["alertas", "Alertas"],
-  ["horarios", "Horários"],
-  ["conta", "Conta"],
-] as const;
-function Profile(a: Actions) {
-  const { s, run, busy, notify } = a,
-    p = s.players.find((p) => p._id === s.actor.playerId)!,
-    [photo, setPhoto] = useState(p.photo),
-    [windows, setWindows] = useState(
-      s.availability
-        .filter((w) => w.playerId === p._id)
-        .map(({ weekday, start, end }) => ({ weekday, start, end })),
-    );
-  const [tab, setTab] = useState("dados");
-  useEffect(() => {
-    const id = location.hash.slice(1);
-    if (profileTabs.some(([name]) => name === id)) setTab(id);
-  }, []);
-  return (
-    <>
-      <Heading
-        eyebrow="O TEU PERFIL"
-        title="Pronto para competir"
-        description="Mantém o perfil atualizado e facilita a marcação dos teus jogos."
-      />
-      <Link className="button" href="/ajuda">
-        <BookOpen size={17} /> Como usar a app · Guia passo a passo
-      </Link>
-      <div className="tabs profile-tabs" role="tablist" aria-label="Perfil">
-        {profileTabs.map(([id, label]) => (
-          <button
-            key={id}
-            role="tab"
-            aria-selected={tab === id}
-            className={tab === id ? "active" : ""}
-            onClick={() => {
-              setTab(id);
-              history.replaceState(null, "", "#" + id);
-            }}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-      <div hidden={tab !== "dados"}>
-        <TeamWorkspace s={s} run={run} busy={busy} />
-      </div>
-      <div className="stack">
-        <div className="stack" hidden={tab !== "dados"}>
-          <Section
-            title="Dados do jogador"
-            right={<DivisionBadge s={s} id={p.divisionId} />}
-          >
-            <form
-              onSubmit={async (e) => {
-                e.preventDefault();
-                await run(
-                  {
-                    type: "profile.save",
-                    ...Object.fromEntries(new FormData(e.currentTarget)),
-                    photo,
-                  },
-                  "Perfil atualizado.",
-                );
-              }}
-            >
-              <div className="row">
-                <Avatar p={{ ...p, photo }} large />
-                <label className="flex-1">
-                  Fotografia · JPG, PNG ou WebP até 2 MB
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    onChange={async (e) => {
-                      const file = e.target.files?.[0];
-                      if (file)
-                        try {
-                          setPhoto(await uploadPhoto(file));
-                        } catch (e) {
-                          notify((e as Error).message, true);
-                        }
-                    }}
-                  />
-                </label>
-              </div>
-              <label>
-                Nome
-                <input
-                  name="name"
-                  defaultValue={p.name}
-                  required
-                  minLength={2}
-                />
-              </label>
-              <div className="form-grid">
-                <label>
-                  Email
-                  <input value={p.email} readOnly />
-                </label>
-                <label>
-                  Telefone
-                  <input
-                    key={p.phone}
-                    name="phone"
-                    defaultValue={p.phone}
-                    maxLength={40}
-                  />
-                </label>
-                <label>
-                  Parceiro atual
-                  <input name="partner" value={p.partner} readOnly />
-                </label>
-                <label>
-                  Número de jogador
-                  <input value={"#" + p.number} readOnly />
-                </label>
-              </div>
-              <label>
-                Alcunha no cromo
-                <input
-                  name="cardNickname"
-                  defaultValue={p.cardNickname}
-                  maxLength={40}
-                />
-              </label>
-              <label>
-                Slogan no cromo
-                <input
-                  name="cardSlogan"
-                  defaultValue={p.cardSlogan}
-                  maxLength={100}
-                />
-              </label>
-              <button className="primary" disabled={busy}>
-                Guardar perfil
-              </button>
-            </form>
-          </Section>
-        </div>
-        <div className="stack" hidden={tab !== "cromo"}>
-          {(s.actor.role === "admin" ||
-            (p.status === "active" &&
-              !p.spectator &&
-              !p.awaitingApproval &&
-              !p.registrationRejectedAt)) && (
-            <Section title="O meu cromo">
-              <MyCromo state={s} run={run} busy={busy} />
-            </Section>
-          )}
-        </div>
-        <div className="stack" hidden={tab !== "alertas"}>
-          <Section title="App dos jogadores">
-            <MobileApp />
-          </Section>
-          <Section title="Notificações no telemóvel">
-            <PushNotificationSettings userId={s.actor.userId} />
-          </Section>
-          <Section title="Email e WhatsApp">
-            <NotificationSettings
-              key={JSON.stringify([p.phone, p.notificationPreferences])}
-              player={p}
-              leagueEmailsEnabled={s.settings[0].leagueEmailsEnabled === true}
-              busy={busy}
-              save={(input) => run(input, "Preferências de alertas guardadas.")}
-            />
-          </Section>
-        </div>
-        <div className="stack" hidden={tab !== "horarios"}>
-          <Section title="Disponibilidade semanal">
-            <div className="stack">
-              <p style={{ fontSize: 12 }}>
-                Estes horários ajudam a propor janelas para os desafios. Usa o
-                fuso horário do teu dispositivo.
-              </p>
-              {[1, 2, 3, 4, 5, 6, 0].map((day) => (
-                <div key={day} className="stack gap-sm">
-                  <div className="row between">
-                    <strong style={{ fontSize: 12 }}>{weekdays[day]}</strong>
-                    <button
-                      className="small"
-                      onClick={() =>
-                        setWindows([
-                          ...windows,
-                          { weekday: day, start: "18:00", end: "22:00" },
-                        ])
-                      }
-                    >
-                      <Plus size={12} />
-                      Janela
-                    </button>
-                  </div>
-                  {windows.map((w, i) =>
-                    w.weekday === day ? (
-                      <div className="availability-row" key={i}>
-                        <small>Disponível</small>
-                        <input
-                          aria-label={`Início ${weekdays[day]}`}
-                          type="time"
-                          value={w.start}
-                          onChange={(e) =>
-                            setWindows(
-                              windows.map((x, j) =>
-                                i === j ? { ...x, start: e.target.value } : x,
-                              ),
-                            )
-                          }
-                        />
-                        <input
-                          aria-label={`Fim ${weekdays[day]}`}
-                          type="time"
-                          value={w.end}
-                          onChange={(e) =>
-                            setWindows(
-                              windows.map((x, j) =>
-                                i === j ? { ...x, end: e.target.value } : x,
-                              ),
-                            )
-                          }
-                        />
-                        <button
-                          className="icon-button"
-                          aria-label="Remover janela"
-                          onClick={() =>
-                            setWindows(windows.filter((_, j) => i !== j))
-                          }
-                        >
-                          <X size={13} />
-                        </button>
-                      </div>
-                    ) : null,
-                  )}
-                  {!windows.some((w) => w.weekday === day) && (
-                    <small>Indisponível</small>
-                  )}
-                </div>
-              ))}
-              <button
-                className="primary"
-                disabled={busy}
-                onClick={() =>
-                  run(
-                    { type: "availability.save", windows },
-                    "Disponibilidade guardada.",
-                  )
-                }
-              >
-                Guardar disponibilidade
-              </button>
-            </div>
-          </Section>
-          <Section title="Férias e indisponibilidade">
-            <div className="stack">
-              {s.exceptions
-                .filter((x) => x.playerId === p._id)
-                .map((x) => (
-                  <div className="slot" key={x._id}>
-                    <div>
-                      {fmtDate(x.from)} → {fmtDate(x.to)}
-                      <p>
-                        {x.vacation ? "Férias · ranking congelado · " : ""}
-                        {x.note}
-                      </p>
-                    </div>
-                    <button
-                      className="icon-button"
-                      aria-label="Remover exceção"
-                      onClick={() =>
-                        run(
-                          { type: "exception.delete", exceptionId: x._id },
-                          "Exceção removida.",
-                        )
-                      }
-                    >
-                      <X size={15} />
-                    </button>
-                  </div>
-                ))}
-              <form
-                onSubmit={async (e) => {
-                  e.preventDefault();
-                  const form = e.currentTarget;
-                  if (
-                    await run(
-                      {
-                        type: "exception.add",
-                        ...Object.fromEntries(new FormData(form)),
-                        vacation: new FormData(form).get("vacation") === "on",
-                      },
-                      "Exceção adicionada.",
-                    )
-                  )
-                    form.reset();
-                }}
-              >
-                <div className="form-grid">
-                  <label>
-                    De
-                    <input type="date" name="from" required />
-                  </label>
-                  <label>
-                    Até
-                    <input type="date" name="to" required />
-                  </label>
-                </div>
-                <label className="check">
-                  <input name="vacation" type="checkbox" />
-                  Férias · congelar a posição no ranking
-                </label>
-                <small>
-                  Em férias podes receber desafios. Os jogos ficam para depois
-                  do regresso e a tua posição mantém-se congelada durante a
-                  ausência.
-                </small>
-                <label>
-                  Motivo
-                  <input
-                    name="note"
-                    placeholder="Férias, viagem…"
-                    maxLength={2000}
-                  />
-                </label>
-                <button disabled={busy}>
-                  <Plus size={14} />
-                  Adicionar exceção
-                </button>
-              </form>
-            </div>
-          </Section>
-        </div>
-        <div className="stack" hidden={tab !== "conta"}>
-          <PlayerHistory s={s} p={p} />
-          <Section title="A tua conta">
-            <div className="stack">
-              <p style={{ fontSize: 12 }}>
-                Para alterar o email ou recuperar o acesso, contacta o
-                administrador do clube.
-              </p>
-              <ThemeButton />
-              <button
-                className="danger"
-                onClick={async () => {
-                  await signOut();
-                  location.href = "/auth";
-                }}
-              >
-                <LogOut size={14} />
-                Terminar sessão
-              </button>
-            </div>
-          </Section>
-        </div>
-      </div>
-    </>
-  );
-}
-function PlayerHistory({ s, p }: { s: View; p: Player }) {
-  const record = teamRecord(s.challenges, teamMembers(s.players, p._id));
-  const history = s.history
-      .filter((x) => x.playerId === p._id)
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
-    challenges = s.challenges
-      .filter((c) => !!challengeSide(c, p._id, s.players))
-      .sort(matchOrder());
-  return (
-    <Section
-      title="Histórico da dupla"
-      right={<History size={18} className="gold" />}
-    >
-      <div className="stack">
-        <div className="row between">
-          <small>Vitórias / Derrotas</small>
-          <strong>
-            {record.wins} / {record.losses}
-          </strong>
-        </div>
-        <div className="row between">
-          <small>Desafios ganhos / perdidos</small>
-          <strong>
-            {record.wins} / {record.losses}
-          </strong>
-        </div>
-        <div className="divider" />
-        <h3>Evolução no ranking</h3>
-        {history.length ? (
-          history.map((h) => (
-            <div className="inset" key={h._id}>
-              <div className="row between">
-                <strong className="gold">
-                  {h.oldTeamPosition !== undefined &&
-                  h.newTeamPosition !== undefined
-                    ? `#${h.oldTeamPosition} → #${h.newTeamPosition}`
-                    : "Registo de classificação anterior"}
-                </strong>
-                <small>{fmtDate(h.createdAt)}</small>
-              </div>
-              <small>
-                {h.reason} ·{" "}
-                {s.divisions.find((d) => d._id === h.divisionId)?.name}
-              </small>
-            </div>
-          ))
-        ) : (
-          <p style={{ fontSize: 12 }}>
-            Ainda não existem alterações de posição.
-          </p>
-        )}
-        <h3>Jogos e desafios</h3>
-        {challenges.length ? (
-          challenges.map((c) => (
-            <Link href={"/desafios/" + c._id} className="inset" key={c._id}>
-              <div className="row between">
-                <strong style={{ fontSize: 12 }}>Desafio #{c.number}</strong>
-                <Status c={c} />
-              </div>
-              <small>
-                {
-                  s.players.find(
-                    (x) =>
-                      x._id ===
-                      (challengeSide(c, p._id, s.players) === "attack"
-                        ? c.defenderId
-                        : c.challengerId),
-                  )?.name
-                }{" "}
-                · {fmtDate(c.createdAt)}
-              </small>
-            </Link>
-          ))
-        ) : (
-          <p style={{ fontSize: 12 }}>Ainda não existem desafios.</p>
-        )}
-      </div>
-    </Section>
   );
 }
 
@@ -4596,6 +3917,7 @@ function Admin(a: Actions) {
     </>
   );
 }
+
 function AdminMatchActions(a: Actions & { c: Challenge }) {
   const { s, c, run, busy, notify } = a;
   const router = useRouter();
@@ -4937,6 +4259,7 @@ function AdminMatchActions(a: Actions & { c: Challenge }) {
     </div>
   );
 }
+
 function AdminResultButton(a: Actions & { c: Challenge }) {
   const { s, c, busy, run } = a;
   const [open, setOpen] = useState(false);
@@ -5128,6 +4451,7 @@ function AdminResultButton(a: Actions & { c: Challenge }) {
     </div>
   );
 }
+
 function AdminRegistration(a: Actions & { league: LeagueType }) {
   const { s, run, busy, notify, league } = a;
   const [link, setLink] = useState("");
@@ -5849,1860 +5173,6 @@ function AdminChallenges(a: Actions) {
   );
 }
 
-function AdminPlayers(
-  a: Actions & {
-    league: LeagueType;
-    initialRegistrationFilter?: string;
-    initialSearch?: string;
-  },
-) {
-  const { s, run, busy, notify, refresh, league } = a,
-    [filter, setFilter] = useState("all"),
-    [registrationFilter, setRegistrationFilter] = useState(
-      a.initialRegistrationFilter ?? "approved",
-    ),
-    [search, setSearch] = useState(a.initialSearch ?? ""),
-    [editing, setEditing] = useState<Player | "new" | null>(null),
-    [history, setHistory] = useState<Player | null>(null),
-    [vacationPlayer, setVacationPlayer] = useState<Player | null>(null),
-    [deleting, setDeleting] = useState<Player | null>(null),
-    [link, setLink] = useState("");
-  useEffect(() => {
-    setSearch(a.initialSearch ?? "");
-    setRegistrationFilter(a.initialRegistrationFilter ?? "approved");
-  }, [a.initialSearch, a.initialRegistrationFilter]);
-  const leaguePlayers = s.players.filter((p) => matchesLeague(p, league));
-  const registrationCounts = {
-    approved: leaguePlayers.filter(
-      (p) => !p.awaitingApproval && !p.registrationRejectedAt,
-    ).length,
-    pending: leaguePlayers.filter(
-      (p) => p.awaitingApproval && !p.registrationRejectedAt,
-    ).length,
-    rejected: leaguePlayers.filter((p) => !!p.registrationRejectedAt).length,
-  };
-  const registrationPlayers = leaguePlayers.filter((p) =>
-    registrationFilter === "pending"
-      ? p.awaitingApproval && !p.registrationRejectedAt
-      : registrationFilter === "rejected"
-        ? !!p.registrationRejectedAt
-        : !p.awaitingApproval && !p.registrationRejectedAt,
-  );
-  const matchesPlayerFilter = (p: Player, value: string) =>
-    value === "all" ||
-    p.divisionId === value ||
-    p.status === value ||
-    (value === "spectator" && p.spectator === true);
-  const list = registrationPlayers
-    .filter(
-      (p) =>
-        matchesPlayerFilter(p, filter) &&
-        (p.name + " " + p.email).toLowerCase().includes(search.toLowerCase()),
-    )
-    .sort(
-      (a, b) =>
-        a.name.localeCompare(b.name, "pt-PT", { sensitivity: "base" }) ||
-        a._id.localeCompare(b._id),
-    );
-  async function account(p: Player, action: string) {
-    try {
-      const res = await request("/api/auth/" + action, { playerId: p._id });
-      setLink(res.link);
-      notify(
-        res.sent
-          ? "Email enviado."
-          : "Endereço criado. Copia e envia ao jogador.",
-      );
-      await refresh();
-    } catch (e) {
-      notify((e as Error).message, true);
-    }
-  }
-  return (
-    <>
-      <div className="tabs toolbar" aria-label="Estado das inscrições">
-        {(
-          [
-            ["approved", "Aprovadas"],
-            ["pending", "Pendentes"],
-            ["rejected", "Recusadas"],
-          ] as const
-        ).map(([value, label]) => (
-          <button
-            key={value}
-            className={registrationFilter === value ? "active" : ""}
-            aria-pressed={registrationFilter === value}
-            onClick={() => {
-              setRegistrationFilter(value);
-              setFilter("all");
-            }}
-          >
-            {label} ({registrationCounts[value]})
-          </button>
-        ))}
-      </div>
-      {registrationFilter === "rejected" && (
-        <p className="space-bottom">
-          As contas recusadas são eliminadas automaticamente 2 dias após a
-          recusa. Podes aprovar uma inscrição antes dessa data para impedir a
-          eliminação.
-        </p>
-      )}
-      <div className="toolbar">
-        <div className="tabs">
-          {[
-            ["all", "Todos"],
-            ...s.divisions.map((d) => [d._id, d.name]),
-            ["spectator", "Espetadores"],
-            ["active", "Ativos"],
-            ["suspended", "Suspensos"],
-            ["removed", "Removidos"],
-          ].map(([v, l]) => (
-            <button
-              key={v}
-              className={filter === v ? "active" : ""}
-              onClick={() => setFilter(v)}
-            >
-              {l} (
-              {
-                registrationPlayers.filter((p) => matchesPlayerFilter(p, v))
-                  .length
-              }
-              )
-            </button>
-          ))}
-        </div>
-        <button className="primary" onClick={() => setEditing("new")}>
-          <Plus size={14} />
-          Adicionar jogador
-        </button>
-      </div>
-      <div className="toolbar">
-        <label className="row" style={{ flexDirection: "row" }}>
-          <Search size={16} />
-          <input
-            placeholder="Pesquisar nome ou email…"
-            aria-label="Pesquisar jogadores"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </label>
-        <div className="row wrap">
-          <a className="button small" href="/api/transfer?format=csv">
-            <Download size={13} />
-            CSV
-          </a>
-          <a className="button small" href="/api/transfer">
-            <Download size={13} />
-            Excel
-          </a>
-          <label
-            className="button small"
-            style={{ color: "var(--text)", cursor: "pointer" }}
-          >
-            Importar CSV / Excel
-            <input
-              className="sr-only"
-              type="file"
-              accept=".csv,.xlsx"
-              onChange={async (e) => {
-                const file = e.target.files?.[0];
-                if (!file) return;
-                try {
-                  const f = new FormData();
-                  f.set("file", file);
-                  const res = await request("/api/transfer", f);
-                  notify(`${res.count} jogadores importados.`);
-                  await refresh();
-                } catch (e) {
-                  notify((e as Error).message, true);
-                }
-              }}
-            />
-          </label>
-        </div>
-      </div>
-      <p style={{ fontSize: 12, marginBottom: 15 }}>
-        Colunas: Nome, Email, Telefone, Divisão, Posição, Parceiro, Estado.
-        Emails existentes atualizam o jogador sem duplicar o histórico.
-      </p>
-      <Section
-        title={`${registrationFilter === "pending" ? "Inscrições pendentes" : registrationFilter === "rejected" ? "Inscrições recusadas" : "Jogadores aprovados"} · ${list.length}`}
-      >
-        <DataRows
-          data={list}
-          searchText={(p) => `${p.name} ${p.email} ${p.number}`}
-          label="jogadores"
-        >
-          {(rows) => (
-            <div className="table-scroll">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Jogador</th>
-                    <th>Divisão / Posição</th>
-                    <th>Estado</th>
-                    {registrationFilter === "approved" && <th>Quota</th>}
-                    {registrationFilter === "rejected" && (
-                      <th>Eliminação automática</th>
-                    )}
-                    <th>Ações</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((p) => (
-                    <tr key={p._id}>
-                      <td>
-                        <div className="row">
-                          <Avatar p={p} />
-                          <div>
-                            <strong>{p.name}</strong>
-                            <small style={{ display: "block" }}>
-                              {p.email || "Sem email"} ·{" "}
-                              {p.userId ? "Com conta" : "Sem conta"}
-                            </small>
-                          </div>
-                        </div>
-                      </td>
-                      <td>
-                        {p.spectator ? (
-                          <span className="badge">Espetador</span>
-                        ) : (
-                          <>
-                            <DivisionBadge s={s} id={p.divisionId} />{" "}
-                            <strong>#{teamPosition(s.players, p._id)}</strong>
-                            <select
-                              className="division-select"
-                              aria-label={`Divisão de ${p.name}`}
-                              value={p.divisionId}
-                              disabled={busy}
-                              onChange={(e) => {
-                                const divisionId = e.target.value;
-                                if (divisionId === p.divisionId) return;
-                                void run(
-                                  {
-                                    type: "admin.player.save",
-                                    playerId: p._id,
-                                    ...playerData(p),
-                                    divisionId,
-                                    position: p.position || 1,
-                                    teamPosition:
-                                      rankingEntries(s.players, divisionId)
-                                        .length + 1,
-                                  },
-                                  "Divisão atualizada.",
-                                );
-                              }}
-                            >
-                              <option value="" disabled>
-                                Sem divisão
-                              </option>
-                              {s.divisions.map((d) => (
-                                <option key={d._id} value={d._id}>
-                                  {d.name}
-                                </option>
-                              ))}
-                            </select>
-                          </>
-                        )}
-                      </td>
-                      <td>
-                        <span className="badge">
-                          {p.registrationRejectedAt
-                            ? "Inscrição recusada"
-                            : p.awaitingApproval
-                              ? "Por aprovar"
-                              : {
-                                  active: "Ativo",
-                                  inactive: "Inativo",
-                                  suspended: "Suspenso",
-                                  removed: "Removido",
-                                }[p.status]}
-                        </span>
-                        {frozenRanking(s, p._id) && (
-                          <small className="gold" style={{ display: "block" }}>
-                            Ranking congelado
-                          </small>
-                        )}
-                      </td>
-                      {registrationFilter === "approved" && (
-                        <td>
-                          {p.status !== "removed" ? (
-                            <MembershipPaymentControl
-                              p={p}
-                              run={run}
-                              busy={busy}
-                            />
-                          ) : (
-                            "—"
-                          )}
-                        </td>
-                      )}
-                      {registrationFilter === "rejected" && (
-                        <td>
-                          {p.registrationRejectedAt &&
-                            (() => {
-                              const expiry = new Date(
-                                Date.parse(p.registrationRejectedAt) +
-                                  2 * 86400000,
-                              ).toISOString();
-                              return (
-                                <span>
-                                  {fmtDate(expiry)} · {fmtTime(expiry)}
-                                </span>
-                              );
-                            })()}
-                        </td>
-                      )}
-                      <td>
-                        <div className="table-actions admin-player-actions">
-                          <button
-                            className="small"
-                            onClick={() => setEditing(p)}
-                          >
-                            <Pencil size={15} aria-hidden="true" /> Editar
-                          </button>
-                          <button
-                            className="small"
-                            disabled={busy || (!p.spectator && !p.divisionId)}
-                            title={
-                              !p.spectator && !p.divisionId
-                                ? "Atribui primeiro uma divisão ao jogador."
-                                : undefined
-                            }
-                            onClick={() => {
-                              if (
-                                confirm(
-                                  `${p.awaitingApproval || p.registrationRejectedAt ? "Aprovar inscrição" : p.status === "active" ? "Suspender" : "Reativar"} ${p.name}?`,
-                                )
-                              )
-                                void run(
-                                  {
-                                    type: p.spectator
-                                      ? "admin.spectator.save"
-                                      : "admin.player.save",
-                                    playerId: p._id,
-                                    ...playerData(p),
-                                    status:
-                                      p.status === "active"
-                                        ? "suspended"
-                                        : "active",
-                                    position: p.registrationRejectedAt
-                                      ? s.players.filter(
-                                          (other) =>
-                                            other.divisionId === p.divisionId &&
-                                            other.status !== "removed",
-                                        ).length + 1
-                                      : Math.max(1, p.position),
-                                  },
-                                  "Estado atualizado.",
-                                );
-                            }}
-                          >
-                            {p.awaitingApproval || p.registrationRejectedAt ? (
-                              <UserRoundCheck size={15} aria-hidden="true" />
-                            ) : p.status === "active" ? (
-                              <CirclePause size={15} aria-hidden="true" />
-                            ) : (
-                              <CirclePlay size={15} aria-hidden="true" />
-                            )}
-                            {p.awaitingApproval || p.registrationRejectedAt
-                              ? "Aprovar inscrição"
-                              : p.status === "active"
-                                ? "Suspender"
-                                : "Reativar"}
-                          </button>
-                          {p.awaitingApproval && (
-                            <button
-                              className="small danger"
-                              disabled={busy}
-                              onClick={() => {
-                                if (
-                                  confirm(
-                                    `Recusar a inscrição de ${p.name}? Esta pessoa não terá acesso à liga e a conta será eliminada automaticamente após 2 dias.`,
-                                  )
-                                )
-                                  void run(
-                                    {
-                                      type: "admin.registration.reject",
-                                      playerId: p._id,
-                                    },
-                                    "Inscrição recusada.",
-                                  );
-                              }}
-                            >
-                              <X size={15} aria-hidden="true" /> Recusar
-                              inscrição
-                            </button>
-                          )}
-                          <details className="admin-player-more">
-                            <summary>
-                              <Ellipsis size={15} aria-hidden="true" />
-                              <span>Mais ações</span>
-                              <ChevronDown
-                                size={13}
-                                className="admin-player-actions-chevron"
-                                aria-hidden="true"
-                              />
-                            </summary>
-                            <div className="admin-player-action-list">
-                              {!p.spectator &&
-                                (p.status === "active" ||
-                                  s.exceptions.some(
-                                    (entry) =>
-                                      entry.playerId === p._id &&
-                                      entry.vacation &&
-                                      entry.to >= clubDay(Date.now()),
-                                  )) &&
-                                !p.awaitingApproval &&
-                                !p.registrationRejectedAt && (
-                                  <button
-                                    className="small"
-                                    onClick={() => setVacationPlayer(p)}
-                                  >
-                                    <Snowflake size={15} aria-hidden="true" />
-                                    {frozenRanking(s, p._id)
-                                      ? "Gerir congelamento"
-                                      : "Congelar ranking"}
-                                  </button>
-                                )}
-                              <button
-                                className="small"
-                                onClick={() => setHistory(p)}
-                              >
-                                <History size={15} aria-hidden="true" />{" "}
-                                Histórico
-                              </button>
-                              {p.status !== "removed" &&
-                                !p.awaitingApproval &&
-                                !p.registrationRejectedAt && (
-                                  <button
-                                    className="small danger"
-                                    disabled={busy}
-                                    onClick={() => {
-                                      if (
-                                        confirm(
-                                          `Remover ${p.name} da liga? O jogador sai do ranking. Os jogos e o histórico ficam guardados.`,
-                                        )
-                                      )
-                                        void run(
-                                          {
-                                            type: p.spectator
-                                              ? "admin.spectator.save"
-                                              : "admin.player.save",
-                                            playerId: p._id,
-                                            ...playerData(p),
-                                            status: "removed",
-                                          },
-                                          "Jogador removido da liga.",
-                                        );
-                                    }}
-                                  >
-                                    <UserRoundMinus
-                                      size={15}
-                                      aria-hidden="true"
-                                    />{" "}
-                                    Remover jogador
-                                  </button>
-                                )}
-                              {p._id !== s.actor.playerId && (
-                                <button
-                                  className="small danger"
-                                  disabled={busy}
-                                  onClick={() => setDeleting(p)}
-                                >
-                                  <Trash2 size={15} aria-hidden="true" />{" "}
-                                  Eliminar jogador e conta
-                                </button>
-                              )}
-                              {p.email && (
-                                <button
-                                  className="small"
-                                  onClick={() =>
-                                    account(
-                                      p,
-                                      p.userId ? "reset-player" : "invite",
-                                    )
-                                  }
-                                >
-                                  {p.userId ? (
-                                    <KeyRound size={15} aria-hidden="true" />
-                                  ) : (
-                                    <MailPlus size={15} aria-hidden="true" />
-                                  )}
-                                  {p.userId ? "Recuperar acesso" : "Convidar"}
-                                </button>
-                              )}
-                            </div>
-                          </details>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </DataRows>
-        {!list.length && (
-          <Empty
-            text={
-              registrationFilter === "pending"
-                ? "Não existem inscrições pendentes."
-                : registrationFilter === "rejected"
-                  ? "Não existem inscrições recusadas."
-                  : "Não existem jogadores com estes filtros."
-            }
-          />
-        )}
-      </Section>
-      {deleting && (
-        <PlayerDeleteDialog
-          {...a}
-          player={deleting}
-          close={() => setDeleting(null)}
-        />
-      )}
-      {vacationPlayer && (
-        <AdminVacationDialog
-          {...a}
-          player={
-            s.players.find((p) => p._id === vacationPlayer._id) ??
-            vacationPlayer
-          }
-          close={() => setVacationPlayer(null)}
-        />
-      )}
-      {editing && (
-        <PlayerEditor
-          {...a}
-          league={league}
-          p={editing === "new" ? undefined : editing}
-          close={() => setEditing(null)}
-        />
-      )}{" "}
-      {history && (
-        <Modal title={history.name} close={() => setHistory(null)}>
-          <PlayerHistory s={s} p={history} />
-        </Modal>
-      )}
-      {link && (
-        <Modal title="Endereço de acesso" close={() => setLink("")}>
-          <div className="stack">
-            <p>
-              Este endereço expira em 24 horas. Partilha-o apenas com o jogador.
-            </p>
-            <input
-              aria-label="Endereço de acesso"
-              value={link}
-              readOnly
-              onFocus={(e) => e.target.select()}
-            />
-            <button
-              className="primary"
-              onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(link);
-                  notify("Endereço copiado.");
-                } catch {
-                  notify("Seleciona e copia o endereço manualmente.");
-                }
-              }}
-            >
-              Copiar endereço
-            </button>
-          </div>
-        </Modal>
-      )}
-    </>
-  );
-}
-function AdminVacationDialog(
-  a: Actions & { player: Player; close: () => void },
-) {
-  const { s, run, busy, player, close } = a;
-  const periods = s.exceptions.filter(
-    (entry) =>
-      entry.playerId === player._id &&
-      entry.vacation &&
-      entry.to >= clubDay(Date.now()),
-  );
-  return (
-    <Modal title={`Congelar ranking · ${player.name}`} close={close}>
-      <div className="stack">
-        <p>
-          O jogador mantém a posição durante as férias, pode receber desafios e
-          joga após o regresso. Se já tiver um jogo confirmado nesse período,
-          altera a marcação primeiro.
-        </p>
-        {periods.map((entry) => (
-          <div className="inset stack" key={entry._id}>
-            <strong>
-              {fmtDate(entry.from)} → {fmtDate(entry.to)}
-            </strong>
-            {entry.note && <small>{entry.note}</small>}
-            <button
-              className="small"
-              disabled={busy}
-              onClick={() => {
-                if (
-                  confirm(`Terminar este período de férias de ${player.name}?`)
-                )
-                  void run(
-                    { type: "exception.delete", exceptionId: entry._id },
-                    "Período de férias removido. O estado do ranking foi atualizado.",
-                  );
-              }}
-            >
-              Terminar congelamento
-            </button>
-          </div>
-        ))}
-        <form
-          onSubmit={async (event) => {
-            event.preventDefault();
-            const data = new FormData(event.currentTarget);
-            const result = await run(
-              {
-                type: "exception.add",
-                playerId: player._id,
-                vacation: true,
-                from: data.get("from"),
-                to: data.get("to"),
-                note: String(data.get("note") ?? ""),
-              },
-              "Férias registadas. O ranking fica congelado nas datas indicadas.",
-            );
-            if (result) close();
-          }}
-        >
-          <div className="form-grid">
-            <label>
-              Início do congelamento
-              <input
-                name="from"
-                type="date"
-                defaultValue={clubDay(Date.now())}
-                required
-              />
-            </label>
-            <label>
-              Fim do congelamento
-              <input
-                name="to"
-                type="date"
-                defaultValue={addClubDays(clubDay(Date.now()), 7)}
-                required
-              />
-            </label>
-          </div>
-          <label>
-            Motivo do congelamento
-            <input name="note" maxLength={2000} defaultValue="Férias" />
-          </label>
-          <button className="primary" disabled={busy}>
-            Guardar congelamento
-          </button>
-        </form>
-      </div>
-    </Modal>
-  );
-}
-function AdminPartners(a: Actions) {
-  const { s, run, busy } = a;
-  const [division, setDivision] = useState(s.divisions[0]?._id ?? "");
-  const [partnerDrafts, setPartnerDrafts] = useState<Record<string, string>>(
-    {},
-  );
-  const players = s.players
-    .filter(
-      (p) =>
-        p.divisionId === division &&
-        p.status !== "removed" &&
-        !p.awaitingApproval &&
-        !p.registrationRejectedAt,
-    )
-    .sort((a, b) => a.position - b.position);
-  return (
-    <Section title="Parceiros por categoria">
-      <div className="stack">
-        <p>
-          Escolhe um parceiro da mesma categoria para cada jogador. Ao guardar,
-          a atribuição é aplicada automaticamente aos dois jogadores. O próprio
-          jogador fica excluído das opções.
-        </p>
-        <label>
-          Categoria dos parceiros
-          <select
-            value={division}
-            onChange={(event) => setDivision(event.target.value)}
-          >
-            {s.divisions.map((d) => (
-              <option key={d._id} value={d._id}>
-                {d.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        {players.map((p) => (
-          <form
-            className="inset"
-            key={p._id}
-            onSubmit={async (event) => {
-              event.preventDefault();
-              const data = new FormData(event.currentTarget);
-              const result = await run(
-                {
-                  type: "admin.partner.set",
-                  playerId: p._id,
-                  partnerId: String(data.get("partner")).trim(),
-                },
-                "Parceiro atualizado.",
-              );
-              if (result)
-                setPartnerDrafts((drafts) => {
-                  const next = { ...drafts };
-                  delete next[p._id];
-                  return next;
-                });
-            }}
-          >
-            <div className="row between wrap">
-              <strong>
-                #{teamPosition(s.players, p._id)} · {p.name}
-              </strong>
-              {p.partner && <small>Parceiro atual: {p.partner}</small>}
-            </div>
-            <label>
-              Parceiro de {p.name}
-              <select
-                name="partner"
-                aria-label={`Parceiro de ${p.name}`}
-                onChange={(event) =>
-                  setPartnerDrafts((drafts) => ({
-                    ...drafts,
-                    [p._id]: event.target.value,
-                  }))
-                }
-                value={
-                  partnerDrafts[p._id] ??
-                  p.partnerId ??
-                  (players.filter(
-                    (other) => other._id !== p._id && other.name === p.partner,
-                  ).length === 1
-                    ? players.find(
-                        (other) =>
-                          other._id !== p._id && other.name === p.partner,
-                      )!._id
-                    : "")
-                }
-              >
-                <option value="">Sem parceiro</option>
-                {players
-                  .filter((other) => other._id !== p._id)
-                  .map((other) => (
-                    <option key={other._id} value={other._id}>
-                      #{teamPosition(s.players, other._id)} · {other.name}
-                    </option>
-                  ))}
-              </select>
-            </label>
-            <button className="small" disabled={busy}>
-              Guardar parceiro
-            </button>
-          </form>
-        ))}
-        {!players.length && (
-          <Empty text="Não existem jogadores aprovados nesta categoria." />
-        )}
-      </div>
-    </Section>
-  );
-}
-function PlayerDeleteDialog({
-  player,
-  run,
-  busy,
-  close,
-}: Actions & { player: Player; close: () => void }) {
-  const [confirmation, setConfirmation] = useState("");
-  return (
-    <Modal title="Eliminar jogador e conta" close={close}>
-      <form
-        onSubmit={async (event) => {
-          event.preventDefault();
-          const result = await run(
-            { type: "admin.player.delete", playerId: player._id, confirmation },
-            "Jogador e conta eliminados.",
-          );
-          if (result?.deletedPlayerId) close();
-        }}
-      >
-        <p>
-          <strong>{player.name}</strong>
-          <br />
-          {player.email || "Sem email"}
-        </p>
-        <p>
-          Esta ação é permanente: elimina o perfil e a conta de acesso, termina
-          as sessões e liberta o email para uma nova inscrição. Os registos de
-          auditoria são preservados.
-        </p>
-        <p>
-          Jogadores com jogos, títulos ou rankings arquivados devem usar Remover
-          jogador para manter o histórico de competição.
-        </p>
-        <label>
-          Escreve ELIMINAR para confirmar
-          <input
-            autoComplete="off"
-            value={confirmation}
-            onChange={(event) => setConfirmation(event.target.value)}
-            required
-          />
-        </label>
-        <div className="row wrap">
-          <button type="button" onClick={close} disabled={busy}>
-            Cancelar
-          </button>
-          <button
-            className="danger"
-            disabled={busy || confirmation !== "ELIMINAR"}
-          >
-            Eliminar definitivamente
-          </button>
-        </div>
-      </form>
-    </Modal>
-  );
-}
-
-function playerData(p: Player) {
-  return {
-    name: p.name,
-    email: p.email,
-    phone: p.phone,
-    photo: p.photo,
-    divisionId: p.divisionId,
-    position: p.position,
-    status: p.status,
-    partner: p.partner,
-  };
-}
-function PlayerEditor({
-  s,
-  run,
-  busy,
-  notify,
-  p,
-  league,
-  close,
-}: Actions & { p?: Player; league?: LeagueType; close: () => void }) {
-  const [photo, setPhoto] = useState(p?.photo ?? "");
-  const [spectator, setSpectator] = useState(p?.spectator === true);
-  return (
-    <Modal title={p ? "Editar jogador" : "Adicionar jogador"} close={close}>
-      <form
-        onSubmit={async (e) => {
-          e.preventDefault();
-          const data = Object.fromEntries(new FormData(e.currentTarget));
-          const teamPosition = Number(data.teamPosition || 1);
-          if (
-            await run(
-              {
-                type: spectator ? "admin.spectator.save" : "admin.player.save",
-                playerId: p?._id,
-                ...data,
-                photo,
-                position:
-                  p && !p.spectator && p.divisionId ? p.position : teamPosition,
-                teamPosition,
-              },
-              "Jogador guardado.",
-            )
-          )
-            close();
-        }}
-      >
-        <label>
-          Nome
-          <input name="name" defaultValue={p?.name} minLength={2} required />
-        </label>
-        <label>
-          Tipo de acesso
-          <select
-            value={spectator ? "spectator" : "player"}
-            onChange={(e) => setSpectator(e.target.value === "spectator")}
-          >
-            <option value="player">Jogador</option>
-            <option value="spectator">Espetador</option>
-          </select>
-        </label>
-        {spectator && (
-          <p>
-            Sem divisão, desafios, cromo ou caderneta. Pode acompanhar a liga e
-            apostar.
-          </p>
-        )}
-        <div className="form-grid">
-          <label>
-            Email
-            <input
-              name="email"
-              type="email"
-              defaultValue={p?.email}
-              required={!!p?.userId}
-            />
-          </label>
-          <label>
-            Telefone
-            <input name="phone" defaultValue={p?.phone} />
-          </label>
-          {!spectator && (
-            <>
-              {!s.leagueDivisions?.some((d) => d.leagueType === "women") && (
-                <label>
-                  Liga
-                  <select
-                    name="leagueType"
-                    defaultValue={
-                      p ? (p.leagueType ?? "both") : (league ?? "both")
-                    }
-                  >
-                    <option value="men">Masculina</option>
-                    <option value="women">Feminina</option>
-                    <option value="both">Mista</option>
-                  </select>
-                </label>
-              )}
-              <label>
-                Divisão
-                <select
-                  name="divisionId"
-                  defaultValue={p?.divisionId ?? ""}
-                  required
-                >
-                  <option value="" disabled>
-                    Escolher categoria
-                  </option>
-                  {(s.leagueDivisions ?? s.divisions).map((d) => (
-                    <option value={d._id} key={d._id}>
-                      {d.name}
-                      {s.leagueDivisions &&
-                        ` · ${leagueLabel(divisionLeague(d))}`}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Posição da dupla
-                <input
-                  type="number"
-                  name="teamPosition"
-                  defaultValue={p ? teamPosition(s.players, p._id) || 1 : 1}
-                  min={1}
-                  required
-                />
-              </label>
-            </>
-          )}
-          <label>
-            Estado
-            <select name="status" defaultValue={p?.status ?? "active"}>
-              <option value="active">Ativo</option>
-              <option value="inactive">Inativo</option>
-              <option value="suspended">Suspenso</option>
-              <option value="removed">Removido da época</option>
-            </select>
-          </label>
-          {!spectator && (
-            <label>
-              Parceiro
-              <input name="partner" defaultValue={p?.partner} />
-            </label>
-          )}
-        </div>
-        <label>
-          Fotografia
-          <input
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            onChange={async (e) => {
-              const file = e.target.files?.[0];
-              if (file)
-                try {
-                  setPhoto(await uploadPhoto(file));
-                } catch (e) {
-                  notify((e as Error).message, true);
-                }
-            }}
-          />
-        </label>
-        {photo && (
-          <img
-            src={photo}
-            className="avatar large"
-            alt="Fotografia do jogador"
-          />
-        )}
-        <p style={{ fontSize: 12 }}>
-          As mudanças de posição e divisão preservam o histórico. Para remover
-          ou transferir, resolve primeiro os desafios ativos.
-        </p>
-        <button disabled={busy} className="primary">
-          Guardar jogador
-        </button>
-      </form>
-    </Modal>
-  );
-}
-
-const settingLabels: Record<
-  keyof Omit<
-    Settings,
-    | "_id"
-    | "rulesText"
-    | "prizes"
-    | "contentVersion"
-    | "divisionChallengeDistances"
-    | "ouroNormalReach"
-    | "extendDays"
-    | "playDays"
-    | "scheduleDays"
-    | "weeklyDynamicDivisionIds"
-    | "weeklyDynamicRoles"
-    | "manualMatchmakingDivisionIds"
-  >,
-  string
-> = {
-  leagueEmailsEnabled:
-    "Permitir notificações da liga por email · desativado: apenas questões de conta",
-  weeklyCompetition: "Competição semanal · um jogo e papéis publicados",
-  weeklyMandatoryChallenges:
-    "Desafios semanais obrigatórios · combinar apenas horário",
-  autoWeeklyRoles: "Gerar rascunhos de papéis automaticamente",
-  roleDraftLeadDays: "Antecedência dos rascunhos de papéis · dias",
-  autoWeeklyRanking: "Publicar e notificar o resumo do ranking automaticamente",
-  autoWeeklyTurnover:
-    "Publicar ranking assim que a divisão termina os jogos · papéis e abertura pelo administrador",
-  weeklyRankingDay: "Dia do resumo semanal do ranking",
-  weeklyRankingHour: "Hora do resumo semanal · Portugal · 0–23",
-  requireClubConfirmation: "Exigir confirmação do clube e campo",
-  initialSuggestionCount: "Opções iniciais de calendário · 3 ou 4",
-  maxPositionsAbove: "Posições que pode desafiar acima",
-  maxActiveChallenges:
-    "Máximo de desafios simultâneos · fora da competição semanal",
-  minDaysBetween: "Intervalo mínimo entre desafios · dias",
-  acceptHours: "Prazo para aceitar · horas",
-  matchMinutes: "Duração do jogo · minutos",
-  slotStepMinutes: "Intervalo entre horários · minutos",
-  rankingModel: "Modelo de ranking",
-  refusalRule: "Regra de recusa",
-  cancellationRule: "Regra de cancelamento",
-  reminderHours: "Antecedência dos alertas · horas",
-  promotionCount: "Duplas que sobem",
-  relegationCount: "Duplas que descem",
-  promotionPlacement: "Posição de entrada dos promovidos",
-  relegationPlacement: "Posição de entrada dos despromovidos",
-  titleMaxPosition:
-    "Desafiar o campeão · última posição permitida (ex.: 4 = as duplas em 2.º, 3.º e 4.º lugar)",
-  titleChangesOnWin: "Transferir título se o contender vencer",
-  titleAffectsRanking: "Title Fight altera o ranking",
-  seasonMonths: "Duração sugerida de época · meses",
-  extendResponseHours: "Prolongamento de resposta · horas",
-};
-function Rules({ s, run, busy }: Actions) {
-  const [settings, setSettings] = useState({
-    divisionChallengeDistances: {},
-    weeklyMandatoryChallenges: false,
-    autoWeeklyRoles: true,
-    roleDraftLeadDays: 7,
-    autoWeeklyRanking: true,
-    autoWeeklyTurnover: true,
-    weeklyRankingDay: 0,
-    weeklyRankingHour: 20,
-    ...s.settings[0],
-  });
-  const incomingSettings = JSON.stringify({
-    divisionChallengeDistances: {},
-    weeklyMandatoryChallenges: false,
-    autoWeeklyRoles: true,
-    roleDraftLeadDays: 7,
-    autoWeeklyRanking: true,
-    autoWeeklyTurnover: true,
-    weeklyRankingDay: 0,
-    weeklyRankingHour: 20,
-    ...s.settings[0],
-  });
-  const settingsBaseline = useRef(incomingSettings);
-  useEffect(() => {
-    const previous = settingsBaseline.current;
-    settingsBaseline.current = incomingSettings;
-    setSettings((draft) =>
-      JSON.stringify(draft) === previous ? JSON.parse(incomingSettings) : draft,
-    );
-  }, [incomingSettings]);
-  const options: Record<string, [string, string][]> = {
-    weeklyRankingDay: [
-      ["0", "Domingo"],
-      ["1", "Segunda-feira"],
-      ["2", "Terça-feira"],
-      ["3", "Quarta-feira"],
-      ["4", "Quinta-feira"],
-      ["5", "Sexta-feira"],
-      ["6", "Sábado"],
-    ],
-    promotionPlacement: [
-      ["top", "Topo da nova divisão"],
-      ["bottom", "Fundo da nova divisão"],
-    ],
-    relegationPlacement: [
-      ["top", "Topo da nova divisão"],
-      ["bottom", "Fundo da nova divisão"],
-    ],
-    rankingModel: [
-      ["swap", "Troca de posições"],
-      ["leapfrog", "Subida com deslocação"],
-    ],
-    refusalRule: [
-      ["busy_only", "Apenas com outro desafio aceite/ativo"],
-      ["reason", "Recusa com motivo"],
-      ["forfeit", "Recusa dá derrota (exceto lesão)"],
-    ],
-    cancellationRule: [
-      ["admin_only", "Apenas administrador"],
-      ["participants", "Jogadores participantes"],
-    ],
-  };
-  return (
-    <Section
-      title="Regras da competição"
-      right={<Settings2 size={18} className="gold" />}
-    >
-      <form
-        onSubmit={async (e) => {
-          e.preventDefault();
-          await run(
-            { type: "admin.settings.save", settings },
-            "Regras atualizadas.",
-          );
-        }}
-      >
-        <p style={{ fontSize: 12 }}>
-          As regras aplicam-se às novas ações. Os prazos já atribuídos a
-          desafios mantêm-se até uma intervenção do administrador.
-        </p>
-        <div className="form-grid">
-          {s.divisions.map((d) => (
-            <label key={d._id}>
-              Distância de ataque · {d.name}
-              <select
-                aria-label={`Distância de ataque · ${d.name}`}
-                disabled={busy}
-                value={challengeDistance(s, d._id)}
-                onChange={async (e) => {
-                  const distance = Number(e.target.value);
-                  const result = await run(
-                    {
-                      type: "admin.challenge.distance.set",
-                      divisionId: d._id,
-                      distance,
-                      expectedDistance: challengeDistance(s, d._id),
-                      reason: "Distância de ataque alterada pelo administrador",
-                    },
-                    "Distância atualizada. As novas opções já estão em vigor; os confrontos existentes foram preservados.",
-                  );
-                  if (result)
-                    setSettings((current) => ({
-                      ...current,
-                      divisionChallengeDistances: {
-                        ...current.divisionChallengeDistances,
-                        [d._id]: distance,
-                      },
-                    }));
-                }}
-              >
-                {Array.from(
-                  {
-                    length: Math.max(
-                      1,
-                      rankingEntries(s.players, d._id).length - 1,
-                    ),
-                  },
-                  (_, i) => (
-                    <option key={i + 1} value={i + 1}>
-                      {i + 1} posições
-                    </option>
-                  ),
-                )}
-              </select>
-            </label>
-          ))}
-          {Object.entries(settingLabels).map(([key, label]) => (
-            <label
-              key={key}
-              className={
-                typeof settings[key as keyof Settings] === "boolean"
-                  ? "check"
-                  : ""
-              }
-            >
-              {label}
-              {options[key] ? (
-                <select
-                  value={String(settings[key as keyof Settings])}
-                  onChange={(e) =>
-                    setSettings({
-                      ...settings,
-                      [key]:
-                        key === "weeklyRankingDay"
-                          ? Number(e.target.value)
-                          : e.target.value,
-                    })
-                  }
-                >
-                  {options[key].map(([v, l]) => (
-                    <option key={v} value={v}>
-                      {l}
-                    </option>
-                  ))}
-                </select>
-              ) : typeof settings[key as keyof Settings] === "boolean" ? (
-                <input
-                  type="checkbox"
-                  checked={Boolean(settings[key as keyof Settings])}
-                  onChange={(e) =>
-                    setSettings({ ...settings, [key]: e.target.checked })
-                  }
-                />
-              ) : (
-                <input
-                  type="number"
-                  min={0}
-                  required
-                  value={Number(settings[key as keyof Settings])}
-                  onChange={(e) =>
-                    setSettings({ ...settings, [key]: Number(e.target.value) })
-                  }
-                />
-              )}
-            </label>
-          ))}
-        </div>
-        <button className="primary" disabled={busy}>
-          Guardar regras
-        </button>
-      </form>
-      <div className="divider" />
-      <h3>Capacidade das divisões</h3>
-      <div className="three-grid space-top">
-        {s.divisions.map((d) => (
-          <form
-            className="inset"
-            key={d._id}
-            onSubmit={async (e) => {
-              e.preventDefault();
-              await run({
-                type: "admin.division.save",
-                divisionId: d._id,
-                capacity: Number(new FormData(e.currentTarget).get("capacity")),
-              });
-            }}
-          >
-            <label>
-              {d.name}
-              <input
-                name="capacity"
-                type="number"
-                min={1}
-                defaultValue={d.capacity}
-              />
-            </label>
-            <button disabled={busy}>Guardar</button>
-          </form>
-        ))}
-      </div>
-    </Section>
-  );
-}
-function Courts({ s, run, busy }: Actions) {
-  return (
-    <Section title="Campos e reservas">
-      <div className="stack">
-        <CourtAvailability
-          isAdmin={s.actor.role === "admin"}
-          revision={JSON.stringify([s.courts, s.matches])}
-        />
-        <p style={{ fontSize: 12 }}>
-          Reservas de desafios impedem sobreposição no mesmo campo. Abre um
-          desafio para marcar manualmente.
-        </p>
-        {s.courts.map((c) => (
-          <form
-            key={c._id}
-            className="inset"
-            onSubmit={async (e) => {
-              e.preventDefault();
-              const f = new FormData(e.currentTarget);
-              await run(
-                {
-                  type: "admin.court.save",
-                  courtId: c._id,
-                  name: f.get("name"),
-                  playtomicResourceId: f.get("playtomicResourceId"),
-                  active: f.get("active") === "on",
-                },
-                "Campo atualizado.",
-              );
-            }}
-          >
-            <div className="row wrap">
-              <label className="flex-1">
-                Nome
-                <input name="name" defaultValue={c.name} />
-              </label>
-              <label className="check">
-                <input
-                  name="active"
-                  type="checkbox"
-                  defaultChecked={c.active}
-                />
-                Ativo
-              </label>
-              <label className="flex-1">
-                ID do campo no Playtomic
-                <input
-                  name="playtomicResourceId"
-                  defaultValue={c.playtomicResourceId ?? ""}
-                  maxLength={100}
-                />
-              </label>
-              <button disabled={busy}>Guardar</button>
-            </div>
-          </form>
-        ))}
-        <form
-          onSubmit={async (e) => {
-            e.preventDefault();
-            const form = e.currentTarget;
-            if (
-              await run(
-                {
-                  type: "admin.court.save",
-                  name: new FormData(form).get("name"),
-                  active: true,
-                },
-                "Campo adicionado.",
-              )
-            )
-              form.reset();
-          }}
-        >
-          <div className="row">
-            <input
-              aria-label="Nome do novo campo"
-              name="name"
-              placeholder="Novo campo"
-              required
-              minLength={2}
-            />
-            <button disabled={busy}>
-              <Plus size={14} />
-              Adicionar
-            </button>
-          </div>
-        </form>
-      </div>
-    </Section>
-  );
-}
-
-function Champions({ s }: Actions) {
-  return (
-    <>
-      <Heading
-        eyebrow="O LEGADO DA LIGA"
-        title="Hall of Champions"
-        description="Os nomes que conquistaram o topo. As defesas que fizeram história."
-      />
-      <div className="three-grid">
-        {s.divisions.map((d) => (
-          <Section
-            key={d._id}
-            title={`${d.name} · ${d.code === "ouro" ? "Gold" : d.code === "prata" ? "Silver" : "Bronze"} Belt`}
-            right={<Crown size={19} className="gold" />}
-          >
-            <div className="stack">
-              {s.champions
-                .filter((c) => c.divisionId === d._id)
-                .sort((a, b) => b.since.localeCompare(a.since))
-                .map((c) => {
-                  const p = s.players.find((p) => p._id === c.playerId);
-                  const members =
-                    c.teamSnapshot ??
-                    (!c.until && p
-                      ? teamMembers(s.players, p._id).map((m) => ({
-                          playerId: m._id,
-                          name: m.name,
-                        }))
-                      : p
-                        ? [{ playerId: p._id, name: p.name }]
-                        : []);
-                  return (
-                    <div className="inset" key={c._id}>
-                      <div className="row">
-                        {members.map((m) => (
-                          <Avatar
-                            key={m.playerId}
-                            p={s.players.find((p) => p._id === m.playerId)}
-                          />
-                        ))}
-                        <div>
-                          <strong style={{ fontSize: 12 }}>
-                            {members.map((m) => m.name).join(" + ")}
-                          </strong>
-                          <div>
-                            <small>
-                              {c.defenses} defesas{" "}
-                              {c.until ? "" : "· Campeão atual"}
-                            </small>
-                          </div>
-                        </div>
-                      </div>
-                      <small style={{ display: "block", marginTop: 10 }}>
-                        {fmtDate(c.since)} →{" "}
-                        {c.until ? fmtDate(c.until) : "Presente"}
-                      </small>
-                    </div>
-                  );
-                })}
-              {!s.champions.some((c) => c.divisionId === d._id) && (
-                <Empty text="A história deste cinturão ainda está por escrever." />
-              )}
-            </div>
-          </Section>
-        ))}
-      </div>
-    </>
-  );
-}
-function Seasons({ s, run, busy }: Actions) {
-  const admin = s.actor.role === "admin",
-    [creating, setCreating] = useState(false),
-    [editing, setEditing] = useState<string | null>(null),
-    [archive, setArchive] = useState<string | null>(null);
-  const editingSeason = s.seasons.find((season) => season._id === editing);
-  const selected = s.seasons.find((x) => x._id === archive);
-  return (
-    <>
-      <Heading
-        eyebrow="CADA ÉPOCA, UMA NOVA CONQUISTA"
-        title="Épocas da liga"
-        description="O ranking muda. A história permanece."
-        right={
-          admin ? (
-            <button className="primary" onClick={() => setCreating(true)}>
-              <Plus size={14} />
-              Nova época
-            </button>
-          ) : undefined
-        }
-      />
-      <div className="stack">
-        {s.seasons
-          .slice()
-          .reverse()
-          .map((season) => (
-            <Section
-              key={season._id}
-              title={season.name}
-              right={
-                <div
-                  className="row wrap"
-                  style={{ justifyContent: "flex-end" }}
-                >
-                  {season.leagueType && (
-                    <span className="badge">
-                      {season.leagueType === "men" ? "Masculina" : "Feminina"}
-                    </span>
-                  )}
-                  <span className="badge gold">
-                    {
-                      {
-                        draft: "Preparação",
-                        active: "Em competição",
-                        paused: "Pausa",
-                        completed: "Arquivada",
-                      }[season.status]
-                    }
-                  </span>
-                </div>
-              }
-            >
-              <div className="row between wrap">
-                <div>
-                  <p>
-                    {fmtDate(season.start)} → {fmtDate(season.end)}
-                  </p>
-                  {season.pauseStart && (
-                    <small>
-                      Pausa: {fmtDate(season.pauseStart)} →{" "}
-                      {fmtDate(season.pauseEnd)}
-                    </small>
-                  )}
-                </div>
-                <div className="row wrap">
-                  {season.archivedRankings && (
-                    <button onClick={() => setArchive(season._id)}>
-                      <History size={14} />
-                      Ranking final
-                    </button>
-                  )}
-                  {admin && season.status !== "completed" && (
-                    <>
-                      <button
-                        disabled={busy}
-                        onClick={() => setEditing(season._id)}
-                      >
-                        <Settings2 size={14} /> Editar época
-                      </button>
-                      {season.status !== "active" && (
-                        <button
-                          className="primary"
-                          disabled={busy}
-                          onClick={() =>
-                            run(
-                              {
-                                type: "admin.season.status",
-                                seasonId: season._id,
-                                status: "active",
-                              },
-                              "Época iniciada.",
-                            )
-                          }
-                        >
-                          {season.startAnnouncedAt
-                            ? "Retomar época"
-                            : "Iniciar época e notificar jogadores"}
-                        </button>
-                      )}
-                      {season.status === "active" && (
-                        <button
-                          disabled={busy}
-                          onClick={() =>
-                            run(
-                              {
-                                type: "admin.season.status",
-                                seasonId: season._id,
-                                status: "paused",
-                              },
-                              "Época em pausa.",
-                            )
-                          }
-                        >
-                          Pausar
-                        </button>
-                      )}
-                      <button
-                        className="danger"
-                        disabled={busy}
-                        onClick={() => {
-                          if (
-                            !confirm(
-                              "Arquivar esta época? O ranking final ficará guardado.",
-                            )
-                          )
-                            return;
-                          const promote = confirm(
-                            `Aplicar subidas (${s.settings[0].promotionCount}) e descidas (${s.settings[0].relegationCount})? Cancelar guarda a época sem transferências.`,
-                          );
-                          void run(
-                            {
-                              type: "admin.season.status",
-                              seasonId: season._id,
-                              status: "completed",
-                              promote,
-                            },
-                            "Época arquivada.",
-                          );
-                        }}
-                      >
-                        Terminar época
-                      </button>
-                    </>
-                  )}
-                </div>
-              </div>
-              <SeasonOverview state={s} season={season} />
-            </Section>
-          ))}
-      </div>
-      {editingSeason && admin && (
-        <Modal title="Editar época" close={() => setEditing(null)}>
-          <SeasonEditor
-            key={editingSeason._id}
-            season={editingSeason}
-            busy={busy}
-            run={run}
-            close={() => setEditing(null)}
-          />
-        </Modal>
-      )}
-      {creating && (
-        <Modal title="Criar nova época" close={() => setCreating(false)}>
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              if (
-                await run(
-                  {
-                    type: "admin.season.create",
-                    ...Object.fromEntries(new FormData(e.currentTarget)),
-                  },
-                  "Época criada.",
-                )
-              )
-                setCreating(false);
-            }}
-          >
-            <label>
-              Nome
-              <input name="name" placeholder="Season 2" required />
-            </label>
-            <label>
-              Liga desta época
-              <select name="leagueType" defaultValue="both">
-                <option value="both">Mista · masculina e feminina</option>
-                <option value="men">Masculina</option>
-                <option value="women">Feminina</option>
-              </select>
-              <small>
-                Define a apresentação da arena (cartaz, cores e divisões) para
-                esta época.
-              </small>
-            </label>
-            <div className="form-grid">
-              <label>
-                Início
-                <input type="date" name="start" required />
-              </label>
-              <label>
-                Fim
-                <input type="date" name="end" required />
-              </label>
-              <label>
-                Pausa · início opcional
-                <input type="date" name="pauseStart" />
-              </label>
-              <label>
-                Pausa · fim opcional
-                <input type="date" name="pauseEnd" />
-              </label>
-            </div>
-            <p style={{ fontSize: 12 }}>
-              Os jogadores e posições atuais transitam para a nova época. As
-              épocas antigas conservam os rankings e resultados.
-            </p>
-            <button className="primary" disabled={busy}>
-              Criar época
-            </button>
-          </form>
-        </Modal>
-      )}
-      {selected?.archivedRankings && (
-        <Modal
-          title={`${selected.name} · Ranking final`}
-          close={() => setArchive(null)}
-        >
-          <div className="stack">
-            {s.divisions.map((d) => (
-              <div key={d._id}>
-                <h3 className="gold">{d.name}</h3>
-                {rankingEntries(selected.archivedRankings!, d._id).map(
-                  (entry) => (
-                    <div className="slot" key={entry.id}>
-                      <div className="stack">
-                        {entry.members.length > 1 && (
-                          <span className="badge">Equipa</span>
-                        )}
-                        {entry.members.map((member) => (
-                          <div className="row between wrap" key={member._id}>
-                            <span>
-                              #
-                              {teamPosition(
-                                selected.archivedRankings!,
-                                member._id,
-                              )}{" "}
-                              · {member.name}
-                            </span>
-                            <small>
-                              {member.wins} V / {member.losses} D
-                            </small>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  ),
-                )}
-              </div>
-            ))}
-          </div>
-        </Modal>
-      )}
-    </>
-  );
-}
-function Statistics({ s }: Actions) {
-  const p = teamPlayerStats(
-      s,
-      s.players.find((p) => p._id === s.actor.playerId)!,
-    ),
-    [opponent, setOpponent] = useState(""),
-    results = s.results.filter((r) =>
-      s.challenges.some(
-        (c) => c._id === r.challengeId && !!challengeSide(c, p._id, s.players),
-      ),
-    ),
-    opponents = s.divisions
-      .flatMap((d) => rankingEntries(s.players, d._id))
-      .filter((t) => !t.members.some((m) => m._id === p._id)),
-    head = results.filter((r) =>
-      s.challenges.some(
-        (c) =>
-          c._id === r.challengeId && !!challengeSide(c, opponent, s.players),
-      ),
-    ),
-    won = (r: View["results"][number]) =>
-      s.challenges.some(
-        (c) =>
-          c._id === r.challengeId &&
-          challengeSide(c, p._id, s.players) ===
-            challengeSide(c, r.winnerId, s.players),
-      ),
-    leaders = s.divisions
-      .flatMap((d) => rankingEntries(s.players, d._id))
-      .map((t) => ({ ...t, ...teamRecord(s.challenges, t.members) }))
-      .sort((a, b) => b.wins - a.wins || a.id.localeCompare(b.id))
-      .slice(0, 8);
-  return (
-    <>
-      <Heading
-        eyebrow="CONHECE O TEU JOGO"
-        title="Estatísticas"
-        description={
-          s.actor.role === "spectator"
-            ? "As equipas e as conquistas da liga."
-            : "O teu percurso, os teus adversários e as conquistas da liga."
-        }
-      />
-      <div className="home-grid">
-        {s.actor.role !== "spectator" && (
-          <>
-            <Section title="O teu desempenho">
-              <div className="stack">
-                <div className="row between">
-                  <strong>Taxa de vitórias</strong>
-                  <strong className="gold">
-                    {p.wins + p.losses
-                      ? Math.round((p.wins / (p.wins + p.losses)) * 100)
-                      : 0}
-                    %
-                  </strong>
-                </div>
-                <div className="metrics-bar">
-                  <span
-                    style={{
-                      width: `${p.wins + p.losses ? (p.wins / (p.wins + p.losses)) * 100 : 0}%`,
-                    }}
-                  />
-                </div>
-                <div className="row between">
-                  <span className="muted">Vitórias</span>
-                  <strong>{p.wins}</strong>
-                </div>
-                <div className="row between">
-                  <span className="muted">Derrotas</span>
-                  <strong>{p.losses}</strong>
-                </div>
-                <div className="row between">
-                  <span className="muted">Jogos realizados</span>
-                  <strong>{p.wins + p.losses}</strong>
-                </div>
-                <div className="row between">
-                  <span className="muted">Desafios ativos</span>
-                  <strong>
-                    {activeChallenges(s, p._id, Date.now()).length}
-                  </strong>
-                </div>
-              </div>
-            </Section>
-            <Section title="Confronto direto">
-              <div className="stack">
-                <label>
-                  Adversário
-                  <select
-                    value={opponent}
-                    onChange={(e) => setOpponent(e.target.value)}
-                  >
-                    <option value="">Escolhe uma dupla</option>
-                    {opponents.map((t) => (
-                      <option value={t.members[0]._id} key={t.id}>
-                        {t.members.map((m) => m.name).join(" + ")}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                {opponent ? (
-                  <>
-                    <div className="row between">
-                      <span>Tu</span>
-                      <strong className="display gold" style={{ fontSize: 35 }}>
-                        {head.filter(won).length} –{" "}
-                        {head.filter((r) => !won(r)).length}
-                      </strong>
-                      <span>Adversário</span>
-                    </div>
-                    <small>{head.length} jogos confirmados</small>
-                  </>
-                ) : (
-                  <p>Seleciona um adversário para ver o histórico.</p>
-                )}
-              </div>
-            </Section>
-          </>
-        )}
-        <Section title="Mais vitórias na liga" className="full">
-          <div className="stack">
-            {leaders.map((team, i) => {
-              const p = team.members[0];
-              return (
-                <div className="row between" key={team.id}>
-                  <div className="row">
-                    <span
-                      className="display gold"
-                      style={{ fontSize: 24, minWidth: 22 }}
-                    >
-                      {i + 1}
-                    </span>
-                    <Avatar p={p} />
-                    <strong style={{ fontSize: 12 }}>
-                      {team.members.map((m) => m.name).join(" + ")}
-                    </strong>
-                  </div>
-                  <div className="row">
-                    <DivisionBadge s={s} id={p.divisionId} />
-                    <strong>{team.wins} V</strong>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </Section>
-      </div>
-    </>
-  );
-}
-
 function ChallengeComposer(
   a: Actions & {
     target: Player;
@@ -8097,359 +5567,6 @@ function AssignmentDialog(
   );
 }
 
-function LeagueInformation(a: Actions & { page: "regras" | "premios" }) {
-  const { s, page, run, busy } = a,
-    admin = s.actor.role === "admin",
-    rules = s.settings[0];
-  const [text, setText] = useState(rules.rulesText),
-    [prizes, setPrizes] = useState(rules.prizes),
-    [contentVersion, setContentVersion] = useState(rules.contentVersion ?? 0),
-    [editing, setEditing] = useState(false);
-  const isRules = page === "regras";
-  async function save() {
-    if (
-      await run(
-        {
-          type: "admin.content.save",
-          expectedContentVersion: contentVersion,
-          ...(isRules ? { rulesText: text } : { prizes }),
-        },
-        "Informação da liga publicada.",
-      )
-    )
-      setEditing(false);
-  }
-  const rulesItems = [
-    ...(rules.weeklyCompetition
-      ? [
-          [
-            "Competição semanal",
-            "Semana de segunda a domingo, com um jogo por jogador. O administrador publica os papéis de ataque e defesa antes dos desafios. Em férias, a posição fica congelada e os desafios podem ser jogados após o regresso.",
-          ],
-        ]
-      : []),
-    [
-      "Confirmação da marcação",
-      rules.requireClubConfirmation
-        ? "Atacante e defensor aceitam o horário. Depois, o clube confirma a disponibilidade do campo. Só então o jogo fica marcado."
-        : "Os dois jogadores aceitam o horário. A confirmação do clube está dispensada nas regras atuais.",
-    ],
-    [
-      "Quem podes desafiar",
-      `Até ${challengeDistance(s, s.players.find((p) => p._id === s.actor.playerId)!.divisionId)} posições acima, na mesma divisão, com ambas as duplas ativas. As distâncias podem variar por divisão.`,
-    ],
-    [
-      "Desafios em simultâneo",
-      rules.weeklyCompetition
-        ? "Um jogo por dupla em cada jornada. Jogos por concluir de semanas anteriores não impedem criar ou receber o desafio da nova semana."
-        : `No máximo ${rules.maxActiveChallenges} por jogador. Intervalo mínimo entre novos desafios: ${rules.minDaysBetween} dias.`,
-    ],
-    [
-      "Prazos",
-      rules.weeklyCompetition && rules.weeklyMandatoryChallenges
-        ? "Não é necessário aceitar o adversário. Não há prazo para combinar e jogar."
-        : `${rules.acceptHours} horas para aceitar. Depois de aceite, não há prazo para marcar nem para jogar.`,
-    ],
-    [
-      "Marcação",
-      `Propõe ${rules.initialSuggestionCount} opções de calendário ou combina depois. O jogo dura ${rules.matchMinutes} minutos; as opções compatíveis têm intervalos de ${rules.slotStepMinutes} minutos.`,
-    ],
-    [
-      "Ranking",
-      rules.rankingModel === "swap"
-        ? "Se o desafiante vencer um adversário acima, trocam de posição. As posições intermédias mantêm-se."
-        : "Se o desafiante vencer um adversário acima, ocupa a posição dele e os jogadores intermédios descem um lugar.",
-    ],
-    [
-      "Recusas",
-      rules.weeklyCompetition && rules.weeklyMandatoryChallenges
-        ? "Os desafios válidos são obrigatórios. Apenas a organização pode cancelar um confronto; as duplas combinam o horário."
-        : rules.refusalRule === "busy_only"
-          ? "Só podes recusar quando já tens outro desafio aceite ou ativo."
-          : rules.refusalRule === "forfeit"
-            ? "A recusa dá derrota, exceto por lesão."
-            : "Podes recusar indicando um motivo. O administrador é notificado.",
-    ],
-    [
-      "Cancelamentos",
-      rules.cancellationRule === "admin_only"
-        ? "Só o administrador pode cancelar um desafio."
-        : "Os participantes podem cancelar um desafio, indicando o motivo.",
-    ],
-    [
-      "Resultados",
-      "Só o administrador regista resultados. Indica o vencedor e os jogos de cada set na ordem ataque / defesa. Ao guardar, o sistema atualiza automaticamente vitórias, derrotas e ranking segundo o modelo configurado.",
-    ],
-    [
-      "Title Fight",
-      `Podem desafiar a dupla campeã as duplas até à posição ${rules.titleMaxPosition}. ${rules.titleChangesOnWin ? "O vencedor fica com o título." : "O título é gerido pelo administrador."}`,
-    ],
-    [
-      "Promoções e despromoções",
-      `No fecho da época, o administrador pode aplicar ${rules.promotionCount} subidas e ${rules.relegationCount} descidas entre divisões.`,
-    ],
-  ];
-  return (
-    <>
-      <Heading
-        eyebrow="INFORMAÇÃO DA LIGA"
-        title={isRules ? "Regras da arena" : "Prémios da liga"}
-        description={
-          isRules
-            ? "Consulta as regras em vigor antes de entrares em campo."
-            : "As conquistas e os prémios anunciados pelo Neiva Padel Club."
-        }
-        right={
-          admin ? (
-            <button
-              onClick={() => {
-                setText(rules.rulesText);
-                setPrizes(rules.prizes);
-                setContentVersion(rules.contentVersion ?? 0);
-                setEditing(true);
-              }}
-            >
-              <Settings2 size={15} />
-              Editar {isRules ? "regulamento" : "prémios"}
-            </button>
-          ) : undefined
-        }
-      />
-      {isRules && <ClubRegulation />}
-      {isRules ? (
-        <div className="detail-grid" style={{ marginTop: 22 }}>
-          <Section
-            title="Regras em vigor"
-            right={<BookOpen size={19} className="gold" />}
-          >
-            <div className="stack">
-              {rulesItems.map(([title, description], i) => (
-                <div className="inset" key={title}>
-                  <div className="row">
-                    <span className="badge gold">
-                      {String(i + 1).padStart(2, "0")}
-                    </span>
-                    <h3>{title}</h3>
-                  </div>
-                  <p style={{ fontSize: 12, marginTop: 12 }}>{description}</p>
-                </div>
-              ))}
-            </div>
-          </Section>
-          <div className="stack" style={{ alignContent: "start" }}>
-            <Section title="Regulamento complementar">
-              {rules.rulesText ? (
-                <p style={{ whiteSpace: "pre-wrap", fontSize: 13 }}>
-                  {rules.rulesText}
-                </p>
-              ) : (
-                <p>O clube ainda não publicou informação complementar.</p>
-              )}
-            </Section>
-            <Link href="/premios" className="button">
-              <Gift size={16} />
-              Consultar prémios
-              <ArrowRight size={14} />
-            </Link>
-          </div>
-        </div>
-      ) : rules.prizes.length ? (
-        <div className="three-grid">
-          {rules.prizes.map((p, i) => (
-            <Section
-              key={i}
-              title={p.title}
-              right={<Gift className="gold" size={22} />}
-            >
-              <div className="stack">
-                <span className="badge gold">
-                  {p.divisionId
-                    ? s.divisions.find((d) => d._id === p.divisionId)?.name
-                    : "Todas as divisões"}
-                  {p.placement ? " · " + p.placement : ""}
-                </span>
-                <p style={{ whiteSpace: "pre-wrap", fontSize: 13 }}>
-                  {p.description}
-                </p>
-                <PrizeSponsor state={s} sponsorId={p.sponsorId} />
-              </div>
-            </Section>
-          ))}
-        </div>
-      ) : (
-        <Section title="Prémios a anunciar">
-          <Empty text="O clube ainda não publicou os prémios desta competição. Assim que forem definidos, podes consultá-los aqui." />
-        </Section>
-      )}
-      {editing && (
-        <Modal
-          title={isRules ? "Publicar regulamento" : "Gerir prémios"}
-          close={() => setEditing(false)}
-        >
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              await save();
-            }}
-          >
-            {isRules ? (
-              <label>
-                Regulamento complementar
-                <textarea
-                  rows={12}
-                  value={text}
-                  onChange={(e) => setText(e.target.value)}
-                  maxLength={12000}
-                />
-                <small>
-                  As regras numéricas são alteradas em Administração → Regras.
-                </small>
-              </label>
-            ) : (
-              <div className="stack">
-                {prizes.map((p, i) => (
-                  <div className="inset stack" key={i}>
-                    <div className="row between">
-                      <h3>Prémio {i + 1}</h3>
-                      <button
-                        type="button"
-                        className="icon-button"
-                        aria-label={`Remover prémio ${i + 1}`}
-                        onClick={() =>
-                          setPrizes(prizes.filter((_, j) => j !== i))
-                        }
-                      >
-                        <X size={15} />
-                      </button>
-                    </div>
-                    <label>
-                      Nome do prémio
-                      <input
-                        required
-                        minLength={2}
-                        maxLength={150}
-                        value={p.title}
-                        onChange={(e) =>
-                          setPrizes(
-                            prizes.map((x, j) =>
-                              j === i ? { ...x, title: e.target.value } : x,
-                            ),
-                          )
-                        }
-                      />
-                    </label>
-                    <label>
-                      Descrição
-                      <textarea
-                        maxLength={2000}
-                        value={p.description}
-                        onChange={(e) =>
-                          setPrizes(
-                            prizes.map((x, j) =>
-                              j === i
-                                ? { ...x, description: e.target.value }
-                                : x,
-                            ),
-                          )
-                        }
-                      />
-                    </label>
-                    <label>
-                      Divisão
-                      <select
-                        value={p.divisionId}
-                        onChange={(e) =>
-                          setPrizes(
-                            prizes.map((x, j) =>
-                              j === i
-                                ? { ...x, divisionId: e.target.value }
-                                : x,
-                            ),
-                          )
-                        }
-                      >
-                        <option value="">Todas as divisões</option>
-                        {s.divisions.map((d) => (
-                          <option key={d._id} value={d._id}>
-                            {d.name}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <label>
-                      Patrocinador do prémio
-                      <select
-                        aria-label="Patrocinador do prémio"
-                        value={p.sponsorId ?? ""}
-                        onChange={(e) =>
-                          setPrizes(
-                            prizes.map((x, j) =>
-                              j === i
-                                ? {
-                                    ...x,
-                                    sponsorId: e.target.value || undefined,
-                                  }
-                                : x,
-                            ),
-                          )
-                        }
-                      >
-                        <option value="">Sem patrocinador associado</option>
-                        {(s.sponsors ?? []).map((sponsor) => (
-                          <option key={sponsor._id} value={sponsor._id}>
-                            {sponsor.name}
-                            {sponsor.published ? "" : " · por publicar"}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <label>
-                      Classificação ou condição
-                      <input
-                        maxLength={150}
-                        value={p.placement}
-                        placeholder="Ex.: Campeão da divisão"
-                        onChange={(e) =>
-                          setPrizes(
-                            prizes.map((x, j) =>
-                              j === i ? { ...x, placement: e.target.value } : x,
-                            ),
-                          )
-                        }
-                      />
-                    </label>
-                  </div>
-                ))}
-                <button
-                  type="button"
-                  disabled={prizes.length >= 30}
-                  onClick={() =>
-                    setPrizes([
-                      ...prizes,
-                      {
-                        title: "",
-                        description: "",
-                        divisionId: "",
-                        placement: "",
-                      },
-                    ])
-                  }
-                >
-                  <Plus size={14} />
-                  Adicionar prémio
-                </button>
-              </div>
-            )}
-            <button className="primary" disabled={busy}>
-              Publicar
-            </button>
-          </form>
-        </Modal>
-      )}
-    </>
-  );
-}
-
 /** Admin-only, read-only: what each team offered before the game was
  * scheduled and approved, and how the final time was chosen. */
 function AdminScheduleRecord({
@@ -8540,6 +5657,7 @@ function AdminScheduleRecord({
     </details>
   );
 }
+
 function ChallengeCalendar(a: Actions & { c: Challenge }) {
   const { s, c, run, busy, notify } = a,
     admin = s.actor.role === "admin",

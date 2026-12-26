@@ -94,10 +94,11 @@ test("two admin sessions see payments, registrations and ranking changes live wi
   await dialog.getByRole("button", { name: "Fechar", exact: true }).click();
   await b.getByRole("button", { name: "Resumo", exact: true }).click();
   const pending = b
-    .locator(".admin-priority-grid .inset")
+    .locator(".admin-task")
     .filter({ hasText: "Inscrições por aprovar" })
-    .locator(".admin-priority-count");
-  await expect(pending).toHaveText("0");
+    .locator(".admin-task-count");
+  // The Resumo only lists tasks that have something to do.
+  await expect(pending).toHaveCount(0);
   const applicant = await browser.newContext();
   const signup = await applicant.request.post("/api/auth/register", {
     headers: { Origin: "http://localhost:3100" },
@@ -120,7 +121,7 @@ test("two admin sessions see payments, registrations and ranking changes live wi
     playerId: candidate._id,
     confirmation: "ELIMINAR",
   });
-  await expect(pending).toHaveText("0", { timeout: 5000 });
+  await expect(pending).toHaveCount(0, { timeout: 5000 });
   await switchWorkspace(b, "player");
   const playerTour = b.getByRole("dialog", { name: "Bem-vindo ao Fight Club" });
   if (await playerTour.isVisible())

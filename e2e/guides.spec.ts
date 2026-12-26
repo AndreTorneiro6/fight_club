@@ -64,8 +64,9 @@ test("administrator opens the manual and chooses a management lesson", async ({
     .getByRole("dialog")
     .getByRole("button", { name: "Saltar visita" })
     .click();
+  await page.getByText("Informação da liga", { exact: true }).click();
   await page
-    .getByRole("link", { name: /Manual do administrador · Guia/ })
+    .getByRole("link", { name: "Manual do administrador", exact: true })
     .click();
   await expect(
     page.getByRole("heading", { name: "Manual do administrador", exact: true }),

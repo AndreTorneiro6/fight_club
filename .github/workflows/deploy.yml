@@ -20,7 +20,7 @@ env:
 jobs:
   checks:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -240,6 +240,24 @@ jobs:
 
       - name: Check team weekly role approval and publication
         run: npx playwright test e2e/weekly-teams.spec.ts
+        env:
+          TMPDIR: ${{ runner.temp }}
+      # One run per file, so each starts from a fresh demo database.
+      - name: Check remaining browser scenarios
+        run: |
+          npx playwright test e2e/ranking-teams.spec.ts
+          npx playwright test e2e/player-deletion.spec.ts
+          npx playwright test e2e/player-removal.spec.ts
+          npx playwright test e2e/admin-tools.spec.ts
+          npx playwright test e2e/admin-payments.spec.ts
+          npx playwright test e2e/email-uniqueness.spec.ts
+          npx playwright test e2e/competition.spec.ts
+          npx playwright test e2e/live-updates.spec.ts
+          npx playwright test e2e/guides.spec.ts
+          npx playwright test e2e/engagement.spec.ts
+          npx playwright test e2e/champions-clear.spec.ts
+          npx playwright test e2e/ranking-export.spec.ts
+          npx playwright test e2e/league.spec.ts
         env:
           TMPDIR: ${{ runner.temp }}
 

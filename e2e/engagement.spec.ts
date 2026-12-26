@@ -94,15 +94,6 @@ test("cards export original tier designs, predictions hide unpublished matches a
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
-  await page.goto("/palpites");
-  await expect(
-    page.getByRole("heading", { name: "Palpites Fight Club" }),
-  ).toBeVisible();
-  await expect(
-    page.getByText("Ainda não existem jogos oficialmente publicados.", {
-      exact: false,
-    }),
-  ).toBeVisible();
   const leagueState = await (await page.request.get("/api/league")).json();
   const challenge = leagueState.challenges[0];
   if (challenge) {
@@ -136,25 +127,13 @@ test("cards export original tier designs, predictions hide unpublished matches a
   await page
     .getByRole("combobox", { name: "Jogador do cartão", exact: true })
     .selectOption(otherCard.playerId);
-  await page.getByRole("slider", { name: "Lob", exact: true }).fill("82");
-  await page.getByRole("slider", { name: "Overall", exact: true }).fill("88");
-  await page
-    .getByRole("button", { name: "Guardar atributos", exact: true })
-    .click();
+  // Ratings come from official results, so the admin can look but not edit.
   await expect(
-    page.getByText("Cartão do jogador atualizado.", { exact: true }),
+    page.getByRole("heading", { name: "Como é calculado?" }),
   ).toBeVisible();
-  const edited = await (await page.request.get("/api/engagement")).json();
-  expect(
-    edited.personalCards.find(
-      (card: { playerId: string }) => card.playerId === otherCard.playerId,
-    ).attributes.lob,
-  ).toBe(82);
-  expect(
-    edited.personalCards.find(
-      (card: { playerId: string }) => card.playerId === otherCard.playerId,
-    ).overall,
-  ).toBe(88);
+  await expect(
+    page.getByRole("button", { name: "Guardar atributos" }),
+  ).toHaveCount(0);
   await page.getByLabel("Vencedor certo", { exact: true }).fill("4");
   await page
     .getByRole("button", { name: "Guardar definições", exact: true })

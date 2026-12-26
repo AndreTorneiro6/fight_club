@@ -29,9 +29,6 @@ async function login(page: Page, email: string) {
   await page.getByRole("button", { name: "Entrar na arena" }).click();
   await expect(page).toHaveURL(/\/inicio/);
   await enterAdminWorkspace(page);
-  const tour = page.getByRole("dialog", { name: "Bem-vindo ao Fight Club" });
-  if (await tour.isVisible())
-    await tour.getByRole("button", { name: "Saltar visita" }).click();
   await expect(
     page.getByRole("heading", {
       name:
@@ -41,6 +38,12 @@ async function login(page: Page, email: string) {
       exact: email === "admin@fightclub.local",
     }),
   ).toBeVisible();
+  // The welcome tour opens a moment after the page, so wait for it.
+  const tour = page.getByRole("dialog", { name: "Bem-vindo ao Fight Club" });
+  await tour
+    .getByRole("button", { name: "Saltar visita" })
+    .click({ timeout: 3000 })
+    .catch(() => {});
 }
 test("desktop and mobile league flows with isolated player/admin sessions", async ({
   browser,
@@ -305,7 +308,7 @@ test("themes, rule/prize publication and administrative attack/defense assignmen
       .getByRole("button", { name: "Saltar visita", exact: true })
       .click();
   // On phones the picker lives on the profile page.
-  await page.goto("/perfil");
+  await page.goto("/perfil#conta");
   await page.getByRole("button", { name: "Escolher tema de cores" }).click();
   await page
     .getByRole("button", { name: "Tema Fight Club", exact: true })
@@ -380,10 +383,6 @@ test("themes, rule/prize publication and administrative attack/defense assignmen
   await page
     .getByRole("combobox", { name: "Jogador em ataque" })
     .selectOption("player-7");
-  for (const i of [1, 2]) {
-    await admin.getByLabel(`${i}.º set ATAQUE`, { exact: true }).fill("6");
-    await admin.getByLabel(`${i}.º set DEFESA`, { exact: true }).fill("4");
-  }
   await page
     .getByRole("combobox", { name: "Jogador em defesa" })
     .selectOption("player-5");
@@ -699,7 +698,7 @@ test("players can install the mobile app and choose alerts while admins monitor 
   });
   const player = await playerContext.newPage();
   await login(player, "jogador@fightclub.local");
-  await player.goto("/perfil");
+  await player.goto("/perfil#alertas");
   await expect(
     player.getByRole("button", {
       name: "Instalar app dos jogadores",
@@ -759,7 +758,7 @@ test("players can install the mobile app and choose alerts while admins monitor 
   expect((await club.request.get("/api/notification-deliveries")).ok()).toBe(
     true,
   );
-  await club.goto("/perfil");
+  await club.goto("/perfil#alertas");
   await expect(
     club.getByRole("button", {
       name: "Instalar app dos jogadores",

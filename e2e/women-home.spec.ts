@@ -118,6 +118,66 @@ test("two leagues: separate homes, data and admin switch", async ({
   const preview = page.getByRole("combobox", { name: "Ver como liga" });
   await preview.selectOption("women");
   await expect(page.locator(".league-hero")).toContainText("WOMEN'S LEAGUE");
+  await page
+    .getByRole("button", { name: "Saltar visita", exact: true })
+    .click({ timeout: 3000 })
+    .catch(() => {});
+  // On phones the whole top bar has to fit: the avatar is the way to Perfil.
+  const desktop = page.viewportSize()!;
+  // The crowded case: the chat button showing, with an unread badge.
+  const view = await state();
+  const me = view.actor.playerId;
+  await page.route("**/api/league", (route) =>
+    route.request().method() !== "GET"
+      ? route.continue()
+      : route.fulfill({
+          json: {
+            ...view,
+            challenges: [
+              {
+                ...view.challenges[0],
+                _id: "chatting",
+                challengerId: me,
+                status: "accepted",
+                scheduledAt: undefined,
+              },
+            ],
+            notifications: [
+              {
+                _id: "unread",
+                playerId: me,
+                challengeId: "chatting",
+                chatMessageId: "m1",
+                read: false,
+                title: "Nova mensagem",
+                body: "Olá",
+                createdAt: new Date().toISOString(),
+              },
+            ],
+          },
+        }),
+  );
+  await page.reload();
+  await expect(page.locator(".header-chat .notification-count")).toBeVisible();
+  for (const width of [320, 360, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    const clipped = await page.evaluate(() =>
+      [...document.querySelectorAll(".topbar .row > *")]
+        .filter((e) => e.getClientRects().length)
+        .filter((e) => {
+          const box = e.getBoundingClientRect();
+          return box.right > innerWidth || box.left < 0;
+        })
+        .map((e) => e.getAttribute("aria-label") ?? e.className),
+    );
+    expect(clipped, `top bar at ${width}px`).toEqual([]);
+    await page.screenshot({ path: testInfo.outputPath(`admin-${width}.png`) });
+  }
+  await page.getByRole("link", { name: "O meu perfil" }).click();
+  await expect(page).toHaveURL(/\/perfil/);
+  await page.unroute("**/api/league");
+  await page.setViewportSize(desktop);
+  await page.goto("/inicio");
   await preview.selectOption("men");
   await expect(page.locator(".league-hero")).toContainText("MEN'S LEAGUE");
   await switchWorkspace(page, "admin");
