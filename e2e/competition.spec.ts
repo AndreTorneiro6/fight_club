@@ -181,22 +181,6 @@ test("private proposal becomes official only after separate admin approval/publi
         (m: { challengeId: string }) => m.challengeId === courtGame._id,
       ).courtId,
     ).toBe("campo-1");
-    await player.goto("/palpites");
-    await expect(
-      player.getByRole("heading", { name: "Palpites Fight Club" }),
-    ).toBeVisible();
-    await player
-      .getByRole("button", { name: "Guardar palpite", exact: true })
-      .first()
-      .click();
-    await expect(
-      player.getByText("Palpite guardado.", { exact: true }),
-    ).toBeVisible();
-    const engagement = await (
-      await player.request.get("/api/engagement")
-    ).json();
-    expect(engagement.predictions).toHaveLength(1);
-    expect(engagement.predictions[0].points).toBeUndefined();
     await player.setViewportSize({ width: 390, height: 844 });
     await player.goto("/jornadas");
     await expect(

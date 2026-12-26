@@ -84,7 +84,7 @@ test("global search supports Ctrl/Cmd K, direct admin tabs and role-safe results
     .click();
   await expect(page).toHaveURL(/tab=players/);
   await expect(
-    page.getByRole("textbox", { name: "Pesquisar jogadores", exact: true }),
+    page.getByLabel("Filtrar jogadores", { exact: true }),
   ).toHaveValue(player.name);
   await page.evaluate(
     (id) =>

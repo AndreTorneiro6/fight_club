@@ -12,6 +12,12 @@
   font-weight: 400 800;
   font-display: swap;
 }
+/* Fixed colours used in several places. Named by value: themes do not change them. */
+:root {
+  --c-ddbc73: #ddbc73;
+  --c-eee: #eee;
+  --c-fff: #fff;
+}
 :root {
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -479,7 +485,7 @@ body:has(.landing) .theme-trigger {
   font-family: var(--display);
   font-size: 20px;
   letter-spacing: 0.12em;
-  color: #fff;
+  color: var(--c-fff);
   text-shadow: 0 1px 8px rgba(0, 0, 0, 0.85);
 }
 .landing-brand small {
@@ -490,7 +496,7 @@ body:has(.landing) .theme-trigger {
 .landing-enter {
   border-radius: 999px;
   border-color: color-mix(in srgb, var(--gold) 65%, transparent);
-  color: #fff;
+  color: var(--c-fff);
   background: #00000055;
   padding: 13px 28px;
   font-size: 16px;
@@ -647,7 +653,7 @@ body:has(.landing) .theme-trigger {
   font-family: var(--display);
   font-size: clamp(20px, 4.4vw, 31px);
   letter-spacing: 0.14em;
-  color: #fff;
+  color: var(--c-fff);
 }
 .landing-combined .landing-league {
   background: linear-gradient(90deg, #f7c34a 0%, #f7c34a 34%, var(--landing-pink) 60%, #ff7ab0 100%);
@@ -2021,21 +2027,21 @@ body .league-women .stat-icon {
 /* White numbers and bold white caps punch against the dark glass. */
 body .league-women .stat-card strong,
 body .league-women .stat-card .value {
-  color: #fff;
+  color: var(--c-fff);
 }
 body .league-women .stat-card .eyebrow,
 body .league-women .quick .eyebrow {
   font-size: 12px !important;
   font-weight: 800;
   letter-spacing: 0.14em;
-  color: #fff;
+  color: var(--c-fff);
 }
 /* White labels and pale nav text like the template's tiles and bottom bar. */
 body .league-women .sidebar .nav-link {
   color: #efe0e8;
 }
 body .league-women .sidebar .nav-link:hover {
-  color: #fff;
+  color: var(--c-fff);
   background: rgba(255, 47, 142, 0.08);
 }
 body .league-women .sidebar .nav-label {
@@ -2090,7 +2096,7 @@ body .league-women textarea:focus {
   box-shadow: 0 0 0 3px rgba(255, 47, 142, 0.18);
 }
 body .league-women .nav-link.active {
-  color: #fff;
+  color: var(--c-fff);
   background: linear-gradient(
     90deg,
     rgba(255, 47, 142, 0.24),
@@ -2136,7 +2142,7 @@ body .league-women .button.primary,
 body .league-women button.primary {
   background: linear-gradient(180deg, #ff4fa2, #ff2f8e);
   border-color: rgba(255, 120, 185, 0.9);
-  color: #fff;
+  color: var(--c-fff);
   box-shadow:
     0 0 12px rgba(255, 47, 142, 0.55),
     0 0 28px rgba(255, 47, 142, 0.25);
@@ -2486,7 +2492,7 @@ body:has(.app-main) .theme-trigger {
   border-radius: 16px;
   overflow: hidden;
   background: #111816;
-  color: #eee;
+  color: var(--c-eee);
 }
 .guide-demo-header {
   padding: 16px 20px;
@@ -2506,7 +2512,7 @@ body:has(.app-main) .theme-trigger {
   min-height: 270px;
 }
 .guide-scene h3 {
-  color: #fff;
+  color: var(--c-fff);
   margin: 0 0 20px;
 }
 .guide-option {
@@ -2525,7 +2531,7 @@ body:has(.app-main) .theme-trigger {
   flex: 1;
 }
 .guide-focus {
-  border-color: #ddbc73;
+  border-color: var(--c-ddbc73);
   background: #383323;
   box-shadow: 0 0 0 3px #ddbc7320;
 }
@@ -2544,7 +2550,7 @@ body:has(.app-main) .theme-trigger {
   border-radius: 2px;
 }
 .guide-progress .done {
-  background: #ddbc73;
+  background: var(--c-ddbc73);
 }
 .guide-explanation {
   min-height: 155px;
@@ -2617,7 +2623,7 @@ body:has(.app-main) .theme-trigger {
   border: 1px solid #837041;
   border-radius: 16px;
   background: var(--panel, #151b18);
-  color: var(--text, #eee);
+  color: var(--text, var(--c-eee));
   box-shadow: 0 24px 100px #0009;
 }
 .walkthrough-dialog::backdrop {
@@ -2667,14 +2673,14 @@ body:has(.app-main) .theme-trigger {
   width: 100%;
   text-align: left;
   white-space: normal;
-  color: #eee;
+  color: var(--c-eee);
 }
 .walkthrough-exercise button.guide-option {
   cursor: pointer;
   justify-content: flex-start;
 }
 .walkthrough-exercise .guide-practice-target {
-  outline: 2px solid #ddbc73;
+  outline: 2px solid var(--c-ddbc73);
   outline-offset: 3px;
 }
 .guide-practice-nav {
@@ -2707,17 +2713,17 @@ body:has(.app-main) .theme-trigger {
   color: #69c68e;
 }
 .practice-hint {
-  border-left: 3px solid #ddbc73;
+  border-left: 3px solid var(--c-ddbc73);
   padding-left: 12px;
 }
 .walkthrough-exercise .guide-scene label {
-  color: #eee;
+  color: var(--c-eee);
   display: grid;
   gap: 8px;
 }
 .walkthrough-exercise .guide-scene input,
 .walkthrough-exercise .guide-scene select {
-  color: #eee;
+  color: var(--c-eee);
   background: #202923;
   border: 1px solid #6e786e;
   width: 100%;
@@ -4449,4 +4455,59 @@ fieldset {
   .home-stats .eyebrow {
     letter-spacing: 0;
   }
+}
+
+/* Administration · Jogadores */
+.player-transfer { margin-bottom: 15px; }
+.player-transfer > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: 6px; }
+.player-transfer > summary::before { content: "▸"; }
+.player-transfer[open] > summary::before { content: "▾"; }
+.player-transfer .row { margin-block: 8px; }
+.player-transfer p { font-size: 12px; }
+
+@media (max-width: 700px) {
+  .tabs.player-filters {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    max-width: 100%;
+    min-width: 0;
+    scrollbar-width: none;
+  }
+  .player-filters > button { flex: 0 0 auto; }
+  .players-table table,
+  .players-table tbody { display: block; width: 100%; min-width: 0; }
+  .players-table thead { display: none; }
+  .players-table tr { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 14px 0; border-bottom: 1px solid var(--border); }
+  .players-table td { display: block; min-width: 0; border: 0; padding: 0; white-space: normal; }
+  /* Name, division and actions get a line each; status and fee share one. */
+  .players-table td:first-child,
+  .players-table td:nth-child(2),
+  .players-table td:last-child { width: 100%; }
+  .players-table .admin-player-actions { display: flex; flex-direction: row; flex-wrap: wrap; align-items: flex-start; gap: 8px; }
+  .players-table .admin-player-actions > button,
+  .players-table .admin-player-actions .admin-player-more { width: auto; }
+  .players-table .admin-player-more[open] { width: 100%; }
+  .players-table td small { overflow-wrap: anywhere; }
+  .players-table button,
+  .players-table select,
+  .players-table summary { min-height: 44px; }
+}
+
+/* Administration · Gerir jornada: help and opponent lists open on tap. */
+#weekly-role-assignment details > summary { cursor: pointer; min-height: 44px; align-content: center; font-weight: 700; }
+#weekly-role-assignment .weekly-team-options p { margin: 4px 0; }
+
+/* Phones: menu, search, space, chat, alerts and avatar must all fit. */
+@media (max-width: 420px) {
+  .topbar { padding-left: max(6px, var(--safe-left)); padding-right: max(6px, var(--safe-right)); }
+  .topbar > .row { gap: 2px; margin-left: auto; }
+  .topbar .workspace-switcher > button { padding-inline: 0; gap: 0; }
+  .topbar .workspace-switcher > button svg:last-child:not(:first-child) { display: none; }
+}
+
+/* Administration on phones: the main controls are full finger size. */
+@media (max-width: 700px) {
+  .league-monitor button,
+  .weekly-team-actions button.weekly-role-choice,
+  .admin-player-actions .admin-player-more > summary { min-height: 44px; }
 }

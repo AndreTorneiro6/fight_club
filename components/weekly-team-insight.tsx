@@ -138,11 +138,16 @@ export default function WeeklyTeamInsight({
             </span>
           ) : (
             <>
-              {options.attack.length > 0 && (
-                <span>Pode atacar: {list(options.attack)}</span>
-              )}
-              {options.defense.length > 0 && (
-                <span>Pode ser atacada por: {list(options.defense)}</span>
+              {(options.attack.length > 0 || options.defense.length > 0) && (
+                <details>
+                  <summary>Adversários possíveis</summary>
+                  {options.attack.length > 0 && (
+                    <p>Pode atacar: {list(options.attack)}</p>
+                  )}
+                  {options.defense.length > 0 && (
+                    <p>Pode ser atacada por: {list(options.defense)}</p>
+                  )}
+                </details>
               )}
               {!options.attack.length && !options.defense.length && (
                 <span className="error">
