@@ -26,11 +26,13 @@ test("admin chooses the monitored league, creates a league invite and assigns a 
   const admin = await adminContext.newPage();
   await loginAdmin(admin);
 
-  const monitor = admin.getByRole("combobox", {
+  const monitor = admin.getByRole("group", {
     name: "Liga a monitorizar",
   });
-  await expect(monitor).toHaveValue("men");
-  await monitor.selectOption("women");
+  await expect(
+    monitor.getByRole("button", { name: "Masculina" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await monitor.getByRole("button", { name: "Feminina" }).click();
   expect(
     await admin.evaluate(() =>
       localStorage.getItem("fightclub:admin:monitored-league"),
@@ -95,9 +97,9 @@ test("admin chooses the monitored league, creates a league invite and assigns a 
   ).toBeDisabled();
 
   // The monitored league filters the pending list; legacy/null players stay in both.
-  await monitor.selectOption("men");
+  await monitor.getByRole("button", { name: "Masculina" }).click();
   await expect(row).toHaveCount(0);
-  await monitor.selectOption("women");
+  await monitor.getByRole("button", { name: "Feminina" }).click();
   await expect(row).toHaveCount(1);
 
   // Women are placed only in women's divisions, which the club creates once.

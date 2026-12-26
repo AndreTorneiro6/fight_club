@@ -125,7 +125,7 @@ test("published roles gate player challenges and accepted challenges stay privat
     await attacker.reload();
     await expect(
       attacker.getByRole("heading", {
-        name: "🥊 OS MEUS DESAFIOS — MODO ATAQUE",
+        name: "OS MEUS DESAFIOS — MODO ATAQUE",
         exact: true,
       }),
     ).toBeVisible();
@@ -152,7 +152,7 @@ test("published roles gate player challenges and accepted challenges stay privat
     await defender.goto("/jornadas");
     await expect(
       defender.getByRole("heading", {
-        name: "🛡️ OS MEUS DESAFIOS — MODO DEFESA",
+        name: "OS MEUS DESAFIOS — MODO DEFESA",
         exact: true,
       }),
     ).toBeVisible();

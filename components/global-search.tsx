@@ -72,43 +72,15 @@ export default function GlobalSearch({ state }: { state: View }) {
   }, []);
   return (
     <div className={styles.root}>
-      <form
-        className={styles.bar}
-        role="search"
-        onSubmit={(event) => {
-          event.preventDefault();
-          show();
-        }}
+      <button
+        type="button"
+        className="icon-button"
+        aria-label="Abrir pesquisa (Ctrl+K ou Cmd+K)"
+        title="Pesquisar (Ctrl+K)"
+        onClick={show}
       >
         <Search size={19} aria-hidden="true" />
-        <input
-          aria-label="Pesquisa global"
-          type="search"
-          maxLength={120}
-          placeholder="Pesquisar na app…"
-          value={open ? "" : query}
-          autoComplete="off"
-          onClick={show}
-          onChange={(event) => {
-            setQuery(event.target.value);
-            setActive(0);
-            show();
-          }}
-          onKeyDown={(event) => {
-            if (event.key === "ArrowDown") {
-              event.preventDefault();
-              show();
-            }
-          }}
-        />
-        <button
-          type="button"
-          aria-label="Abrir pesquisa (Ctrl+K ou Cmd+K)"
-          onClick={show}
-        >
-          <kbd>Ctrl / ⌘ K</kbd>
-        </button>
-      </form>
+      </button>
       <dialog
         ref={dialog}
         className={styles.dialog}

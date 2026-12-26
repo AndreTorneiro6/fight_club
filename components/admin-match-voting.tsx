@@ -157,24 +157,27 @@ export default function AdminMatchVoting({
             ? "Prevê o resultado dos jogos e acompanha a conversa sobre o jogo."
             : "Prevê o resultado dos jogos e conversa sobre o jogo."}
         </p>
-        <p className="muted">
-          Um palpite por pessoa e jogo.{" "}
-          {settings.predictionFormat === "set_tally"
-            ? "Escolhe a dupla vencedora e o resultado final em sets (2-0 ou 2-1), sem marcador por set."
-            : settings.predictionFormat === "set_winners"
-              ? "Escolhe o vencedor de cada set, sem marcador de jogos."
-              : settings.predictionFormat === "set_scores"
-                ? "Indica o marcador de jogos de cada set."
-                : "Podes escolher entre resultado final em sets, vencedor de cada set ou marcador de cada set."}{" "}
-          {settings.editPolicy === "editable"
-            ? "Podes alterar o palpite até ao fecho."
-            : "Depois de guardar, só podes eliminar o palpite antes do fecho."}{" "}
-          {settings.allowPublicPredictions
-            ? "Podes tornar o teu palpite público; caso contrário, o teu nome não aparece e o palpite só entra nos totais agregados."
-            : "Os nomes não são apresentados; os palpites só entram nos totais agregados."}{" "}
-          Vencedor certo: {settings.winnerPoints} pontos. As previsões não
-          alteram resultados oficiais, moedas ou o ranking.
-        </p>
+        <details>
+          <summary>Como funcionam os palpites</summary>
+          <p className="muted">
+            Um palpite por pessoa e jogo.{" "}
+            {settings.predictionFormat === "set_tally"
+              ? "Escolhe a dupla vencedora e o resultado final em sets (2-0 ou 2-1), sem marcador por set."
+              : settings.predictionFormat === "set_winners"
+                ? "Escolhe o vencedor de cada set, sem marcador de jogos."
+                : settings.predictionFormat === "set_scores"
+                  ? "Indica o marcador de jogos de cada set."
+                  : "Podes escolher entre resultado final em sets, vencedor de cada set ou marcador de cada set."}{" "}
+            {settings.editPolicy === "editable"
+              ? "Podes alterar o palpite até ao fecho."
+              : "Depois de guardar, só podes eliminar o palpite antes do fecho."}{" "}
+            {settings.allowPublicPredictions
+              ? "Podes tornar o teu palpite público; caso contrário, o teu nome não aparece e o palpite só entra nos totais agregados."
+              : "Os nomes não são apresentados; os palpites só entram nos totais agregados."}{" "}
+            Vencedor certo: {settings.winnerPoints} pontos. As previsões não
+            alteram resultados oficiais, moedas ou o ranking.
+          </p>
+        </details>
         {s.actor.role === "admin" && (
           <form
             className={`inset stack ${styles.rulesForm}`}

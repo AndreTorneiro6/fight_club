@@ -2069,7 +2069,7 @@ test("weekly teams cannot challenge themselves or create separate challenges thr
   // A higher-ranked team cannot bypass the upward-only rule through a partner account.
   s.weeklyRounds[0].assignments.find((entry) => entry.playerId === "p4")!.role =
     "attack";
-  assert.throws(() => create(s, 4, 5), /limite de posições/);
+  assert.throws(() => create(s, 4, 5), /acima de ti/);
 });
 
 test("a partner's vacation defers the team's weekly challenge until return", () => {

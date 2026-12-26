@@ -118,9 +118,10 @@ import AdminPayments, {
 } from "./admin-payments";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { adminTabs } from "@/lib/admin-sections";
+import { adminTabs, adminTabTitle } from "@/lib/admin-sections";
 import GlobalSearch from "./global-search";
 import {
+  ClipboardList,
   ArrowDown,
   ArrowLeft,
   ArrowRight,
@@ -198,6 +199,12 @@ import {
   WeeklyQueueNotice,
 } from "./weekly-controls";
 import { ClubRegulation } from "./club-regulation";
+import { weeklyRoleName } from "@/lib/weekly-role-rules";
+import {
+  challengeChats,
+  challengeOptions,
+  unreadChat,
+} from "@/lib/challenge-options";
 import {
   weeklyWindow,
   weeklyRole,
@@ -243,11 +250,7 @@ async function request(
     );
   return data;
 }
-function Logo({
-  leagueType,
-}: {
-  leagueType?: "men" | "women" | null;
-}) {
+function Logo({ leagueType }: { leagueType?: "men" | "women" | null }) {
   return (
     <div className="logo">
       <div className="logo-mark">
@@ -373,7 +376,7 @@ function Trend({ p }: { p: Pick<Player, "position" | "previousPosition"> }) {
         display: "inline-flex",
         alignItems: "center",
         gap: 3,
-        fontSize: 11,
+        fontSize: 12,
       }}
     >
       {diff > 0 ? (
@@ -467,6 +470,17 @@ const nav = [
   { path: "apostas", label: "Apostas", icon: Target },
   { path: "perfil", label: "Perfil", icon: UserRound },
 ];
+const menuLabel = (n: { path: string; label: string }, chats: number) =>
+  n.path === "desafios" && chats
+    ? `${n.label}, ${unreadLabel(chats)}`
+    : undefined;
+function MenuCount({ path, count }: { path: string; count: number }) {
+  return path === "desafios" && count > 0 ? (
+    <span className="notification-count" aria-hidden="true">
+      {count}
+    </span>
+  ) : null;
+}
 type Actions = {
   chatConnection?: "connecting" | "live" | "reconnecting";
   s: View;
@@ -602,7 +616,13 @@ export function Application({
     }
   }, [toast]);
   async function run(cmd: unknown, message = "Guardado com sucesso.") {
-    setBusy(true);
+    // Marking a chat as read happens while the player types: never block them.
+    const { type, challengeId } = cmd as {
+      type?: string;
+      challengeId?: string;
+    };
+    const quiet = type === "notifications.read" && !!challengeId;
+    if (!quiet) setBusy(true);
     try {
       const result = await request("/api/league", cmd);
       await refresh();
@@ -615,10 +635,10 @@ export function Application({
       }
       return result;
     } catch (e) {
-      notify((e as Error).message, true);
+      if (!quiet) notify((e as Error).message, true);
       throw e;
     } finally {
-      setBusy(false);
+      if (!quiet) setBusy(false);
     }
   }
   // Event handlers explicitly consume rejected commands; the error is already presented by run().
@@ -722,6 +742,9 @@ export function Application({
         <p role="status">A abrir o teu espaço…</p>
       </main>
     );
+  const chats = admin || spectator ? [] : challengeChats(s, p._id),
+    unreadChats = chats.reduce((n, x) => n + x.unread.length, 0),
+    chat = chats[0];
   const actions: Actions = {
     s,
     run: safeRun,
@@ -755,6 +778,18 @@ export function Application({
     s.viewLeague ??
     s.seasons.find((x) => x.status === "active")?.leagueType ??
     null;
+  const requestedTool = searchParams.get("tab") ?? "summary";
+  const adminTool =
+    admin && route === "admin"
+      ? adminTabs.has(requestedTool)
+        ? requestedTool
+        : "summary"
+      : "";
+  // Courts awaiting confirmation are part of "Jogos".
+  const navTool = adminTool === "approvals" ? "games" : adminTool;
+  const leaguePages = managementLinks.filter(
+    ([path]) => !["admin", "apostas", "caderneta"].includes(path),
+  );
   return (
     <div
       className={
@@ -780,17 +815,27 @@ export function Application({
         </Link>
         {admin ? (
           <>
-            <div className="nav-label">ESPAÇO DE ADMINISTRAÇÃO</div>
-            {managementLinks.map(([path, label]) => (
-              <Link
-                key={path}
-                href={`/${path}`}
-                className={`nav-link ${route === path ? "active" : ""}`}
-              >
-                <Shield size={17} />
-                {label}
-              </Link>
-            ))}
+            <AdminNavigation tab={navTool} />
+            <details
+              className="sidebar-group"
+              open={leaguePages.some(([path]) => path === route)}
+            >
+              <summary>Informação da liga</summary>
+              {leaguePages.map(([path, label]) => (
+                <Link
+                  key={path}
+                  href={`/${path}`}
+                  className={`nav-link ${route === path ? "active" : ""}`}
+                >
+                  {path === "ajuda/admin" ? (
+                    <BookOpen size={17} />
+                  ) : (
+                    <CalendarDays size={17} />
+                  )}
+                  {label}
+                </Link>
+              ))}
+            </details>
           </>
         ) : (
           <>
@@ -804,15 +849,19 @@ export function Application({
                   key={n.path}
                   href={"/" + n.path}
                   className={`nav-link ${route.startsWith(n.path) ? "active" : ""}`}
+                  aria-label={menuLabel(n, unreadChats)}
                 >
                   <n.icon size={17} />
                   {n.label}
+                  <MenuCount path={n.path} count={unreadChats} />
                 </Link>
               ))}
             <div className="nav-label">INFORMAÇÃO DA LIGA</div>
             {(spectator ? spectatorLinks : playerLinks)
               .filter(
-                ([path]) => path !== "caderneta" || s.stickerAccess?.enabled,
+                ([path]) =>
+                  (path !== "caderneta" || s.stickerAccess?.enabled) &&
+                  (path !== "jornadas" || hasOfficialRounds(s)),
               )
               .map(([path, label]) => ({
                 path,
@@ -854,7 +903,7 @@ export function Application({
             Terminar sessão
           </button>
           <div className="sidebar-credit">
-            Desenvolvido por <strong>WBGLabs</strong>
+            v{applicationVersion} · Desenvolvido por <strong>WBGLabs</strong>
           </div>
         </div>
       </aside>
@@ -864,11 +913,17 @@ export function Application({
             DEMONSTRAÇÃO · Jogadores e dados fictícios
           </div>
         )}
-        <header className="topbar">
-          <div className="breadcrumb">
-            Fight Club <span>/</span>
-            <strong>{title}</strong>
-          </div>
+        <header className={`topbar ${admin ? "titled" : ""}`}>
+          {admin ? (
+            <strong className="page-title">
+              {adminTool ? adminTabTitle(adminTool) : title}
+            </strong>
+          ) : (
+            <div className="breadcrumb">
+              Fight Club <span>/</span>
+              <strong>{title}</strong>
+            </div>
+          )}
           <div className="row">
             <span
               className="live-status"
@@ -888,13 +943,73 @@ export function Application({
                     : "A restabelecer…"}
               </span>
             </span>
-            <button
-              className="icon-button mobile-only"
-              aria-label={admin ? "Menu da liga" : "Menu do jogador"}
-              onClick={() => setMenu(true)}
+            {!admin && (
+              <button
+                className="icon-button mobile-only"
+                aria-label="Menu do jogador"
+                onClick={() => setMenu(true)}
+              >
+                <Menu size={20} />
+              </button>
+            )}
+            <GlobalSearch state={s} />
+            <span className="badge gold desktop-meta">
+              <span className="dot" />
+              {s.seasons.find((x) => x.status === "active")?.name ??
+                "Época em pausa"}
+            </span>
+            {s.actor.accountRole === "admin" && (
+              <WorkspaceSwitcher
+                workspace={s.actor.role}
+                available={s.actor.availableWorkspaces}
+                onSelect={chooseWorkspace}
+              />
+            )}
+            {chat && (
+              <Link
+                href={`/desafios/${chat.challenge._id}#conversa`}
+                className="icon-button header-chat"
+                aria-label={`Conversa do desafio #${chat.challenge.number}${unreadChats ? `: ${unreadLabel(unreadChats)}` : ""}`}
+              >
+                <MessageCircle size={19} />
+                {unreadChats > 0 && (
+                  <span className="notification-count">{unreadChats}</span>
+                )}
+              </Link>
+            )}
+            <Link
+              href="/notificacoes"
+              className="icon-button"
+              aria-label={`Notificações: ${unread} por ler`}
             >
-              <Menu size={20} />
-            </button>
+              <Bell size={19} />
+              {unread > 0 && (
+                <span className="notification-count">{unread}</span>
+              )}
+            </Link>
+            <span className="desktop-meta">
+              <AdminCoinShortcut state={s} />
+            </span>
+            <Link href="/perfil" className="row" aria-label="O meu perfil">
+              <Avatar p={p} />
+              <div className="desktop-meta">
+                <div style={{ fontSize: 12, fontWeight: 800 }}>{p.name}</div>
+                <small>
+                  {admin
+                    ? "Administrador"
+                    : spectator
+                      ? "Espetador"
+                      : activeLeague === "women"
+                        ? "Jogadora"
+                        : "Jogador"}
+                  {!spectator && ` · #${p.number}`}
+                </small>
+              </div>
+            </Link>
+          </div>
+        </header>
+        {!admin && !spectator && (s.demo || s.viewLeague) && (
+          <div className="preview-bar">
             {!admin &&
               !spectator &&
               s.viewLeague &&
@@ -957,48 +1072,8 @@ export function Application({
                 </select>
               </label>
             )}
-            <span className="badge gold desktop-meta">
-              <span className="dot" />
-              {s.seasons.find((x) => x.status === "active")?.name ??
-                "Época em pausa"}
-            </span>
-            {s.actor.accountRole === "admin" && (
-              <WorkspaceSwitcher
-                workspace={s.actor.role}
-                available={s.actor.availableWorkspaces}
-                onSelect={chooseWorkspace}
-              />
-            )}
-            <Link
-              href="/notificacoes"
-              className="icon-button"
-              aria-label={`Notificações: ${unread} por ler`}
-            >
-              <Bell size={19} />
-              {unread > 0 && (
-                <span className="notification-count">{unread}</span>
-              )}
-            </Link>
-            <AdminCoinShortcut state={s} />
-            <Link href="/perfil" className="row">
-              <Avatar p={p} />
-              <div className="desktop-meta">
-                <div style={{ fontSize: 11, fontWeight: 800 }}>{p.name}</div>
-                <small>
-                  {admin
-                    ? "Administrador"
-                    : spectator
-                      ? "Espetador"
-                      : activeLeague === "women"
-                        ? "Jogadora"
-                        : "Jogador"}
-                  {!spectator && ` · #${p.number}`}
-                </small>
-              </div>
-            </Link>
           </div>
-        </header>
-        <GlobalSearch state={s} />
+        )}
         <main className="content">
           <PlayerAppRegistration />
           {!admin && !spectator && s.settings[0]?.weeklyCompetition && (
@@ -1028,7 +1103,7 @@ export function Application({
             </div>
           )}
           {error && <div className="error">{error}</div>}
-          {s.stickerAccess?.enabled && route !== "caderneta" && (
+          {!admin && s.stickerAccess?.enabled && route !== "caderneta" && (
             <Link
               href={
                 s.stickerAccess.pendingProposals
@@ -1124,53 +1199,70 @@ export function Application({
       <nav className="mobile-nav" aria-label="Menu principal">
         {admin ? (
           <>
-            <Link href="/admin" className={route === "admin" ? "active" : ""}>
-              <Shield size={19} />
-              Administração
-            </Link>
-            <Link
-              href="/apostas"
-              className={`betting-nav ${route === "apostas" ? "active" : ""}`}
+            {(
+              [
+                ["summary", "Resumo", Home],
+                ["week", "Jornada", ClipboardList],
+                ["games", "Jogos", CalendarDays],
+                ["players", "Jogadores", Users],
+              ] as const
+            ).map(([id, label, Icon]) => (
+              <Link
+                key={id}
+                href={`/admin?tab=${id}`}
+                className={navTool === id ? "active" : ""}
+              >
+                <Icon size={19} />
+                {label}
+              </Link>
+            ))}
+            <button
+              type="button"
+              className={
+                navTool &&
+                !["summary", "week", "games", "players"].includes(navTool)
+                  ? "active"
+                  : ""
+              }
+              onClick={() => setMenu(true)}
             >
-              <Target size={19} />
-              Apostas
-            </Link>
-            <Link href="/notificacoes">
-              <Bell size={19} />
-              Notificações
-            </Link>
-            <Link href="/perfil">
-              <UserRound size={19} />
-              Conta
-            </Link>
+              <Menu size={19} />
+              Ferramentas
+            </button>
           </>
         ) : (
           nav
-            .filter((n) => !spectator || spectatorRoutes.has(n.path))
+            .filter((n) =>
+              spectator ? spectatorRoutes.has(n.path) : n.path !== "perfil",
+            )
             .map((n) => (
               <Link
                 key={n.path}
                 href={"/" + n.path}
                 className={`${route.startsWith(n.path) ? "active" : ""} ${n.path === "apostas" ? "betting-nav" : ""}`}
+                aria-label={menuLabel(n, unreadChats)}
               >
                 <n.icon size={19} />
                 {n.label}
+                <MenuCount path={n.path} count={unreadChats} />
               </Link>
             ))
         )}
       </nav>
       {menu && (
         <Modal
-          title={admin ? "A liga" : "Informação da liga"}
+          title={admin ? "Ferramentas" : "Informação da liga"}
           close={() => setMenu(false)}
         >
+          {admin && (
+            <AdminNavigation
+              tab={navTool}
+              allOpen
+              onNavigate={() => setMenu(false)}
+            />
+          )}
           <div className="stack">
-            {(admin
-              ? managementLinks
-              : spectator
-                ? spectatorLinks
-                : playerLinks
-            )
+            {(admin ? leaguePages : spectator ? spectatorLinks : playerLinks)
               .filter(
                 ([path]) => path !== "caderneta" || s.stickerAccess?.enabled,
               )
@@ -1366,7 +1458,8 @@ function Auth({
         return null;
       }
     })();
-    if (remembered === "men" || remembered === "women") setLeagueType(remembered);
+    if (remembered === "men" || remembered === "women")
+      setLeagueType(remembered);
     request(
       `/api/auth/landing${invite ? `?invite=${encodeURIComponent(invite)}` : ""}`,
     )
@@ -1420,7 +1513,9 @@ function Auth({
     }
   }
   return (
-    <main className={`center-screen auth-main ${leagueType ? `auth-${leagueType}` : ""}`}>
+    <main
+      className={`center-screen auth-main ${leagueType ? `auth-${leagueType}` : ""}`}
+    >
       <div className="panel auth-panel stack">
         <Link href="/">
           <Logo />
@@ -1531,10 +1626,7 @@ function Auth({
               </label>
             </>
           )}
-          <button
-            disabled={busy || !ready}
-            className="primary wide"
-          >
+          <button disabled={busy || !ready} className="primary wide">
             {busy
               ? "Aguarda…"
               : mode === "login"
@@ -1581,7 +1673,7 @@ function Auth({
         {demo && (
           <div className="inset">
             <div className="eyebrow gold">CONTAS DE DEMONSTRAÇÃO</div>
-            <p style={{ fontSize: 11, marginTop: 8 }}>
+            <p style={{ fontSize: 12, marginTop: 8 }}>
               Admin: admin@fightclub.local
               <br />
               Jogador: jogador@fightclub.local
@@ -1610,21 +1702,17 @@ function Dashboard(a: Actions) {
       .sort(matchOrder())[0],
     div = s.divisions.find((d) => d._id === p.divisionId),
     season = s.seasons.find((x) => x.status === "active"),
+    chats = challengeChats(s, p._id),
+    nextChat = next ? unreadChat(s, p._id, next._id) : [],
     league = s.viewLeague ?? season?.leagueType,
-    women = league === "women";
-  const completed = mine
-    .filter((c) => c.status === "completed")
-    .sort((a, b) => (b.completedAt ?? "").localeCompare(a.completedAt ?? ""));
-  let streak = 0;
-  for (const c of completed) {
-    if (
-      c.winnerId &&
-      challengeSide(c, c.winnerId, s.players) ===
-        challengeSide(c, p._id, s.players)
-    )
-      streak++;
-    else break;
-  }
+    women = league === "women",
+    standing = [
+      `${women ? "JOGADORA" : "JOGADOR"} #${p.number}`,
+      div ? `#${teamPosition(s.players, p._id)} no ${div.name}` : "Sem divisão",
+      ...(p.status === "active"
+        ? []
+        : [p.status === "suspended" ? "Suspenso" : "Inativo"]),
+    ].join(" · ");
   return (
     <>
       {league ? (
@@ -1634,27 +1722,12 @@ function Dashboard(a: Actions) {
             <div className="league-wordmark" aria-hidden="true">
               FIGHT<span>CLUB</span>
             </div>
-            <div className="league-sub">{women ? "WOMEN'S LEAGUE" : "MEN'S LEAGUE"}
+            <div className="league-sub">
+              {women ? "WOMEN'S LEAGUE" : "MEN'S LEAGUE"}
             </div>
             <h1>{`Vamos a jogo, ${p.name.split(" ")[0]}.`}</h1>
+            <p>{standing}</p>
           </header>
-          <nav className="league-tiles" aria-label="Atalhos da liga">
-            {[
-              { href: "/ranking", icon: Medal, label: "Ranking" },
-              { href: "/desafios", icon: Swords, label: "Desafios" },
-              { href: "/jogos", icon: CalendarDays, label: "Jogos" },
-              { href: "/perfil", icon: Users, label: "Duplas" },
-              { href: "/jornadas", icon: Crown, label: "Prova" },
-              { href: "/notificacoes", icon: Star, label: "Novidades" },
-              { href: "/premios", icon: Gift, label: "Prémios" },
-              { href: "/apostas", icon: MessageCircle, label: "Chat" },
-            ].map((tile) => (
-              <Link href={tile.href} key={tile.label}>
-                <tile.icon size={28} aria-hidden="true" />
-                {tile.label}
-              </Link>
-            ))}
-          </nav>
           {season?.news && (
             <aside className="league-news">
               <strong>NOVIDADES</strong>
@@ -1667,7 +1740,7 @@ function Dashboard(a: Actions) {
         <Heading
           eyebrow="A TUA ARENA"
           title={`Vamos a jogo, ${p.name.split(" ")[0]}.`}
-          description="Cada desafio é uma oportunidade de subir. O próximo passo é teu."
+          description={standing}
           right={
             <span className="badge">
               <CalendarDays size={12} />
@@ -1675,6 +1748,115 @@ function Dashboard(a: Actions) {
             </span>
           }
         />
+      )}
+      {chats
+        .filter((x) => x.unread.length && x.challenge._id !== next?._id)
+        .map((x) => (
+          <Link
+            className="chat-alert"
+            href={`/desafios/${x.challenge._id}#conversa`}
+            key={x.challenge._id}
+          >
+            <MessageCircle size={20} aria-hidden="true" />
+            {unreadLabel(x.unread.length)} no desafio #{x.challenge.number}
+            <ChevronRight size={16} aria-hidden="true" />
+          </Link>
+        ))}
+      {next && (
+        <div className="home-grid">
+          <Section
+            title="Próximo desafio"
+            right={<Swords className="gold" size={20} />}
+            className="next-card full"
+          >
+            <div className="row between">
+              <small>DESAFIO #{next.number}</small>
+              <Status c={next} />
+            </div>
+            <Versus s={s} c={next} />
+            <div className="row between inset">
+              <span style={{ fontSize: 12 }}>
+                <CalendarDays size={12} />{" "}
+                {next.scheduledAt
+                  ? fmtDate(next.scheduledAt)
+                  : "À espera de marcação"}
+              </span>
+              <strong className="gold">
+                {next.scheduledAt ? fmtTime(next.scheduledAt) : "—"}
+              </strong>
+            </div>
+            <Link
+              className={`button wide space-top ${nextChat.length ? "primary" : ""}`}
+              href={`/desafios/${next._id}#conversa`}
+            >
+              <MessageCircle size={15} />
+              {nextChat.length
+                ? `Conversa · ${unreadLabel(nextChat.length)}`
+                : "Conversa do desafio"}
+            </Link>
+            <Link
+              className={`button wide space-top ${nextChat.length ? "" : "primary"}`}
+              href={"/desafios/" + next._id}
+            >
+              Ver desafio <ArrowRight size={15} />
+            </Link>
+          </Section>
+        </div>
+      )}
+      <WhoToChallenge s={s} player={p} />
+      <nav className="league-tiles" aria-label="Atalhos da liga">
+        {[
+          hasOfficialRounds(s)
+            ? { href: "/jornadas", icon: Crown, label: "Jornadas" }
+            : { href: "/regras", icon: BookOpen, label: "Regras" },
+          { href: "/cartoes", icon: UserRound, label: "Cartões" },
+          { href: "/premios", icon: Gift, label: "Prémios" },
+          ...(s.stickerAccess?.enabled
+            ? [{ href: "/caderneta", icon: BookOpen, label: "Caderneta" }]
+            : []),
+        ].map((tile) => (
+          <Link href={tile.href} key={tile.label}>
+            <tile.icon size={24} aria-hidden="true" />
+            {tile.label}
+          </Link>
+        ))}
+      </nav>
+      <div className="stats-grid home-stats">
+        {[
+          { label: "VITÓRIAS", value: p.wins },
+          { label: "DERROTAS", value: p.losses },
+          {
+            label: "EFICÁCIA",
+            value: `${p.wins + p.losses ? Math.round((p.wins / (p.wins + p.losses)) * 100) : 0}%`,
+          },
+        ].map((x) => (
+          <div className="stat-card" key={x.label}>
+            <div>
+              <div className="eyebrow muted">{x.label}</div>
+              <div className="value">{x.value}</div>
+            </div>
+          </div>
+        ))}
+      </div>
+      {div && (
+        <div className="home-grid">
+          <Section
+            className="full"
+            title={`À tua volta · ${div.name}`}
+            right={
+              <Link className="link" href="/ranking">
+                Ver ranking <ArrowRight size={12} />
+              </Link>
+            }
+          >
+            <RankingTable
+              {...a}
+              divisionId={p.divisionId}
+              limit={5}
+              around={p._id}
+            />
+          </Section>
+        </div>
       )}
       <Link href="/apostas" className="panel betting-highlight">
         <Target size={28} aria-hidden="true" />
@@ -1691,219 +1873,79 @@ function Dashboard(a: Actions) {
         </div>
         <ChevronRight aria-hidden="true" />
       </Link>
-      <div className="stats-grid">
-        {[
-          {
-            label: "POSIÇÃO ATUAL",
-            value: `#${teamPosition(s.players, p._id)}`,
-            icon: Medal,
-          },
-          { label: "VITÓRIAS", value: p.wins, icon: Trophy },
-          { label: "JOGOS REALIZADOS", value: p.wins + p.losses, icon: Swords },
-          { label: "SEQUÊNCIA DE VITÓRIAS", value: streak, icon: Flame },
-        ].map((x) => (
-          <div className="stat-card" key={x.label}>
-            <div>
-              <div className="eyebrow muted" style={{ fontSize: 8 }}>
-                {x.label}
-              </div>
-              <div className="value">{x.value}</div>
-            </div>
-            <div className="stat-icon">
-              <x.icon size={21} />
-            </div>
-          </div>
-        ))}
-      </div>
-      <div className="home-grid">
-        <Section
-          title="O teu lugar na liga"
-          right={<DivisionBadge s={s} id={p.divisionId} />}
-          className="profile-card"
-        >
-          <div className="row" style={{ gap: 20 }}>
-            <Avatar p={p} large />
-            <div>
-              <h2>{p.name.toUpperCase()}</h2>
-              <div className="row wrap">
-                <span className="badge">
-                  {women ? "JOGADORA" : "JOGADOR"} #{p.number}
-                </span>
-                <Trend
-                  p={{
-                    position: teamPosition(s.players, p._id),
-                    previousPosition: teamPosition(s.players, p._id, true),
-                  }}
-                />
-                <span className="badge">
-                  <span className="dot" />
-                  {(p.status === "active"
-                    ? "Ativo"
-                    : p.status === "suspended"
-                      ? "Suspenso"
-                      : "Inativo"
-                  ).replace(/o$/, women ? "a" : "o")}
-                </span>
-              </div>
-            </div>
-          </div>
-          <div className="profile-stats">
-            <div>
-              <small>DIVISÃO</small>
-              <strong
-                className={
-                  div?.code === "ouro"
-                    ? "gold"
-                    : div?.code === "prata"
-                      ? "prata"
-                      : "bronze"
-                }
-              >
-                {div?.name.toUpperCase()}
-              </strong>
-            </div>
-            <div>
-              <small>VITÓRIAS / DERROTAS</small>
-              <strong>
-                {p.wins}
-                <span className="muted"> / {p.losses}</span>
-              </strong>
-            </div>
-            <div>
-              <small>APROVEITAMENTO</small>
-              <strong>
-                {p.wins + p.losses
-                  ? Math.round((p.wins / (p.wins + p.losses)) * 100)
-                  : 0}
-                %
-              </strong>
-            </div>
-          </div>
-        </Section>
-        <Section
-          title="Próximo desafio"
-          right={<Swords className="gold" size={20} />}
-          className="next-card"
-        >
-          {next ? (
-            <>
-              <div className="row between">
-                <small>DESAFIO #{next.number}</small>
-                <Status c={next} />
-              </div>
-              <Versus s={s} c={next} />
-              <div className="row between inset">
-                <span style={{ fontSize: 11 }}>
-                  <CalendarDays size={12} />{" "}
-                  {next.scheduledAt
-                    ? fmtDate(next.scheduledAt)
-                    : "À espera de marcação"}
-                </span>
-                <strong className="gold">
-                  {next.scheduledAt ? fmtTime(next.scheduledAt) : "—"}
-                </strong>
-              </div>
-              <Link
-                className="button primary wide space-top"
-                href={"/desafios/" + next._id}
-              >
-                Ver desafio <ArrowRight size={15} />
-              </Link>
-            </>
+    </>
+  );
+}
+/** The official jornadas page is empty until a competition has rounds. */
+const hasOfficialRounds = (s: View) => !!s.competitionRounds?.length;
+const unreadLabel = (n: number) =>
+  n === 1 ? "1 mensagem nova" : `${n} mensagens novas`;
+/** The home answer to "who can I challenge?". */
+function WhoToChallenge({ s, player: p }: { s: View; player: Player }) {
+  if (p.spectator) return null;
+  const { managed, role, teams, blocked, mandatory, commitment } =
+    challengeOptions(s, p);
+  // With a game still on, the next-challenge card above says it all.
+  if (commitment && !terminal.has(effectiveStatus(commitment))) return null;
+  const assigned = mandatory.map(({ pair }) => {
+    const other = teamMembers(s.players, p._id).some(
+      (x) => x._id === pair.challengerId,
+    )
+      ? pair.defenderId
+      : pair.challengerId;
+    return teamName(s.players, other);
+  });
+  const reason = managed || assigned.length ? "" : blocked;
+  return (
+    <div className="home-grid">
+      <Section
+        className="full who-card"
+        title="Quem podes desafiar"
+        right={
+          role ? (
+            <span className="badge gold">{weeklyRoleName(role)}</span>
           ) : (
-            <Empty text="Ainda não tens desafios ativos.">
-              <Link href="/ranking" className="button primary">
-                Escolher adversário <Swords size={14} />
-              </Link>
-            </Empty>
-          )}
-        </Section>
-        <div className="quick-grid full">
-          {[
-            {
-              href: usesManagedCompetition(s, p.divisionId)
-                ? "/jornadas"
-                : "/ranking",
-              icon: Swords,
-              label: "Desafiar",
-              sub: "Entra na competição",
-            },
-            {
-              href: "/ranking",
-              icon: Medal,
-              label: "Ranking",
-              sub: "Conhece a concorrência",
-            },
-            {
-              href: "/jogos",
-              icon: CalendarDays,
-              label: "Meus jogos",
-              sub: "Prepara o próximo jogo",
-            },
-            {
-              href: "/title-fight",
-              icon: Trophy,
-              label: "Title Fight",
-              sub: "Conquista o cinturão",
-            },
-          ].map((q) => (
-            <Link className="quick" href={q.href} key={q.label}>
-              <q.icon size={22} />
-              <div>
-                <strong>{q.label}</strong>
-                <small>{q.sub}</small>
-              </div>
-              <ChevronRight size={14} style={{ marginLeft: "auto" }} />
-            </Link>
-          ))}
-        </div>
-        <Section
-          title={`Ranking ${div?.name}`}
-          right={
-            <Link className="link" href="/ranking">
-              Ver ranking <ArrowRight size={12} />
-            </Link>
+            <Sword className="gold" size={20} />
+          )
+        }
+      >
+        {managed ? (
+          <p>Os adversários desta jornada estão em Jornadas.</p>
+        ) : assigned.length ? (
+          <p>
+            Jogo obrigatório contra <strong>{assigned.join(", ")}</strong>.
+          </p>
+        ) : reason ? (
+          <p>{reason}</p>
+        ) : (
+          <ul className="who-list">
+            {teams.map((entry) => (
+              <li key={entry.id}>
+                <span className="rank-number">#{entry.rank}</span>
+                {entry.members.map((member) => member.name).join(" + ")}
+              </li>
+            ))}
+          </ul>
+        )}
+        <Link
+          className={`button wide space-top ${reason ? "" : "primary"}`}
+          href={
+            managed
+              ? "/jornadas"
+              : reason && role !== "defense"
+                ? "/ranking"
+                : "/desafios"
           }
         >
-          <RankingTable {...a} divisionId={p.divisionId} limit={5} />
-        </Section>
-        <Section
-          title="Dentro da arena"
-          right={<Zap size={18} className="gold" />}
-        >
-          <div className="stack">
-            <div className="inset">
-              <div className="eyebrow gold">{season?.name ?? "ÉPOCA"}</div>
-              <h3 style={{ margin: "10px 0" }}>Uma vitória é uma vitória.</h3>
-              <p style={{ fontSize: 12 }}>
-                Sem pontos por sets. Vence o desafio e conquista a posição do
-                adversário.
-              </p>
-            </div>
-            <div className="row between">
-              <span className="muted">Jogadores ativos</span>
-              <strong>
-                {s.players.filter((p) => p.status === "active").length}
-              </strong>
-            </div>
-            <div className="row between">
-              <span className="muted">Desafios em curso</span>
-              <strong>
-                {
-                  s.challenges.filter((c) => !terminal.has(effectiveStatus(c)))
-                    .length
-                }
-              </strong>
-            </div>
-            <Link href="/campeoes" className="button wide">
-              <Crown size={15} />
-              Hall of Champions
-              <ArrowRight size={14} />
-            </Link>
-          </div>
-        </Section>
-      </div>
-    </>
+          {!reason
+            ? "Escolher adversário"
+            : role === "defense"
+              ? "Ver desafios recebidos"
+              : "Ver ranking"}
+          <Swords size={14} />
+        </Link>
+      </Section>
+    </div>
   );
 }
 function Versus({ s, c }: { s: View; c: Challenge }) {
@@ -1938,6 +1980,19 @@ function Versus({ s, c }: { s: View; c: Challenge }) {
     </div>
   );
 }
+/** The first `limit` teams, or the `limit` teams around one player. */
+function rankingWindow(
+  s: View,
+  divisionId: string,
+  limit?: number,
+  around?: string,
+): [number, number?] {
+  if (!limit) return [0];
+  const at = around ? teamPosition(s.players, around) - 1 : -1;
+  const teams = rankingEntries(s.players, divisionId).length;
+  const start = Math.max(0, Math.min(at - 2, teams - limit));
+  return [start, start + limit];
+}
 function RankingTable({
   s,
   run,
@@ -1946,7 +2001,8 @@ function RankingTable({
   refresh,
   divisionId,
   limit,
-}: Actions & { divisionId: string; limit?: number }) {
+  around,
+}: Actions & { divisionId: string; limit?: number; around?: string }) {
   const p = s.players.find((p) => p._id === s.actor.playerId)!,
     [target, setTarget] = useState<Player | null>(null),
     router = useRouter();
@@ -1955,6 +2011,7 @@ function RankingTable({
   const myRole = weeklyRole(s, p._id);
   const showReasons = !s.settings[0].weeklyCompetition || canChallenge(myRole);
   const roleMessage =
+    around ||
     !s.settings[0].weeklyCompetition ||
     managed ||
     p.spectator ||
@@ -1967,6 +2024,11 @@ function RankingTable({
           : myRole === "super_attack"
             ? "Estás em Combo nesta jornada: podes desafiar e ser desafiado."
             : "O teu papel desta jornada ainda não foi publicado.";
+  // A reason that is about me is said once, not repeated on every team.
+  const myBlock =
+    managed || p.spectator || divisionId !== p.divisionId
+      ? ""
+      : challengeOptions(s, p).blocked;
   const previousPositions = new Map(
     rankingEntries(
       s.players.map((member) => ({
@@ -1978,9 +2040,12 @@ function RankingTable({
   );
   return (
     <>
-      {roleMessage && (
+      {(roleMessage || (myBlock && !around)) && (
         <p className="inset" role="status">
-          {roleMessage}
+          {/* An attacker's block overrides "you can challenge". */}
+          {myRole === "attack" || myRole === "super_attack"
+            ? myBlock || roleMessage
+            : roleMessage || myBlock}
         </p>
       )}
       <div className="ranking-row ranking-header">
@@ -1989,11 +2054,11 @@ function RankingTable({
         <span>V / D</span>
         <span className="hide-mobile">Tendência</span>
         <span className="hide-mobile">Estado</span>
-        <span className="right">Desafio</span>
+        <span className="right">{myBlock ? "" : "Desafio"}</span>
       </div>
       {rankingEntries(s.players, divisionId)
         .map((entry, index) => ({ ...entry, teamPosition: index + 1 }))
-        .slice(0, limit)
+        .slice(...rankingWindow(s, divisionId, limit, around))
         .map((entry) => {
           const record = teamRecord(s.challenges, entry.members);
           const ownTeam = entry.members.some((member) => member._id === p._id);
@@ -2018,7 +2083,7 @@ function RankingTable({
           );
           return (
             <div
-              className={`ranking-row ${ownTeam ? "me" : ""} ${entry.members.length > 1 ? "ranking-team" : ""}`}
+              className={`ranking-row ${ownTeam ? "me" : ""} ${targetMember && !managed ? "can-challenge" : ""} ${entry.members.length > 1 ? "ranking-team" : ""}`}
               key={entry.id}
               data-ranking-entry={entry.id}
             >
@@ -2040,12 +2105,8 @@ function RankingTable({
                       {member._id === p._id && (
                         <span className="gold">· Tu</span>
                       )}
-                      {entry.members.length === 1 && (
-                        <small>
-                          {member.partner
-                            ? `Parceiro por confirmar: ${member.partner}`
-                            : "Sem parceiro atribuído"}
-                        </small>
+                      {entry.members.length === 1 && member.partner && (
+                        <small>Parceiro por confirmar: {member.partner}</small>
                       )}
                     </div>
                   </div>
@@ -2129,7 +2190,9 @@ function RankingTable({
                     Desafiar
                   </button>
                 ) : (
-                  (ownTeam || showReasons) && (
+                  (ownTeam
+                    ? entry.members.length > 1
+                    : showReasons && !myBlock) && (
                     <small className="muted">{teamMessage}</small>
                   )
                 )}
@@ -2201,6 +2264,7 @@ function Rankings(a: Actions) {
   );
 }
 function ChallengeCard({ s, c }: { s: View; c: Challenge }) {
+  const unread = unreadChat(s, s.actor.playerId, c._id).length;
   const name = (id: string) => challengeTeamName(c, id, s.players);
   const when = matchStart(c);
   return (
@@ -2209,7 +2273,7 @@ function ChallengeCard({ s, c }: { s: View; c: Challenge }) {
         href={
           s.actor.role === "spectator"
             ? `/apostas?jogo=${encodeURIComponent(c._id)}`
-            : "/desafios/" + c._id
+            : `/desafios/${c._id}${unread ? "#conversa" : ""}`
         }
         className={`challenge-card ${matchFrozenUntil(s, c) ? frozenStyles.surface : ""}`}
       >
@@ -2241,6 +2305,12 @@ function ChallengeCard({ s, c }: { s: View; c: Challenge }) {
           {name(c.challengerId)} <span className="gold">vs</span>{" "}
           {name(c.defenderId)}
         </h3>
+        {unread > 0 && (
+          <span className="badge chat-new">
+            <MessageCircle size={12} />
+            {unreadLabel(unread)}
+          </span>
+        )}
         <FrozenMatchNotice s={s} c={c} />
         <LiveMatchScore c={c} />
         <ChallengeOriginLabel s={s} c={c} />
@@ -2290,53 +2360,13 @@ function Challenges(a: Actions) {
           (filter === "completed" && terminal.has(effectiveStatus(c)))),
     )
     .sort(matchOrder());
-  const eligible = s.players.filter((x) => !challengeReason(s, p, x));
-  const eligibleTeams = rankingEntries(s.players, p.divisionId)
-    .map((entry) => ({
-      ...entry,
-      target: entry.members.find((member) =>
-        eligible.some((player) => player._id === member._id),
-      ),
-    }))
-    .filter((entry) => entry.target);
-  const active = limitChallenges(s, p, Date.now());
-  const challengeWeek = weeklyChallengeWeek(s, Date.now(), p.divisionId);
-  const publishedWeek = s.weeklyRounds.find(
-    (r) => r.weekStart === challengeWeek && weeklyPublishedAt(r, p.divisionId),
-  );
-  const opening = publishedWeek
-    ? weeklyOpeningAt(publishedWeek, p.divisionId)
-    : undefined;
-  const openingBlock =
-    s.settings[0].weeklyCompetition && publishedWeek
-      ? opening === null
-        ? "Os desafios desta divisão aguardam abertura pelo administrador."
-        : opening && Date.parse(opening) > Date.now()
-          ? `Os desafios abrem em ${new Date(opening).toLocaleString("pt-PT", { timeZone: "Europe/Lisbon" })} (Portugal). Os adversários elegíveis aparecem nessa altura.`
-          : ""
-      : "";
-  const ownTeamCommitment = weeklyTeamCommitment(s, p._id);
-  const hasMandatoryAssignment = playerMandatoryMatchups(s, p._id).length > 0;
-  const blockedReason =
-    (adminMatchmakingEnabled(s, p.divisionId)
-      ? ADMIN_MATCHMAKING_MESSAGE
-      : "") ||
-    openingBlock ||
-    (ownTeamCommitment ? weeklyTeamCommitmentMessage(ownTeamCommitment) : "") ||
-    (s.settings[0].weeklyCompetition && !weeklyRole(s, p._id)
-      ? "A aguardar a publicação do teu papel semanal pelo administrador."
-      : s.settings[0].weeklyCompetition && weeklyRole(s, p._id) === "defense"
-        ? "Esta semana estás em defesa. Consulta os desafios recebidos."
-        : p.status !== "active"
-          ? "A tua conta de jogador não está ativa."
-          : !s.settings[0].weeklyCompetition &&
-              active.length >= s.settings[0].maxActiveChallenges
-            ? `Já tens ${active.length} desafios ativos. O limite é ${s.settings[0].maxActiveChallenges}. Continua um dos desafios abaixo ou pede ao administrador para resolver um pendente.`
-            : teamPosition(s.players, p._id) === 1
-              ? "Estás em primeiro lugar: não há jogadores acima de ti para desafiar. Podes receber desafios."
-              : eligible.length === 0
-                ? "Os adversários dentro do teu alcance já estão ocupados ou têm um desafio contigo. Consulta os teus desafios em curso."
-                : "");
+  const options = challengeOptions(s, p);
+  const eligibleTeams = options.teams,
+    openingBlock = options.openingBlock,
+    ownTeamCommitment = options.commitment,
+    active = options.active,
+    blockedReason = options.blocked;
+  const hasMandatoryAssignment = options.mandatory.length > 0;
   return (
     <>
       <Heading
@@ -2466,65 +2496,67 @@ function Challenges(a: Actions) {
           </button>
         </div>
       )}
-      <div className="stats-grid challenge-summary">
-        {[
-          {
-            label: "A RECEBER",
-            icon: Shield,
-            count: pool.filter(
-              (c) =>
-                challengeSide(c, p._id, s.players) === "defense" &&
-                !terminal.has(effectiveStatus(c)),
-            ).length,
-            filter: "received",
-          },
-          {
-            label: "EM ATAQUE",
-            icon: Sword,
-            count: pool.filter(
-              (c) =>
-                challengeSide(c, p._id, s.players) === "attack" &&
-                !terminal.has(effectiveStatus(c)),
-            ).length,
-            filter: "sent",
-          },
-          {
-            label: "JOGOS MARCADOS",
-            icon: CalendarDays,
-            count: pool.filter((c) =>
-              ["scheduled", "live"].includes(effectiveStatus(c)),
-            ).length,
-            filter: "active",
-          },
-          {
-            label: "POR CONFIRMAR",
-            icon: Trophy,
-            count: pool.filter((c) => c.status === "result_pending").length,
-            filter: "active",
-          },
-        ].map((x) => (
-          <button
-            className="stat-card"
-            key={x.label}
-            onClick={() => {
-              setFilter(x.filter);
-              setState(
-                x.label === "JOGOS MARCADOS"
-                  ? "scheduled"
-                  : x.label === "POR CONFIRMAR"
-                    ? "result_pending"
-                    : "all",
-              );
-            }}
-          >
-            <div style={{ textAlign: "left" }}>
-              <div className="eyebrow muted">{x.label}</div>
-              <div className="value">{x.count}</div>
-            </div>
-            <x.icon size={22} className="gold" />
-          </button>
-        ))}
-      </div>
+      {admin && (
+        <div className="stats-grid challenge-summary">
+          {[
+            {
+              label: "A RECEBER",
+              icon: Shield,
+              count: pool.filter(
+                (c) =>
+                  challengeSide(c, p._id, s.players) === "defense" &&
+                  !terminal.has(effectiveStatus(c)),
+              ).length,
+              filter: "received",
+            },
+            {
+              label: "EM ATAQUE",
+              icon: Sword,
+              count: pool.filter(
+                (c) =>
+                  challengeSide(c, p._id, s.players) === "attack" &&
+                  !terminal.has(effectiveStatus(c)),
+              ).length,
+              filter: "sent",
+            },
+            {
+              label: "JOGOS MARCADOS",
+              icon: CalendarDays,
+              count: pool.filter((c) =>
+                ["scheduled", "live"].includes(effectiveStatus(c)),
+              ).length,
+              filter: "active",
+            },
+            {
+              label: "POR CONFIRMAR",
+              icon: Trophy,
+              count: pool.filter((c) => c.status === "result_pending").length,
+              filter: "active",
+            },
+          ].map((x) => (
+            <button
+              className="stat-card"
+              key={x.label}
+              onClick={() => {
+                setFilter(x.filter);
+                setState(
+                  x.label === "JOGOS MARCADOS"
+                    ? "scheduled"
+                    : x.label === "POR CONFIRMAR"
+                      ? "result_pending"
+                      : "all",
+                );
+              }}
+            >
+              <div style={{ textAlign: "left" }}>
+                <div className="eyebrow muted">{x.label}</div>
+                <div className="value">{x.count}</div>
+              </div>
+              <x.icon size={22} className="gold" />
+            </button>
+          ))}
+        </div>
+      )}
       <div className="toolbar">
         <div className="tabs">
           {[
@@ -2555,32 +2587,34 @@ function Challenges(a: Actions) {
             </button>
           ))}
         </div>
-        <div className="row">
-          <select
-            aria-label="Divisão dos desafios"
-            value={division}
-            onChange={(e) => setDivision(e.target.value)}
-          >
-            <option value="all">Todas as divisões</option>
-            {s.divisions.map((d) => (
-              <option key={d._id} value={d._id}>
-                {d.name}
-              </option>
-            ))}
-          </select>
-          <select
-            aria-label="Estado dos desafios"
-            value={state}
-            onChange={(e) => setState(e.target.value)}
-          >
-            <option value="all">Todos os estados</option>
-            {Object.entries(statusLabels).map(([v, l]) => (
-              <option key={v} value={v}>
-                {l}
-              </option>
-            ))}
-          </select>
-        </div>
+        {admin && (
+          <div className="row">
+            <select
+              aria-label="Divisão dos desafios"
+              value={division}
+              onChange={(e) => setDivision(e.target.value)}
+            >
+              <option value="all">Todas as divisões</option>
+              {s.divisions.map((d) => (
+                <option key={d._id} value={d._id}>
+                  {d.name}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="Estado dos desafios"
+              value={state}
+              onChange={(e) => setState(e.target.value)}
+            >
+              <option value="all">Todos os estados</option>
+              {Object.entries(statusLabels).map(([v, l]) => (
+                <option key={v} value={v}>
+                  {l}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
       </div>
       {list.length ? (
         <div className="challenge-grid">
@@ -2594,7 +2628,7 @@ function Challenges(a: Actions) {
             text={
               ownTeamCommitment
                 ? "Não existem desafios neste filtro. Consulta o desafio da tua dupla em Enviados, Recebidos ou Em curso."
-                : "Não existem desafios nesta lista. Consulta os enviados ou escolhe um novo adversário abaixo."
+                : "Não existem desafios nesta lista."
             }
           />
         </Section>
@@ -2609,7 +2643,7 @@ function Challenges(a: Actions) {
               Escolhe um adversário elegível e propõe logo três ou quatro opções
               de calendário.
             </p>
-            {eligible.length ? (
+            {eligibleTeams.length ? (
               <div className="challenge-grid">
                 {eligibleTeams.map((entry) => (
                   <div className="inset row between wrap" key={entry.id}>
@@ -3040,7 +3074,7 @@ function ChallengeDetail(a: Actions & { id: string }) {
               ].map(([label, value]) => (
                 <div className="row between" key={label}>
                   <small>{label}</small>
-                  <strong style={{ fontSize: 11 }}>{fmtDate(value)}</strong>
+                  <strong style={{ fontSize: 12 }}>{fmtDate(value)}</strong>
                 </div>
               ))}
             </div>
@@ -3237,7 +3271,7 @@ function AdminChallenge(a: Actions & { c: Challenge }) {
                 Motivo da correção
                 <textarea name="note" required minLength={3} />
               </label>
-              <p style={{ fontSize: 11 }}>
+              <p style={{ fontSize: 12 }}>
                 As estatísticas e a troca de posições são corrigidas quando é
                 seguro. Se existirem alterações posteriores, o ranking fica
                 assinalado para revisão administrativa.
@@ -3823,6 +3857,13 @@ function SpectatorProfile({ s, run, busy, notify }: Actions) {
   );
 }
 
+const profileTabs = [
+  ["dados", "Dados"],
+  ["cromo", "Cromo"],
+  ["alertas", "Alertas"],
+  ["horarios", "Horários"],
+  ["conta", "Conta"],
+] as const;
 function Profile(a: Actions) {
   const { s, run, busy, notify } = a,
     p = s.players.find((p) => p._id === s.actor.playerId)!,
@@ -3832,6 +3873,11 @@ function Profile(a: Actions) {
         .filter((w) => w.playerId === p._id)
         .map(({ weekday, start, end }) => ({ weekday, start, end })),
     );
+  const [tab, setTab] = useState("dados");
+  useEffect(() => {
+    const id = location.hash.slice(1);
+    if (profileTabs.some(([name]) => name === id)) setTab(id);
+  }, []);
   return (
     <>
       <Heading
@@ -3842,9 +3888,27 @@ function Profile(a: Actions) {
       <Link className="button" href="/ajuda">
         <BookOpen size={17} /> Como usar a app · Guia passo a passo
       </Link>
-      <TeamWorkspace s={s} run={run} busy={busy} />
-      <div className="detail-grid">
-        <div className="stack">
+      <div className="tabs profile-tabs" role="tablist" aria-label="Perfil">
+        {profileTabs.map(([id, label]) => (
+          <button
+            key={id}
+            role="tab"
+            aria-selected={tab === id}
+            className={tab === id ? "active" : ""}
+            onClick={() => {
+              setTab(id);
+              history.replaceState(null, "", "#" + id);
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <div hidden={tab !== "dados"}>
+        <TeamWorkspace s={s} run={run} busy={busy} />
+      </div>
+      <div className="stack">
+        <div className="stack" hidden={tab !== "dados"}>
           <Section
             title="Dados do jogador"
             right={<DivisionBadge s={s} id={p.divisionId} />}
@@ -3934,6 +3998,8 @@ function Profile(a: Actions) {
               </button>
             </form>
           </Section>
+        </div>
+        <div className="stack" hidden={tab !== "cromo"}>
           {(s.actor.role === "admin" ||
             (p.status === "active" &&
               !p.spectator &&
@@ -3943,6 +4009,8 @@ function Profile(a: Actions) {
               <MyCromo state={s} run={run} busy={busy} />
             </Section>
           )}
+        </div>
+        <div className="stack" hidden={tab !== "alertas"}>
           <Section title="App dos jogadores">
             <MobileApp />
           </Section>
@@ -3958,6 +4026,8 @@ function Profile(a: Actions) {
               save={(input) => run(input, "Preferências de alertas guardadas.")}
             />
           </Section>
+        </div>
+        <div className="stack" hidden={tab !== "horarios"}>
           <Section title="Disponibilidade semanal">
             <div className="stack">
               <p style={{ fontSize: 12 }}>
@@ -4119,7 +4189,7 @@ function Profile(a: Actions) {
             </div>
           </Section>
         </div>
-        <div className="stack" style={{ alignContent: "start" }}>
+        <div className="stack" hidden={tab !== "conta"}>
           <PlayerHistory s={s} p={p} />
           <Section title="A tua conta">
             <div className="stack">
@@ -4234,8 +4304,9 @@ function Admin(a: Actions) {
   const tab = adminTabs.has(requestedTab) ? requestedTab : "summary";
   const [playersStatus, setPlayersStatus] = useState("approved");
   const [monitoredLeague, setMonitoredLeague] = useState<LeagueType>(() => {
-    const active = s.seasons.find((season) => season.status === "active")
-      ?.leagueType;
+    const active = s.seasons.find(
+      (season) => season.status === "active",
+    )?.leagueType;
     return active === "women" ? "women" : "men";
   });
   useEffect(() => {
@@ -4256,6 +4327,9 @@ function Admin(a: Actions) {
     document.cookie = `${LEAGUE_COOKIE}=${value}; path=/; max-age=31536000; SameSite=Lax`;
     void a.refresh();
   }
+  useEffect(() => {
+    if (tab !== "players") setPlayersStatus("approved");
+  }, [tab]);
   const setTab = (value: string) =>
     router.replace(`/admin?tab=${encodeURIComponent(value)}`, {
       scroll: false,
@@ -4268,35 +4342,23 @@ function Admin(a: Actions) {
   );
   return (
     <>
-      <div className="admin-page-heading">
-        <Heading
-          eyebrow="GESTÃO DA LIGA"
-          title="Painel do administrador"
-          description="Confirma jogos, acompanha a jornada e resolve o que está pendente."
-          right={
-            <div className="row wrap">
-              <label className="league-monitor">
-                <span>LIGA MONITORIZADA</span>
-                <select
-                  aria-label="Liga a monitorizar"
-                  value={monitoredLeague}
-                  onChange={(event) =>
-                    chooseMonitoredLeague(event.target.value as LeagueType)
-                  }
-                >
-                  <option value="men">Masculina</option>
-                  <option value="women">Feminina</option>
-                </select>
-              </label>
-              <Link className="badge" href="/admin?tab=changelog">
-                v{applicationVersion}
-              </Link>
-              <Link className="button ghost small" href="/ajuda/admin">
-                <BookOpen size={16} /> Ajuda
-              </Link>
-            </div>
-          }
-        />
+      <h1 className="sr-only">Painel do administrador</h1>
+      <div
+        className="league-monitor"
+        role="group"
+        aria-label="Liga a monitorizar"
+      >
+        {(["men", "women"] as const).map((value) => (
+          <button
+            type="button"
+            key={value}
+            className={monitoredLeague === value ? "primary" : ""}
+            aria-pressed={monitoredLeague === value}
+            onClick={() => chooseMonitoredLeague(value)}
+          >
+            {value === "men" ? "Masculina" : "Feminina"}
+          </button>
+        ))}
       </div>
       {monitoredLeague === "women" && !hasWomenDivisions(s) && (
         <div className="panel stack">
@@ -4318,13 +4380,6 @@ function Admin(a: Actions) {
           </button>
         </div>
       )}
-      <AdminNavigation
-        tab={tab === "approvals" ? "games" : tab}
-        onSelect={(value) => {
-          setTab(value);
-          if (value === "players") setPlayersStatus("approved");
-        }}
-      />
       {tab === "turnover" ? (
         <AdminRoundTransition
           key={`${searchParams.get("division")}:${searchParams.get("week")}`}
@@ -5227,8 +5282,8 @@ function AdminRegistration(a: Actions & { league: LeagueType }) {
         ))}
         <p>
           As novas inscrições aparecem em Administração → Jogadores → Pendentes.
-          Escolhe a divisão do jogador e aprova ou recusa cada pedido. A aprovação
-          só fica disponível depois de a divisão estar atribuída.
+          Escolhe a divisão do jogador e aprova ou recusa cada pedido. A
+          aprovação só fica disponível depois de a divisão estar atribuída.
         </p>
       </div>
     </Section>
@@ -5967,7 +6022,7 @@ function AdminPlayers(
           </label>
         </div>
       </div>
-      <p style={{ fontSize: 11, marginBottom: 15 }}>
+      <p style={{ fontSize: 12, marginBottom: 15 }}>
         Colunas: Nome, Email, Telefone, Divisão, Posição, Parceiro, Estado.
         Emails existentes atualizam o jogador sem duplicar o histórico.
       </p>
@@ -6660,9 +6715,7 @@ function PlayerEditor({
                 ...data,
                 photo,
                 position:
-                  p && !p.spectator && p.divisionId
-                    ? p.position
-                    : teamPosition,
+                  p && !p.spectator && p.divisionId ? p.position : teamPosition,
                 teamPosition,
               },
               "Jogador guardado.",
@@ -6792,7 +6845,7 @@ function PlayerEditor({
             alt="Fotografia do jogador"
           />
         )}
-        <p style={{ fontSize: 11 }}>
+        <p style={{ fontSize: 12 }}>
           As mudanças de posição e divisão preservam o histórico. Para remover
           ou transferir, resolve primeiro os desafios ativos.
         </p>
@@ -7264,12 +7317,13 @@ function Seasons({ s, run, busy }: Actions) {
               key={season._id}
               title={season.name}
               right={
-                <div className="row wrap" style={{ justifyContent: "flex-end" }}>
+                <div
+                  className="row wrap"
+                  style={{ justifyContent: "flex-end" }}
+                >
                   {season.leagueType && (
                     <span className="badge">
-                      {season.leagueType === "men"
-                        ? "Masculina"
-                        : "Feminina"}
+                      {season.leagueType === "men" ? "Masculina" : "Feminina"}
                     </span>
                   )}
                   <span className="badge gold">
@@ -7418,9 +7472,7 @@ function Seasons({ s, run, busy }: Actions) {
             <label>
               Liga desta época
               <select name="leagueType" defaultValue="both">
-                <option value="both">
-                  Mista · masculina e feminina
-                </option>
+                <option value="both">Mista · masculina e feminina</option>
                 <option value="men">Masculina</option>
                 <option value="women">Feminina</option>
               </select>
@@ -8716,7 +8768,7 @@ function ChallengeCalendar(a: Actions & { c: Challenge }) {
               })}
             </div>
           </div>
-          <div className="row wrap" style={{ fontSize: 10 }}>
+          <div className="row wrap" style={{ fontSize: 12 }}>
             <span className="role-label gold">
               <Sword size={12} />
               Proposta de ataque

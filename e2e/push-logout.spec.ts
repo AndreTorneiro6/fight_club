@@ -103,7 +103,7 @@ test("opening the app replaces a registration the server dropped", async ({
   await registered().toEqual([fresh.endpoint]);
   // Turned on once: signing out stops them, signing in brings them back.
   await switchWorkspace(page, "player");
-  await page.goto("/perfil");
+  await page.goto("/perfil#conta");
   await page.getByRole("button", { name: "Saltar visita", exact: true }).click();
   await page.getByRole("button", { name: "Terminar sessão" }).last().click();
   await expect(page).toHaveURL(/\/auth/);

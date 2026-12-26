@@ -339,8 +339,8 @@ export function PlayerRoundChallenges({ s, round: r, run, busy }: Props) {
           {!r.rolesPublishedAt
             ? "OS MEUS DESAFIOS"
             : attack
-              ? "🥊 OS MEUS DESAFIOS — MODO ATAQUE"
-              : "🛡️ OS MEUS DESAFIOS — MODO DEFESA"}
+              ? "OS MEUS DESAFIOS — MODO ATAQUE"
+              : "OS MEUS DESAFIOS — MODO DEFESA"}
         </h2>
         <p>
           Ranking: {own?.rank ?? "—"} · Jornada {r.number} · Distância máxima:{" "}

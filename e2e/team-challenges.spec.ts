@@ -48,11 +48,11 @@ test("partner sees the same private challenge and can accept and arrange time fo
         t.members.map((m) => ({
           playerId: m._id,
           role:
-          i === 0
-            ? "defense"
-            : i === all.length - 1
-              ? "attack"
-              : "super_attack",
+            i === 0
+              ? "defense"
+              : i === all.length - 1
+                ? "attack"
+                : "super_attack",
         })),
       ),
     );
@@ -138,6 +138,10 @@ test("partner sees the same private challenge and can accept and arrange time fo
       note: "Preparar o segundo cenário de participação da dupla",
     });
     await switchWorkspace(page, "player");
+    await attacker.goto("/inicio");
+    await expect(
+      attacker.getByRole("heading", { name: "Quem podes desafiar" }),
+    ).toBeVisible();
     const created = await post(attacker, {
       type: "challenge.create",
       defenderId: "player-5",
@@ -177,6 +181,35 @@ test("partner sees the same private challenge and can accept and arrange time fo
           ?.status;
       })
       .toBe("accepted");
+    // A new message is announced on the home and in the header, and opening it reads it.
+    await post(defender, {
+      type: "message.send",
+      challengeId: created.id,
+      text: "Quinta às 19h?",
+    });
+    await page.goto("/inicio");
+    // With a game on, the next-challenge card replaces "who can I challenge".
+    await expect(
+      page.getByRole("heading", { name: "Quem podes desafiar" }),
+    ).toHaveCount(0);
+    const unrelated = async () => {
+      const s = await (await page.request.get("/api/league")).json();
+      return s.notifications.filter(
+        (n: { read: boolean; chatMessageId?: string }) =>
+          !n.read && !n.chatMessageId,
+      ).length;
+    };
+    const before = await unrelated();
+    await page
+      .getByRole("link", {
+        name: /^Conversa do desafio #\d+: 1 mensagem nova$/,
+      })
+      .click();
+    await expect(page.getByText("Quinta às 19h?")).toBeInViewport();
+    await expect(
+      page.getByRole("link", { name: /^Conversa do desafio #\d+$/ }),
+    ).toBeVisible();
+    expect(await unrelated()).toBe(before);
     shared = await (await page.request.get("/api/league")).json();
     expect(
       shared.matches.some(

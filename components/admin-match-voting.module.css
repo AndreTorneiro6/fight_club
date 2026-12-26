@@ -84,7 +84,7 @@
 }
 .position {
   color: var(--gold);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .countdown {
@@ -201,7 +201,7 @@
 .setTeams small {
   display: block;
   color: var(--gold);
-  font-size: 10px;
+  font-size: 12px;
 }
 .formatChoices {
   display: grid;
@@ -262,7 +262,7 @@
 .scoreHeader strong {
   text-align: center;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   text-transform: uppercase;
 }
 .scoreTeam > span {
@@ -274,7 +274,7 @@
 }
 .scoreTeam > span small {
   color: var(--gold);
-  font-size: 10px;
+  font-size: 12px;
 }
 .scoreTeam input {
   width: 56px;

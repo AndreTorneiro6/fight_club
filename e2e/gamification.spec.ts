@@ -250,7 +250,7 @@ test("admin preview saves slogan/signature, renders division cards and exports b
   expect(denied.status()).toBe(403);
 
   // Players edit their own cromo from Perfil, twice without a version conflict.
-  await page.goto("/perfil");
+  await page.goto("/perfil#cromo");
   await page.getByRole("button", { name: "Saltar visita" }).click();
   const save = page.getByRole("button", { name: "Guardar o meu cromo" });
   const rating = page.getByLabel(/^Rating/);

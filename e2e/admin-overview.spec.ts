@@ -36,9 +36,6 @@ test("admin sees decisions before tools; secondary navigation and mobile layout 
   await expect(
     page.getByRole("button", { name: "Jogos", exact: true }),
   ).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Ideias", exact: true }),
-  ).toHaveCount(0);
   const today = page.getByRole("region", {
     name: "Jogos de hoje",
     exact: true,
@@ -141,39 +138,28 @@ test("admin sees decisions before tools; secondary navigation and mobile layout 
       .getByRole("region", { name: "Jogos por marcar", exact: true })
       .getByRole("link", { name: `Marcar jogo #${game.number}`, exact: true }),
   ).toHaveCount(0);
-  await page.getByRole("button", { name: /^Mais ferramentas/ }).click();
-  await page
-    .getByRole("searchbox", { name: "Procurar ferramenta de administração" })
-    .fill("ideias");
-  await expect(
-    page.getByRole("button", { name: "Ideias", exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Caderneta", exact: true }),
-  ).toHaveCount(0);
+  const tools = page.getByRole("navigation", {
+    name: "Secções da administração",
+  });
   await openAdminSection(page, "Ideias");
   await expect(page).toHaveURL(/tab=notes/);
   await expect(
-    page.getByRole("button", { name: /^Mais ferramentas/ }),
-  ).toHaveAttribute("aria-expanded", "false");
-  await page.getByRole("button", { name: /^Mais ferramentas/ }).click();
-  await expect(
-    page.getByRole("button", { name: /^Mais ferramentas/ }),
-  ).toHaveAttribute("aria-expanded", "true");
-  await page.getByRole("button", { name: /^Mais ferramentas/ }).click();
-  await expect(page).toHaveURL(/tab=notes/);
-  await expect(
-    page.getByRole("button", { name: /^Mais ferramentas/ }),
-  ).toHaveAttribute("aria-expanded", "false");
-  await page.getByRole("button", { name: "Resumo", exact: true }).click();
+    tools.getByRole("button", { name: "Ideias", exact: true }),
+  ).toHaveAttribute("aria-current", "page");
+  await tools.getByRole("button", { name: "Resumo", exact: true }).click();
   await page.screenshot({
     path: "/var/tmp/fc-admin-desktop.png",
     fullPage: true,
   });
   await page.setViewportSize({ width: 390, height: 844 });
+  const bottom = page.getByRole("navigation", {
+    name: "Menu principal",
+    exact: true,
+  });
   await expect(
-    page.getByRole("button", { name: "Gerir jornada", exact: true }),
+    bottom.getByRole("link", { name: "Jornada", exact: true }),
   ).toBeVisible();
+  await expect(tools).toBeHidden();
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -196,24 +182,19 @@ test("admin sees decisions before tools; secondary navigation and mobile layout 
   for (const width of [320, 390, 768, 1024, 1280]) {
     await page.setViewportSize({ width, height: 844 });
     await page.goto("/admin?tab=voting");
-    const tools = page.getByRole("button", { name: /^Mais ferramentas/ });
-    await expect(tools).toHaveAttribute("aria-expanded", "false");
+    const phone = width <= 760;
+    const sheet = bottom.getByRole("button", { name: "Ferramentas" });
+    await expect(sheet).toBeVisible({ visible: phone });
+    await expect(tools).toBeVisible({ visible: !phone });
+    if (phone) await sheet.click();
+    await expect(
+      tools.getByRole("button", { name: "Central de Apostas", exact: true }),
+    ).toHaveAttribute("aria-current", "page");
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBe(true);
-    const navigation = await page
-      .getByRole("navigation", { name: "Secções da administração" })
-      .boundingBox();
-    expect(navigation!.height, `Navigation height at ${width}px`).toBeLessThan(
-      140,
-    );
-    await tools.click();
-    const panel = page.locator("#admin-tools-panel");
-    expect((await panel.boundingBox())!.height).toBeLessThanOrEqual(400);
-    await tools.click();
-    await page.screenshot({ path: `/var/tmp/admin-compact-${width}.png` });
   }
   // The fixture game can fall next week; its deep link selects that period.
   await page.goto(`/admin?tab=voting&jogo=${assignment.id}`);

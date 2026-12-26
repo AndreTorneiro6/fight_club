@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { adminWeekTasks } from "../lib/admin-week-tasks";
+import { jornadaSuperseded } from "../lib/matchday";
 import { collections, defaultSettings, type State } from "../lib/types";
 const now = Date.parse("2026-11-08T12:00:00Z"),
   current = "2026-11-02",
@@ -204,4 +205,95 @@ test("preparation respects the first competition week; paused or managed competi
     { enabled: true },
   ] as State["competitionConfigurations"];
   assert.deepEqual(adminWeekTasks(s, now), []);
+});
+test("a week that runs on from a late opening asks for no new papers", () => {
+  const s = fixture();
+  // Opened on Tuesday: its games run into the following week.
+  s.weeklyRounds[0].publishedAt = "2026-11-03T12:00:00Z";
+  s.weeklyRounds[0].challengesOpenAt = "2026-11-03T16:30:00Z";
+  s.challenges = s.divisions.map((d) => ({
+    _id: d._id,
+    number: 1,
+    seasonId: "season",
+    divisionId: d._id,
+    weekStart: current,
+    challengerId: d._id,
+    defenderId: "x",
+    status: "accepted",
+    createdAt: "2026-11-03T17:00:00Z",
+  })) as unknown as State["challenges"];
+  const tasks = adminWeekTasks(s, Date.parse("2026-11-10T12:00:00Z"));
+  // Only the jornada after the run-on week (16 Nov) needs papers.
+  assert.deepEqual(
+    [
+      ...new Set(
+        tasks
+          .filter((t) => t.label.startsWith("Papéis"))
+          .map((t) => t.weekStart),
+      ),
+    ],
+    ["2026-11-16"],
+  );
+});
+test("a jornada stops asking for publication once a later one has opened", () => {
+  const s = fixture();
+  assert.equal(
+    jornadaSuperseded(s, s.seasons[0], "ouro", "2026-10-26", now),
+    true,
+  );
+  assert.equal(jornadaSuperseded(s, s.seasons[0], "ouro", current, now), false);
+});
+test("games of a jornada still running stay on the list", () => {
+  const s = fixture();
+  s.weeklyRounds[0].publishedAt = "2026-11-03T12:00:00Z";
+  s.weeklyRounds[0].challengesOpenAt = "2026-11-03T16:30:00Z";
+  s.challenges = [
+    {
+      _id: "open",
+      number: 1,
+      seasonId: "season",
+      divisionId: "ouro",
+      weekStart: current,
+      challengerId: "ouro",
+      defenderId: "x",
+      status: "accepted",
+      createdAt: "2026-11-03T17:00:00Z",
+    },
+  ] as unknown as State["challenges"];
+  const found = adminWeekTasks(s, Date.parse("2026-11-10T12:00:00Z")).find(
+    (t) => t.label === "Jogos por agendar · ouro",
+  );
+  assert.equal(found?.weekStart, current);
+  assert.equal(found?.count, 1);
+});
+test("late-opened jornada with drafts for the next week lists only its games", () => {
+  const s = fixture();
+  // Opened on Tuesday, seen on that week's Saturday, next week already drafted.
+  s.weeklyRounds[0].publishedAt = "2026-11-03T12:00:00Z";
+  s.weeklyRounds[0].challengesOpenAt = "2026-11-03T16:30:00Z";
+  s.weeklyRounds.push({
+    _id: next,
+    weekStart: next,
+    seasonId: "season",
+    assignments: s.players.map((p) => ({ playerId: p._id, role: "attack" })),
+  } as unknown as State["weeklyRounds"][number]);
+  s.challenges = s.divisions.map((d) => ({
+    _id: d._id,
+    number: 1,
+    seasonId: "season",
+    divisionId: d._id,
+    weekStart: current,
+    challengerId: d._id,
+    defenderId: "x",
+    status: "accepted",
+    createdAt: "2026-11-03T17:00:00Z",
+  })) as unknown as State["challenges"];
+  assert.deepEqual(
+    adminWeekTasks(s, Date.parse("2026-11-07T12:00:00Z")).map((t) => t.label),
+    [
+      "Jogos por agendar · ouro",
+      "Jogos por agendar · prata",
+      "Jogos por agendar · bronze",
+    ],
+  );
 });

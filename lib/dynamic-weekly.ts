@@ -322,7 +322,7 @@ export function dynamicTargetReason(
     plan.teams.findIndex((t) => t.members.some((m) => m._id === defenderId)) +
     1;
   if (!a || !d) return "As duplas devem pertencer à mesma divisão.";
-  if (d >= a) return "Adversário fora do limite de posições.";
+  if (d >= a) return "Só podes desafiar equipas acima de ti.";
   if (consecutiveRematch(s, plan.teams[a - 1].id, plan.teams[d - 1].id, week))
     return CONSECUTIVE_REMATCH_MESSAGE;
   const unavailable =

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowRight, AtSign } from "lucide-react";
 import ChatMessageActions from "./chat-message-actions";
 import { discussionTargets } from "@/lib/match-voting-targets";
+import { unreadChat } from "@/lib/challenge-options";
 import type { View, Challenge } from "@/lib/types";
 import {
   chatMentionTargets,
@@ -56,6 +57,31 @@ export default function ChallengeChat({
           .slice(0, 8)
       : [];
   const last = chat.at(-1)?._id;
+  const unread = community
+    ? ""
+    : unreadChat(s, s.actor.playerId, c._id)
+        .map((n) => n._id)
+        .join();
+  const marked = useRef("");
+  useEffect(() => {
+    if (!unread || !box.current) return;
+    // Read only once the conversation is actually on screen.
+    const seen = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting || marked.current === unread) return;
+      marked.current = unread;
+      void run({ type: "notifications.read", challengeId: c._id }, "").then(
+        (result) => {
+          if (result === null) marked.current = "";
+        },
+      );
+    });
+    seen.observe(box.current);
+    return () => seen.disconnect();
+  }, [unread, c._id, run]);
+  useEffect(() => {
+    if (!community && location.hash === "#conversa")
+      document.getElementById("conversa")?.scrollIntoView();
+  }, [community, c._id]);
   useEffect(() => {
     const scroll = () => {
       const target = location.hash.startsWith("#mensagem-")
@@ -96,7 +122,8 @@ export default function ChallengeChat({
   };
   return (
     <section
-      className="panel stack"
+      className="panel stack chat-panel"
+      id={community ? undefined : "conversa"}
       aria-labelledby={`challenge-chat-${c._id}`}
     >
       <div className="row between wrap">

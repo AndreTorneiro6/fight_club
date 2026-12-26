@@ -20,8 +20,8 @@ test("two leagues: separate homes, data and admin switch", async ({
   await login(page, "admin@fightclub.local");
   await enterAdminWorkspace(page);
   await skipTour(page);
-  const league = page.getByRole("combobox", { name: "Liga a monitorizar" });
-  await league.selectOption("women");
+  const league = page.getByRole("group", { name: "Liga a monitorizar" });
+  await league.getByRole("button", { name: "Feminina" }).click();
   await expect(page.locator("div.league-women")).toBeVisible();
   await page.getByRole("button", { name: "Criar divisões femininas" }).click();
   await expect(
@@ -143,8 +143,10 @@ test("two leagues: separate homes, data and admin switch", async ({
   await skipTour(player);
   const tiles = player.getByRole("navigation", { name: "Atalhos da liga" });
   await expect(player.locator(".league-hero")).toContainText("WOMEN'S LEAGUE");
-  await expect(tiles.getByRole("link")).toHaveCount(8);
-  await expect(player.locator(".quick-grid")).toBeHidden();
+  // Ranking, Desafios and Jogos live in the bottom bar, so they are not repeated.
+  const enabled = (await (await player.request.get("/api/league")).json())
+    .stickerAccess?.enabled;
+  await expect(tiles.getByRole("link")).toHaveCount(enabled ? 4 : 3);
   await expect(player.getByText(/^JOGADORA #/)).toBeVisible();
   await expect(player.getByText("Próxima semana há novidades!")).toBeVisible();
   const overflow = () =>
@@ -157,14 +159,9 @@ test("two leagues: separate homes, data and admin switch", async ({
     fullPage: true,
   });
   for (const [name, path] of [
-    ["Ranking", "ranking"],
-    ["Desafios", "desafios"],
-    ["Jogos", "jogos"],
-    ["Duplas", "perfil"],
-    ["Prova", "jornadas"],
-    ["Novidades", "notificacoes"],
+    ["Regras", "regras"],
+    ["Cartões", "cartoes"],
     ["Prémios", "premios"],
-    ["Chat", "apostas"],
   ]) {
     await player.goto("/inicio");
     await tiles.getByRole("link", { name, exact: true }).click();

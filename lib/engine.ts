@@ -676,6 +676,8 @@ export const commandSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("notifications.read"),
     notificationId: id.optional(),
+    /** Only the chat notices of one challenge. */
+    challengeId: id.optional(),
   }),
   z.discriminatedUnion("kind", [
     z.object({
@@ -4554,7 +4556,11 @@ function executeCommand(
         if (
           (n.playerId === actor.playerId ||
             (admin && n.playerId === "__admins__")) &&
-          (!cmd.notificationId || n._id === cmd.notificationId)
+          (!cmd.notificationId || n._id === cmd.notificationId) &&
+          (!cmd.challengeId ||
+            (n.challengeId === cmd.challengeId &&
+              !!n.chatMessageId &&
+              !n.bettingNotice))
         )
           n.read = true;
       break;

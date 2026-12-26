@@ -132,12 +132,11 @@ export function challengeReason(
     dRank =
       teams.findIndex((t) => t.members.some((m) => m._id === defender._id)) + 1;
   const adaptive = dynamicWeeklyEnabled(s) && !assigned;
-  if (
-    !assigned &&
-    (dRank >= aRank ||
-      (!adaptive && aRank - dRank > challengeDistance(s, me.divisionId)))
-  )
-    return "Adversário fora do limite de posições.";
+  const distance = challengeDistance(s, me.divisionId);
+  if (!assigned && dRank >= aRank)
+    return "Só podes desafiar equipas acima de ti.";
+  if (!assigned && !adaptive && aRank - dRank > distance)
+    return `Demasiado acima: podes subir até ${distance} ${distance === 1 ? "posição" : "posições"}.`;
   if (
     !assigned &&
     !adaptive &&
