@@ -1,8 +1,18 @@
+## Version 3.2.0 — LIVE verified, 26 December 2026
+
+- GitHub Actions run 51970963448 (`3b216b2` on `deploy`) succeeded; public health returned ok.
+- Navigation: grouped admin tools, five-button phone bars (players reach Perfil through the avatar), profile tabs, 12px minimum text.
+- Players: home shows who can be challenged or why not (`lib/challenge-options.ts`), header chat button with unread count, simpler Desafios, cards six at a time. The Jornadas shortcut shows only when official competition rounds exist.
+- Admin Resumo: no papers asked for a week the previous jornada runs into; "Continuar publicação" drops jornadas once a later one opens. Both inferred from the lists the user pasted, not checked against live data.
+- Open: user to confirm the admin lists on live, and whether "Jogos por agendar" entries are right. Not tried on a real phone.
+- Open: four tests in `e2e/league.spec.ts` and one in `e2e/ranking-teams.spec.ts` already failed before 3.1.3; CI runs neither file (not rerun for 3.2.0).
+- Open: local test runs leave `mongo-mem-*` databases behind and can fill the disk.
+
 ## Version 3.1.3 — LIVE verified, 23 December 2026
 
 - GitHub Actions run 51410464842 succeeded; public health returned ok.
 - UI/UX review phase 1: readable player cards, palette-following popups and fields, one active bottom tab, theme picker moved to the sidebar (computer) and Perfil (phone).
-- Next: phase 2 (navigation and headers) starts with a mock-up of the home and admin header for approval. Phase 3: Perfil, Jogadores, Gerir jornada. Phase 4: type sizes, colour tokens, split `application.tsx`.
+- Next at the time: phase 2 (done in 3.2.0). Still open: Jogadores and Gerir jornada, colour tokens, split `application.tsx`.
 - Open: four tests in `e2e/league.spec.ts` and one in `e2e/ranking-teams.spec.ts` already failed before 3.1.3; CI runs neither file.
 - Open: on a phone, an admin viewing the women's league as a player gets a crowded top bar with the avatar cut off.
 
