@@ -46,3 +46,26 @@ export async function openAdminSection(page: Page, label: string) {
       .getByRole("link", { name: label, exact: true })
       .click();
 }
+
+/** Cards and cromos are hidden from players until the admin opens the Caderneta. */
+export async function releaseCaderneta(page: Page, open = true) {
+  const album = await (await page.request.get("/api/album")).json();
+  const response = await page.request.post("/api/league", {
+    headers: { Origin: new URL(page.url()).origin },
+    data: {
+      type: "admin.stickers.settings",
+      seasonId: album.season._id,
+      expectedVersion: album.settings?.version ?? 0,
+      enabled: open,
+      communityEnabled: open,
+      tradesEnabled: false,
+      dailyPacks: 1,
+      packSize: 3,
+      rewardEnabled: false,
+      rewardTitle: "Prémio",
+      rewardMetric: "visits",
+      rewardTarget: 5,
+    },
+  });
+  expect(response.ok(), await response.text()).toBeTruthy();
+}

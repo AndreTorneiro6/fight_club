@@ -1,6 +1,14 @@
 /** Every release increments package.json and adds an immutable entry here. */
-export const applicationVersion = "3.4.0";
+export const applicationVersion = "3.4.1";
 export const releaseNotes = [
+  {
+    version: "3.4.1",
+    date: "2026-12-27",
+    title: "Cromos só depois da abertura",
+    changes: [
+      "Os Cartões e o separador Cromo do perfil só aparecem aos jogadores quando a administração abrir a caderneta.",
+    ],
+  },
   {
     version: "3.4.0",
     date: "2026-12-27",
