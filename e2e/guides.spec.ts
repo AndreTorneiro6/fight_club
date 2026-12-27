@@ -11,7 +11,10 @@ async function login(page: Page, email: string, skipTour = true) {
   await expect(page).toHaveURL(/\/inicio/);
   await enterAdminWorkspace(page);
   const tour = page.getByRole("dialog", { name: "Bem-vindo ao Fight Club" });
-  if (skipTour && (await tour.isVisible()))
+  if (!skipTour) return;
+  // The tour opens after the page loads, so give it time before assuming none.
+  await tour.waitFor({ timeout: 5000 }).catch(() => {});
+  if (await tour.isVisible())
     await tour.getByRole("button", { name: "Saltar visita" }).click();
 }
 
