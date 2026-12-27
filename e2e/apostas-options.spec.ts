@@ -55,7 +55,7 @@ test("admin configures formats without a bonus; players score sets, publish, edi
     (p: any) => p._id === challenge.defenderId,
   ).name;
 
-  await openAdminSection(page, "Central de Apostas");
+  await openAdminSection(page, "Regras das apostas");
   const central = page.getByRole("region", {
     name: "Central de Apostas",
     exact: true,

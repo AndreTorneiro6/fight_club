@@ -64,8 +64,21 @@ export const adminMenu: readonly {
           ["engagement", "Cartões e palpites"],
         ],
       },
-      { label: "Neiva Coins", views: [["coins", "Moedas e bar"]] },
-      { label: "Apostas", views: [["voting", "Central de Apostas"]] },
+      {
+        label: "Neiva Coins",
+        views: [
+          ["coins", "Moedas e bar"],
+          ["coins-wallets", "Carteiras"],
+          ["coins-history", "Histórico de moedas"],
+        ],
+      },
+      {
+        label: "Apostas",
+        views: [
+          ["voting", "Central de Apostas"],
+          ["voting-rules", "Regras das apostas"],
+        ],
+      },
       { label: "Patrocínios", views: [["sponsors", "Patrocínios"]] },
       { label: "Ideias", views: [["notes", "Ideias"]] },
     ],
