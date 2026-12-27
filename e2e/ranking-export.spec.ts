@@ -45,7 +45,7 @@ test("admin can export all divisions together or individually using the ranking 
   const downloadEvent = page.waitForEvent("download");
   await preview.getByRole("link", { name: "Descarregar PNG" }).click();
   const download = await downloadEvent;
-  expect(download.suggestedFilename()).toMatch(/^ranking-todas-1\.png$/);
+  expect(download.suggestedFilename()).toMatch(/^ranking-todas\.png$/);
   await download.saveAs(test.info().outputPath("ranking.png"));
   const png = await readFile((await download.path())!);
   expect(png.subarray(1, 4).toString()).toBe("PNG");
@@ -56,7 +56,7 @@ test("admin can export all divisions together or individually using the ranking 
     .click();
   await expect(page.locator("html")).toHaveAttribute(
     "data-shared-ranking",
-    /^ranking-todas-1\.png:image\/png:\d+$/,
+    /^ranking-todas\.png:image\/png:\d+$/,
   );
   await page.evaluate(() => {
     Object.defineProperty(navigator, "share", {
@@ -79,7 +79,7 @@ test("admin can export all divisions together or individually using the ranking 
   ).toBeChecked();
   await expect(
     preview.getByRole("link", { name: "Descarregar PNG" }),
-  ).toHaveAttribute("download", "ranking-prata-1.png");
+  ).toHaveAttribute("download", "ranking-prata.png");
   const individualDownload = page.waitForEvent("download");
   await preview.getByRole("link", { name: "Descarregar PNG" }).click();
   await (
