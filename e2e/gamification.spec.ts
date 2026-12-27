@@ -159,17 +159,6 @@ test("admin preview saves slogan/signature, renders division cards and exports b
   expect(bytes.subarray(1, 4).toString()).toBe("PNG");
   expect(bytes.readUInt32BE(16)).toBe(1520);
   expect(bytes.readUInt32BE(20)).toBe(1060);
-  await area
-    .getByRole("button", { name: "Bar e prémios", exact: true })
-    .click();
-  await expect(
-    area
-      .getByRole("region", { name: "Dinheiro virtual", exact: true })
-      .getByLabel("Nome das moedas", { exact: true }),
-  ).toBeVisible();
-  await area
-    .getByRole("button", { name: "Cartas e avatares", exact: true })
-    .click();
   await page.reload();
   await openAdminSection(page, "Gamificação");
   await area.getByRole("button", { name: /^Virar carta/ }).click();

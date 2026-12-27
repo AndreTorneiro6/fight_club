@@ -61,7 +61,7 @@ export const adminMenu: readonly {
           ["album-settings", "Definições da caderneta"],
           ["gamification", "Gamificação"],
           ["photos", "Fotografias para desbloquear"],
-          ["engagement", "Cartões e palpites"],
+          ["engagement", "Cartões e rating"],
         ],
       },
       {

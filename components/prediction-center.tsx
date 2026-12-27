@@ -391,7 +391,7 @@ export function EngagementAdmin({ revision }: { revision?: unknown }) {
   }
   return (
     <section className={styles.layout}>
-      <h2>Cartões e palpites</h2>
+      <h2>Cartões e rating</h2>
       <p>
         Estas funcionalidades são independentes do ranking, dos desafios e dos
         papéis de ataque e defesa.
@@ -405,34 +405,6 @@ export function EngagementAdmin({ revision }: { revision?: unknown }) {
             void save();
           }}
         >
-          <h3>Pontuação dos palpites</h3>
-          <div className={styles.settings}>
-            {(
-              [
-                ["winnerPoints", "Vencedor certo", 100],
-                ["lockMinutes", "Encerrar antes do jogo (minutos)", 1440],
-              ] as const
-            ).map(([key, label, max]) => (
-              <label key={key}>
-                {label}
-                <input
-                  required
-                  type="number"
-                  min="0"
-                  max={max}
-                  value={settings[key]}
-                  onChange={(e) =>
-                    setDraft({ ...settings, [key]: Number(e.target.value) })
-                  }
-                />
-              </label>
-            ))}
-          </div>
-          <p className={styles.muted}>
-            Novas regras de pontos aplicam-se a novos palpites. Os existentes
-            conservam os pontos contratados. Um horário adiado nunca reabre um
-            palpite encerrado.
-          </p>
           <h3>Pesos do rating (0–100)</h3>
           <div className={styles.settings}>
             {(

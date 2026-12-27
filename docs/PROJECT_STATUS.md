@@ -13,7 +13,7 @@ Nothing in progress or uncommitted; `templates/` is untracked on purpose (design
 - Open the Caderneta in Definições da caderneta: enable saquetas, set prize and trades, then open to players last (it notifies them).
 - Try the Caderneta on a real phone, including shake-to-open.
 - Check "Lembrados hoje" in Notificações reached the right teams.
-- Not looked at: `ranking-teams` e2e failed once locally (passed alone and on GitHub); server logs not checked for "Deadline worker failed"; "Cartões e palpites" still has palpite scoring settings; Gamificação still embeds the coins screen.
+- Release 3.4.2 (27 December 2026): removed the dead palpite scoring fields (screen renamed "Cartões e rating", rating weights kept) and the coins copy inside Gamificação. Server logs still not checked for "Deadline worker failed": SSH with the default identity was refused. `ranking-teams` e2e failed once, cause unknown.
 
 ## 3.3.2 — live, 27 December 2026
 
