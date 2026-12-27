@@ -1,6 +1,6 @@
-## Single-image posters — NOT committed or deployed, 27 December 2026
+## 3.3.2 — live, 27 December 2026
 
-Ranking and weekly-roles posters no longer split into several images; export button moved to the top of Rankings. Uncommitted in the working tree.
+Ranking and weekly-roles posters are one image; export button at the top of Rankings. `deploy` 8d68079, run 52096679861; checks and deploy passed, `/api/health` ok.
 
 ## 3.3.0 and 3.3.1 — live on the Oracle VM, 27 December 2026
 
