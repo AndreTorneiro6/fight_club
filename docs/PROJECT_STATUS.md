@@ -1,3 +1,18 @@
+## Single-image posters — NOT committed or deployed, 27 December 2026
+
+Ranking and weekly-roles posters no longer split into several images; export button moved to the top of Rankings. Uncommitted in the working tree.
+
+## 3.3.0 and 3.3.1 — live on the Oracle VM, 27 December 2026
+
+3.3.0 (`deploy` 6046a7c, run 52091571423) and 3.3.1 (6dd3366, run 52093876620); both passed checks and deploy, `/api/health` ok. 3.3.1 adds Neiva Coins and betting-rules tabs.
+
+- Challenge reminders (`lib/challenge-reminders.ts`): push + in-app to attackers who have not challenged, daily from the day after opening; weekly roles and official jornadas. On by default at 10:00; admin tunes it in the new Notificações screen, with "Lembrar quem falta".
+- Caderneta: one notice per season when the admin opens it to the community.
+- Admin menu: one entry per feature with tabs (`lib/admin-sections.ts`); every `?tab=` id still works; new `album-settings` tab.
+- Design: `docs/superpowers/specs/2026-12-27-reminders-and-admin-menu-design.md`.
+- On deploy: after the reminder hour, every team still missing a challenge is notified at once. Not tried on a real phone.
+- "Cartões e palpites" still holds palpite scoring settings although the players' palpites page was retired; not changed.
+
 ## 3.2.1 — live, 26 December 2026
 
 Deployed from `deploy` commit 447cabd by GitHub Actions run 52009250415 (checks about 14 minutes, deploy about 2.5); `/api/health` returned ok afterwards.
