@@ -13,6 +13,8 @@ export function notificationTarget(n: Notification): string {
       ? `/admin?tab=week&task=mandatory${n.mandatoryMatchup ? `&division=${encodeURIComponent(n.mandatoryMatchup.divisionId)}&week=${encodeURIComponent(n.mandatoryMatchup.weekStart)}` : ""}`
       : "/desafios#weekly-role-assignment";
   if (n.weeklyChallengeOpening) return "/desafios";
+  if (n.dedupe?.startsWith("challenge-reminder:")) return "/desafios";
+  if (n.dedupe?.startsWith("album-open:")) return "/caderneta";
   if (n.rankingNotice) return "/ranking";
   if (n.seasonId) return "/epocas";
   if (n.adminTestId)

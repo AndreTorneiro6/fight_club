@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  Bell,
   BookOpen,
   CalendarDays,
   Camera,
@@ -32,7 +34,7 @@ import {
   UsersRound,
   type LucideIcon,
 } from "lucide-react";
-import { adminGroups } from "@/lib/admin-sections";
+import { adminFeature, adminMenu } from "@/lib/admin-sections";
 
 const icons: Record<string, LucideIcon> = {
   summary: Home,
@@ -52,6 +54,7 @@ const icons: Record<string, LucideIcon> = {
   partners: UsersRound,
   payments: CreditCard,
   album: BookOpen,
+  notifications: Bell,
   voting: Target,
   coins: Coins,
   engagement: IdCard,
@@ -76,14 +79,15 @@ export default function AdminNavigation({
   onNavigate?: () => void;
 }) {
   const router = useRouter();
-  const item = (id: string, label: string) => {
+  const current = adminFeature(tab);
+  const item = (id: string, label: string, active = tab === id) => {
     const Icon = icons[id] ?? Home;
     return (
       <button
         type="button"
         key={id}
-        className={`nav-link ${tab === id ? "active" : ""}`}
-        aria-current={tab === id ? "page" : undefined}
+        className={`nav-link ${active ? "active" : ""}`}
+        aria-current={active ? "page" : undefined}
         onClick={() => {
           onNavigate?.();
           router.push(`/admin?tab=${id}`, { scroll: false });
@@ -97,18 +101,50 @@ export default function AdminNavigation({
   return (
     <nav className="admin-navigation" aria-label="Secções da administração">
       {item("summary", "Resumo")}
-      {adminGroups.map((group) => (
+      {adminMenu.map((group) => (
         <details
           key={group.label}
           open={
             allOpen ||
             group.label !== "Configuração" ||
-            group.items.some(([id]) => id === tab)
+            group.features.some((feature) => feature === current)
           }
         >
           <summary>{group.label}</summary>
-          <div>{group.items.map(([id, label]) => item(id, label))}</div>
+          <div>
+            {group.features.map((feature) =>
+              item(feature.views[0][0], feature.label, feature === current),
+            )}
+          </div>
         </details>
+      ))}
+    </nav>
+  );
+}
+
+/** Keeps the open tab visible on narrow screens without moving the page. */
+function reveal(tab: HTMLElement | null) {
+  const row = tab?.parentElement;
+  if (tab && row) row.scrollLeft = tab.offsetLeft - row.offsetLeft - 8;
+}
+
+/** The screens of the current feature, shown above the page. */
+export function AdminTabs({ tab }: { tab: string }) {
+  const views = adminFeature(tab)?.views;
+  if (!views || views.length < 2) return null;
+  return (
+    <nav className="admin-tabs" aria-label="Separadores">
+      {views.map(([id, label]) => (
+        <Link
+          key={id}
+          href={`/admin?tab=${id}`}
+          scroll={false}
+          ref={tab === id ? reveal : undefined}
+          aria-current={tab === id ? "page" : undefined}
+          className={`button ${tab === id ? "primary" : ""}`}
+        >
+          {label}
+        </Link>
       ))}
     </nav>
   );

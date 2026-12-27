@@ -52,7 +52,7 @@ export function challengeOptions(s: State, p: Player, now = Date.now()) {
       : "";
   const commitment = weeklyTeamCommitment(s, p._id, now);
   const active = limitChallenges(s, p, now);
-  const role = weeklyRole(s, p._id);
+  const role = weeklyRole(s, p._id, now);
   const blocked =
     (!p.divisionId
       ? "Ainda não tens divisão. O clube coloca-te numa divisão antes do primeiro desafio."

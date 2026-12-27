@@ -1,52 +1,92 @@
-export const adminGroups = [
+type View = readonly [id: string, label: string];
+type Feature = { label: string; views: readonly View[] };
+
+/** One menu entry per feature; its screens are tabs. Every `?tab=` id still works. */
+export const adminMenu: readonly {
+  label: string;
+  features: readonly Feature[];
+}[] = [
   {
     label: "Competição",
-    items: [
-      ["week", "Gerir jornada"],
-      ["games", "Jogos"],
-      ["challenges", "Desafios"],
-      ["results", "Resultados"],
-      ["rankings", "Rankings"],
-      ["matchmaking", "Jornadas e emparelhamento"],
-      ["weekly", "Papéis semanais"],
-      ["turnover", "Preparar próxima jornada"],
-      ["placement", "Eventos de colocação"],
-      ["simulation", "Simulador de desafios"],
-      ["posters", "Cartazes da jornada"],
+    features: [
+      {
+        label: "Jornada",
+        views: [
+          ["week", "Gerir jornada"],
+          ["turnover", "Preparar próxima jornada"],
+          ["matchmaking", "Jornadas e emparelhamento"],
+          ["weekly", "Papéis semanais"],
+          ["posters", "Cartazes da jornada"],
+        ],
+      },
+      {
+        label: "Jogos",
+        views: [
+          ["games", "Jogos"],
+          ["challenges", "Desafios"],
+          ["results", "Resultados"],
+        ],
+      },
+      {
+        label: "Rankings",
+        views: [
+          ["rankings", "Rankings"],
+          ["placement", "Eventos de colocação"],
+          ["simulation", "Simulador de desafios"],
+        ],
+      },
     ],
   },
   {
     label: "Pessoas",
-    items: [
-      ["players", "Jogadores"],
-      ["registration", "Convites"],
-      ["partners", "Parceiros"],
-      ["payments", "Pagamentos"],
+    features: [
+      {
+        label: "Jogadores",
+        views: [
+          ["players", "Jogadores"],
+          ["registration", "Convites"],
+          ["partners", "Parceiros"],
+        ],
+      },
+      { label: "Pagamentos", views: [["payments", "Pagamentos"]] },
     ],
   },
   {
     label: "Clube",
-    items: [
-      ["album", "Caderneta"],
-      ["voting", "Central de Apostas"],
-      ["coins", "Moedas e bar"],
-      ["engagement", "Cartões e palpites"],
-      ["gamification", "Gamificação"],
-      ["photos", "Fotografias para desbloquear"],
-      ["sponsors", "Patrocínios"],
-      ["notes", "Ideias"],
+    features: [
+      {
+        label: "Cromos",
+        views: [
+          ["album", "Caderneta"],
+          ["album-settings", "Definições da caderneta"],
+          ["gamification", "Gamificação"],
+          ["photos", "Fotografias para desbloquear"],
+          ["engagement", "Cartões e palpites"],
+        ],
+      },
+      { label: "Neiva Coins", views: [["coins", "Moedas e bar"]] },
+      { label: "Apostas", views: [["voting", "Central de Apostas"]] },
+      { label: "Patrocínios", views: [["sponsors", "Patrocínios"]] },
+      { label: "Ideias", views: [["notes", "Ideias"]] },
     ],
   },
   {
     label: "Configuração",
-    items: [
-      ["rules", "Regras"],
-      ["courts", "Campos"],
-      ["audit", "Auditoria"],
-      ["changelog", "Versões e alterações"],
+    features: [
+      { label: "Regras", views: [["rules", "Regras"]] },
+      { label: "Campos", views: [["courts", "Campos"]] },
+      { label: "Notificações", views: [["notifications", "Notificações"]] },
+      { label: "Auditoria", views: [["audit", "Auditoria"]] },
+      { label: "Versões", views: [["changelog", "Versões e alterações"]] },
     ],
   },
-] as const;
+];
+
+/** Every admin tool by name, for search and page titles. */
+export const adminGroups = adminMenu.map((group) => ({
+  label: group.label,
+  items: group.features.flatMap((feature) => [...feature.views]),
+}));
 
 export const adminTabs: ReadonlySet<string> = new Set([
   "summary",
@@ -54,11 +94,19 @@ export const adminTabs: ReadonlySet<string> = new Set([
   ...adminGroups.flatMap((group) => group.items.map(([id]) => id)),
 ]);
 
+/** The menu entry a tab belongs to. "Campos por confirmar" is part of Jogos. */
+export function adminFeature(tab: string) {
+  const id = tab === "approvals" ? "games" : tab;
+  return adminMenu
+    .flatMap((group) => [...group.features])
+    .find((feature) => feature.views.some(([view]) => view === id));
+}
+
 export function adminTabTitle(tab: string) {
   if (tab === "approvals") return "Campos por confirmar";
   return (
     adminGroups
-      .flatMap((group) => [...group.items])
+      .flatMap((group) => group.items)
       .find(([id]) => id === tab)?.[1] ?? "Resumo"
   );
 }

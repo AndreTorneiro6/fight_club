@@ -9,6 +9,10 @@ import {
   validateCompetitionSchedule,
 } from "../lib/competition";
 import {
+  retireAnsweredReminders,
+  sendChallengeReminders,
+} from "../lib/challenge-reminders";
+import {
   collections,
   defaultSettings,
   type Actor,
@@ -2164,4 +2168,34 @@ test("a response stops reminders; a delayed worker sends only the nearest milest
       .body,
     /24 horas \(1 dia\)/,
   );
+});
+
+test("official jornada attackers are reminded once, until their team challenges", () => {
+  const s = fixture(),
+    r = round(s);
+  r.weekType = "OPEN_ATTACK";
+  command(s, {
+    type: "competition.roles.save",
+    roundId: r._id,
+    expectedVersion: r.version,
+    roles: Object.fromEntries(
+      competitionTeams(s, "ouro").map((t) => [
+        t.id,
+        t.rank === 1 ? "defense" : "attack",
+      ]),
+    ),
+    publish: true,
+  });
+  const reminders = (player: string) =>
+    s.notifications.filter(
+      (n) => n.playerId === player && n.dedupe?.startsWith("round-reminder:"),
+    );
+  assert.ok(sendChallengeReminders(s, time) > 0);
+  assert.equal(reminders("ouro-3").length, 1);
+  assert.equal(sendChallengeReminders(s, time + 60000), 0);
+  retireAnsweredReminders(s, time);
+  assert.equal(reminders("ouro-3")[0].read, false);
+  challenge(s, r, 3, 2);
+  retireAnsweredReminders(s, time);
+  assert.equal(reminders("ouro-3")[0].read, true);
 });

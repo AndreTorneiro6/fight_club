@@ -1,6 +1,17 @@
 /** Every release increments package.json and adds an immutable entry here. */
-export const applicationVersion = "3.2.1";
+export const applicationVersion = "3.3.0";
 export const releaseNotes = [
+  {
+    version: "3.3.0",
+    date: "2026-12-27",
+    title: "Lembretes de desafios e administração arrumada",
+    changes: [
+      "Quem está ao ataque e ainda não desafiou recebe um lembrete por dia, no telemóvel e na aplicação, até a dupla enviar o desafio.",
+      "Os jogadores são avisados quando a caderneta abrir.",
+      "Na administração, a nova página Notificações ajusta a hora e a frequência dos lembretes e permite lembrar quem falta.",
+      "O menu da administração tem uma entrada por área, com separadores dentro; as definições da caderneta abrem diretamente.",
+    ],
+  },
   {
     version: "3.2.1",
     date: "2026-12-26",

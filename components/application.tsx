@@ -87,7 +87,7 @@ signOut,
 } from "@/components/notification-settings";
 import CourtAvailability from "@/components/court-availability";
 import { StickerAlbum } from "@/components/sticker-album";
-import AdminNavigation from "@/components/admin-navigation";
+import AdminNavigation, { AdminTabs } from "@/components/admin-navigation";
 import AdminNotes from "@/components/admin-notes";
 import AdminCoins from "@/components/admin-coins";
 import AdminClubPhotos from "@/components/admin-club-photos";
@@ -108,7 +108,8 @@ CourtPaymentDetails
 } from "@/components/admin-payments";
 import Link from "next/link";
 import { useRouter,useSearchParams } from "next/navigation";
-import { adminTabs,adminTabTitle } from "@/lib/admin-sections";
+import { adminFeature,adminTabs,adminTabTitle } from "@/lib/admin-sections";
+import AdminReminders from "@/components/admin-reminders";
 import GlobalSearch from "@/components/global-search";
 import {
 ClipboardList,
@@ -546,8 +547,9 @@ export function Application({
         ? requestedTool
         : "summary"
       : "";
-  // Courts awaiting confirmation are part of "Jogos".
   const navTool = adminTool === "approvals" ? "games" : adminTool;
+  // The phone bar highlights the feature, whichever of its tabs is open.
+  const navFeature = adminFeature(adminTool)?.views[0][0] ?? adminTool;
   const leaguePages = managementLinks.filter(
     ([path]) => !["admin", "apostas", "caderneta"].includes(path),
   );
@@ -971,7 +973,7 @@ export function Application({
               <Link
                 key={id}
                 href={`/admin?tab=${id}`}
-                className={navTool === id ? "active" : ""}
+                className={navFeature === id ? "active" : ""}
               >
                 <Icon size={19} />
                 {label}
@@ -980,8 +982,8 @@ export function Application({
             <button
               type="button"
               className={
-                navTool &&
-                !["summary", "week", "games", "players"].includes(navTool)
+                navFeature &&
+                !["summary", "week", "games", "players"].includes(navFeature)
                   ? "active"
                   : ""
               }
@@ -3701,6 +3703,7 @@ function Admin(a: Actions) {
           </button>
         </div>
       )}
+      <AdminTabs tab={tab} />
       {tab === "turnover" ? (
         <AdminRoundTransition
           key={`${searchParams.get("division")}:${searchParams.get("week")}`}
@@ -3736,8 +3739,14 @@ function Admin(a: Actions) {
           </div>
           {!clubPending.length && <Empty text="Não há campos por confirmar." />}
         </Section>
-      ) : tab === "album" ? (
-        <StickerAlbum revision={s} queryKey={searchParams.toString()} />
+      ) : tab === "album" || tab === "album-settings" ? (
+        <StickerAlbum
+          revision={s}
+          queryKey={searchParams.toString()}
+          settingsView={tab === "album-settings"}
+        />
+      ) : tab === "notifications" ? (
+        <AdminReminders s={s} run={a.run} busy={a.busy} />
       ) : tab === "sponsors" ? (
         <AdminSponsors state={s} run={a.run} busy={a.busy} />
       ) : tab === "gamification" ? (

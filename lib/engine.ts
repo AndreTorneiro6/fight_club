@@ -109,6 +109,10 @@ import { executeGamification } from "./gamification";
 import { executeSponsors } from "./sponsors";
 import { executeCoins } from "./coins";
 import { executeStickerAlbum } from "./sticker-album";
+import {
+  retireAnsweredReminders,
+  sendChallengeReminders,
+} from "./challenge-reminders";
 import { executeAdminNotes } from "./admin-notes";
 import { executePlayerAttributes } from "./player-attributes";
 import {
@@ -731,6 +735,16 @@ export const commandSchema = z.discriminatedUnion("type", [
       enabled: z.boolean(),
     })
     .strict(),
+  z
+    .object({
+      type: z.literal("admin.notifications.reminders"),
+      enabled: z.boolean(),
+      hour: z.number().int().min(8).max(20),
+      everyDays: z.number().int().min(1).max(7),
+      albumNotice: z.boolean(),
+    })
+    .strict(),
+  z.object({ type: z.literal("admin.notifications.remind-now") }).strict(),
   z.object({ type: z.literal("admin.division.women.create") }),
   z.object({
     type: z.literal("admin.division.save"),
@@ -5101,6 +5115,10 @@ function executeCommand(
           rulesText: rules.rulesText,
           prizes: rules.prizes,
           contentVersion: rules.contentVersion,
+          ...(rules.reminders ? { reminders: rules.reminders } : {}),
+          ...(rules.remindedToday
+            ? { remindedToday: rules.remindedToday }
+            : {}),
         },
       ];
       log("settings.updated", cmd.settings);
@@ -5109,6 +5127,22 @@ function executeCommand(
     case "admin.notifications.email-policy": {
       s.settings[0].leagueEmailsEnabled = cmd.enabled;
       log("notifications.email-policy", { enabled: cmd.enabled });
+      break;
+    }
+    case "admin.notifications.reminders": {
+      const { type: _type, ...reminders } = cmd;
+      void _type;
+      s.settings[0].reminders = reminders;
+      log("notifications.reminders", reminders);
+      break;
+    }
+    case "admin.notifications.remind-now": {
+      let sent = 0;
+      for (const league of leaguePasses(s))
+        inLeague(s, league, (view) => {
+          sent += sendChallengeReminders(view, timestamp, true);
+        });
+      log("notifications.remind-now", { sent });
       break;
     }
     case "admin.division.women.create": {
@@ -6292,6 +6326,8 @@ function processScheduledWork(
         autoWeeklyRanking(view, timestamp);
         autoWeeklyTurnover(view, timestamp);
         notifyWeeklyOpenings(view, timestamp);
+        retireAnsweredReminders(view, timestamp);
+        sendChallengeReminders(view, timestamp);
         processScheduledPublications(view, timestamp);
         processLastRemainingGames(view, timestamp);
       });

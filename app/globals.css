@@ -4511,3 +4511,16 @@ fieldset {
   .weekly-team-actions button.weekly-role-choice,
   .admin-player-actions .admin-player-more > summary { min-height: 44px; }
 }
+
+/* Screens of one admin feature. */
+.admin-tabs {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  margin-bottom: 12px;
+}
+.admin-tabs .button {
+  flex: 0 0 auto;
+  min-height: 44px;
+}
