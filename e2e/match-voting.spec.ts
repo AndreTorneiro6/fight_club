@@ -47,7 +47,7 @@ test("central shares one prediction across workspaces and keeps configuration ad
     note: "Teste privado da votação",
   });
   await page.reload();
-  await openAdminSection(page, "Central de Apostas");
+  await openAdminSection(page, "Regras das apostas");
   const central = page.getByRole("region", {
     name: "Central de Apostas",
     exact: true,
@@ -61,6 +61,7 @@ test("central shares one prediction across workspaces and keeps configuration ad
   await expect(
     central.getByLabel("Fechar votação antes do jogo", { exact: true }),
   ).toHaveValue("60");
+  await openAdminSection(page, "Central de Apostas");
   const state = await (await page.request.get("/api/league")).json(),
     challenge = state.challenges.find((c: any) => c._id === game.id);
   await selectBettingWeek(page, challenge);

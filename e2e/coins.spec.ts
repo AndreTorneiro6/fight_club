@@ -21,6 +21,7 @@ test("admins configure coins, record and redeem rewards, edit idea markers; play
   await expect(
     page.getByRole("heading", { name: "Neiva Coins", exact: true }),
   ).toBeVisible();
+  await openAdminSection(page, "Carteiras");
   const wallets = page.getByRole("region", {
     name: "Visão geral das Neiva Coins",
   });
@@ -38,6 +39,7 @@ test("admins configure coins, record and redeem rewards, edit idea markers; play
   await page
     .getByRole("combobox", { name: "Jogador da carteira", exact: true })
     .selectOption("player-1");
+  await openAdminSection(page, "Moedas e bar");
   await page
     .getByLabel("Nome das moedas", { exact: true })
     .fill("Créditos do Clube");
@@ -65,6 +67,11 @@ test("admins configure coins, record and redeem rewards, edit idea markers; play
       exact: true,
     }),
   ).toBeDisabled();
+  await openAdminSection(page, "Carteiras");
+  // The chosen player survives moving between the tabs.
+  await expect(
+    page.getByRole("combobox", { name: "Jogador da carteira", exact: true }),
+  ).toHaveValue("player-1");
   await page.getByLabel("Valor do movimento", { exact: true }).fill("20");
   await page
     .getByLabel("Motivo do movimento", { exact: true })
@@ -90,11 +97,16 @@ test("admins configure coins, record and redeem rewards, edit idea markers; play
   await expect(
     page.getByRole("button", { name: "Trocar por Água no clube", exact: true }),
   ).toBeDisabled();
+  await openAdminSection(page, "Histórico de moedas");
+  await expect(
+    page.getByRole("cell", { name: "Participação no evento de teste" }),
+  ).toBeVisible();
   await page.reload();
-  await openAdminSection(page, "Moedas e bar");
+  await openAdminSection(page, "Carteiras");
   await expect(
     page.getByText("Saldo: 5 moedas", { exact: true }),
   ).toBeVisible();
+  await openAdminSection(page, "Moedas e bar");
   await expect(
     page.getByRole("heading", { name: "Créditos do Clube", exact: true }),
   ).toBeVisible();

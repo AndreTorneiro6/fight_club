@@ -1,6 +1,15 @@
 /** Every release increments package.json and adds an immutable entry here. */
-export const applicationVersion = "3.3.0";
+export const applicationVersion = "3.3.1";
 export const releaseNotes = [
+  {
+    version: "3.3.1",
+    date: "2026-12-27",
+    title: "Neiva Coins e Apostas por separadores",
+    changes: [
+      "As Neiva Coins têm separadores para o bar, as carteiras e o histórico.",
+      "As regras das apostas passaram para o seu próprio separador, separadas dos jogos.",
+    ],
+  },
   {
     version: "3.3.0",
     date: "2026-12-27",

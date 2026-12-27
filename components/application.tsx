@@ -3757,8 +3757,9 @@ function Admin(a: Actions) {
           refresh={a.refresh}
           onOpenAlbum={() => setTab("album")}
         />
-      ) : tab === "voting" ? (
+      ) : tab === "voting" || tab === "voting-rules" ? (
         <AdminMatchVoting
+          view={tab === "voting-rules" ? "rules" : "games"}
           state={s}
           run={a.run}
           busy={a.busy}
@@ -3771,8 +3772,19 @@ function Admin(a: Actions) {
           busy={a.busy}
           refresh={a.refresh}
         />
-      ) : tab === "coins" ? (
-        <AdminCoins state={s} run={a.run} busy={a.busy} />
+      ) : tab === "coins" || tab.startsWith("coins-") ? (
+        <AdminCoins
+          state={s}
+          run={a.run}
+          busy={a.busy}
+          view={
+            tab === "coins-wallets"
+              ? "wallets"
+              : tab === "coins-history"
+                ? "history"
+                : "bar"
+          }
+        />
       ) : tab === "notes" ? (
         <AdminNotes state={s} run={a.run} busy={a.busy} />
       ) : tab === "engagement" ? (

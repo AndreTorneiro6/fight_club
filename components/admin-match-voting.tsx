@@ -31,11 +31,14 @@ export default function AdminMatchVoting({
   run,
   busy,
   connection,
+  view = "games",
 }: {
   state: View;
   run: (cmd: unknown, message?: string) => Promise<unknown>;
   busy: boolean;
   connection?: "connecting" | "live" | "reconnecting";
+  /** The rules have their own admin tab, apart from the games. */
+  view?: "games" | "rules";
 }) {
   const [division, setDivision] = useState("all"),
     [period, setPeriod] = useState<VotingPeriod>("current"),
@@ -101,62 +104,66 @@ export default function AdminMatchVoting({
           <h2>Central de Apostas</h2>
           <span className="badge">Um palpite por pessoa</span>
         </div>
-        <div
-          className={`tabs ${styles.groups}`}
-          role="group"
-          aria-label="Semana das apostas"
-        >
-          {(
-            [
-              ["current", "Esta semana"],
-              ["past", "Anteriores"],
-              ["future", "Próximas"],
-            ] as const
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              aria-pressed={period === id}
-              className={period === id ? "active" : ""}
-              onClick={() => {
-                setPeriod(id);
-                setSelected(undefined);
-              }}
+        {view === "games" && (
+          <>
+            <div
+              className={`tabs ${styles.groups}`}
+              role="group"
+              aria-label="Semana das apostas"
             >
-              {label}
-            </button>
-          ))}
-        </div>
-        <div
-          className={`tabs ${styles.groups}`}
-          role="group"
-          aria-label="Estado das apostas"
-        >
-          {(
-            [
-              ["open", "Abertas"],
-              ["mine", "Os meus palpites"],
-              ["waiting", "A aguardar"],
-              ["result", "Resultados"],
-            ] as const
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              aria-pressed={group === id}
-              className={group === id ? "active" : ""}
-              onClick={() => {
-                setGroup(id);
-                setSelected(undefined);
-              }}
+              {(
+                [
+                  ["current", "Esta semana"],
+                  ["past", "Anteriores"],
+                  ["future", "Próximas"],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  aria-pressed={period === id}
+                  className={period === id ? "active" : ""}
+                  onClick={() => {
+                    setPeriod(id);
+                    setSelected(undefined);
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <div
+              className={`tabs ${styles.groups}`}
+              role="group"
+              aria-label="Estado das apostas"
             >
-              {label} <span className="badge">{grouped[id].length}</span>
-            </button>
-          ))}
-        </div>
-        <p>
-          {s.actor.role === "spectator"
-            ? "Prevê o resultado dos jogos e acompanha a conversa sobre o jogo."
-            : "Prevê o resultado dos jogos e conversa sobre o jogo."}
-        </p>
+              {(
+                [
+                  ["open", "Abertas"],
+                  ["mine", "Os meus palpites"],
+                  ["waiting", "A aguardar"],
+                  ["result", "Resultados"],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  aria-pressed={group === id}
+                  className={group === id ? "active" : ""}
+                  onClick={() => {
+                    setGroup(id);
+                    setSelected(undefined);
+                  }}
+                >
+                  {label} <span className="badge">{grouped[id].length}</span>
+                </button>
+              ))}
+            </div>
+            <p>
+              {s.actor.role === "spectator"
+                ? "Prevê o resultado dos jogos e acompanha a conversa sobre o jogo."
+                : "Prevê o resultado dos jogos e conversa sobre o jogo."}
+            </p>
+          </>
+        )}
         <details>
           <summary>Como funcionam os palpites</summary>
           <p className="muted">
@@ -178,7 +185,7 @@ export default function AdminMatchVoting({
             alteram resultados oficiais, moedas ou o ranking.
           </p>
         </details>
-        {s.actor.role === "admin" && (
+        {view === "rules" && s.actor.role === "admin" && (
           <form
             className={`inset stack ${styles.rulesForm}`}
             aria-label="Regras das apostas"
@@ -311,25 +318,27 @@ export default function AdminMatchVoting({
             </div>
           </form>
         )}
-        <div className="tabs" role="group" aria-label="Divisão da votação">
-          {[["all", "Todos"], ...s.divisions.map((d) => [d._id, d.name])].map(
-            ([id, label]) => (
-              <button
-                key={id}
-                aria-pressed={division === id}
-                className={division === id ? "active" : ""}
-                onClick={() => {
-                  setDivision(id);
-                  setSelected(undefined);
-                }}
-              >
-                {label}
-              </button>
-            ),
-          )}
-        </div>
+        {view === "games" && (
+          <div className="tabs" role="group" aria-label="Divisão da votação">
+            {[["all", "Todos"], ...s.divisions.map((d) => [d._id, d.name])].map(
+              ([id, label]) => (
+                <button
+                  key={id}
+                  aria-pressed={division === id}
+                  className={division === id ? "active" : ""}
+                  onClick={() => {
+                    setDivision(id);
+                    setSelected(undefined);
+                  }}
+                >
+                  {label}
+                </button>
+              ),
+            )}
+          </div>
+        )}
       </header>
-      {game ? (
+      {view === "rules" ? null : game ? (
         <>
           <button
             className={styles.back}
