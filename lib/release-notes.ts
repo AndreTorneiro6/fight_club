@@ -1,6 +1,18 @@
 /** Every release increments package.json and adds an immutable entry here. */
-export const applicationVersion = "3.3.2";
+export const applicationVersion = "3.4.0";
 export const releaseNotes = [
+  {
+    version: "3.4.0",
+    date: "2026-12-27",
+    title: "Caderneta mais simples",
+    changes: [
+      "A caderneta mostra logo quantos cromos tens, o prémio e o botão para abrir a saqueta.",
+      "Os cromos da saqueta aparecem um a um, assinalados como novos ou repetidos, e podes saltar para o álbum.",
+      "O álbum tem uma página por divisão, com os cromos em falta numerados e com o nome do jogador.",
+      "Três separadores: Álbum, Trocas e Comunidade. Uma proposta aberta ocupa o ecrã, com um botão para voltar.",
+      "Na administração, as definições, a oferta de cromos e a validação de vales estão em Definições da caderneta.",
+    ],
+  },
   {
     version: "3.3.2",
     date: "2026-12-27",

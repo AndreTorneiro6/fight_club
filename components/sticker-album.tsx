@@ -10,6 +10,7 @@ import { engagementCommand } from "./engagement-client";
 import styles from "./sticker-album.module.css";
 import { PlayerStickerArtwork } from "./player-sticker-artwork";
 import StickerGrantPanel from "./sticker-grant-panel";
+import StickerReveal from "./sticker-reveal";
 import {
   cromoBadgeIds,
   cromoBadges,
@@ -354,7 +355,7 @@ export function StickerAlbum({
 }: {
   revision?: unknown;
   queryKey?: string;
-  /** Arrive at the admin settings panel instead of the top. */
+  /** The admin's settings, grants and voucher checks, without the album. */
   settingsView?: boolean;
 }) {
   const [albumTab, setAlbumTab] = useState<
@@ -362,9 +363,6 @@ export function StickerAlbum({
   >("collection");
   const queryRef = useRef<StickerQuery>({});
   const lastQuery = useRef<string | null>(null);
-  const scrollHere = useCallback((el: HTMLElement | null) => {
-    el?.scrollIntoView();
-  }, []);
   const reportId = new URLSearchParams(queryKey).get("report") ?? undefined;
   const [data, setData] = useState<StickerAlbumView | null>(null),
     [error, setError] = useState(""),
@@ -373,14 +371,12 @@ export function StickerAlbum({
   const [draft, setDraft] = useState<Draft>(defaults),
     [dirty, setDirty] = useState(false),
     [query, setQuery] = useState(""),
-    [division, setDivision] = useState(""),
-    [ownership, setOwnership] = useState("all"),
+    [missingOnly, setMissingOnly] = useState(false),
     [revealed, setRevealed] = useState<StickerPack | null>(null),
     [motion, setMotion] = useState(false),
     [code, setCode] = useState(""),
     [reducedMotion, setReducedMotion] = useState(false),
-    [bookPage, setBookPage] = useState(0),
-    [turnDirection, setTurnDirection] = useState<"next" | "previous">("next");
+    [page, setPage] = useState("");
   const previewRef = useRef<HTMLDialogElement>(null);
   const [focused, setFocused] = useState("");
   const [focusedBack, setFocusedBack] = useState(false);
@@ -394,7 +390,9 @@ export function StickerAlbum({
     editedSeason = useRef<string | null>(null),
     sequence = useRef(0),
     requestId = useRef<string | null>(null),
-    busyRef = useRef(false);
+    busyRef = useRef(false),
+    lastShake = useRef(0),
+    albumRef = useRef<HTMLElement>(null);
   dirtyRef.current = dirty;
   const refresh = useCallback(async () => {
     const n = ++sequence.current;
@@ -477,7 +475,7 @@ export function StickerAlbum({
             }
           : previous,
       );
-      setAlbumTab(query.tradeId ? "negotiations" : "collection");
+      if (query.tradeId) setAlbumTab("negotiations");
       const params = new URLSearchParams(window.location.search);
       if (query.seasonId) params.set("epoca", query.seasonId);
       else params.delete("epoca");
@@ -541,6 +539,7 @@ export function StickerAlbum({
       !data?.season ||
       !data.settings?.enabled ||
       data.remainingPacks < 1 ||
+      revealed ||
       busyRef.current
     )
       return;
@@ -554,20 +553,20 @@ export function StickerAlbum({
       "Saqueta aberta. Os cromos foram guardados na tua coleção.",
     );
     if (result?.pack) {
+      lastShake.current = Date.now();
       setRevealed(result.pack);
       requestId.current = null;
     }
-  }, [data, act]);
+  }, [data, act, revealed]);
   useEffect(() => {
     if (!motion) return;
-    let previous = 0;
     const shake = (event: DeviceMotionEvent) => {
       const a = event.acceleration;
       if (!a) return;
       const strength =
         Math.abs(a.x ?? 0) + Math.abs(a.y ?? 0) + Math.abs(a.z ?? 0);
-      if (strength > 24 && Date.now() - previous > 3000) {
-        previous = Date.now();
+      if (strength > 24 && Date.now() - lastShake.current > 3000) {
+        lastShake.current = Date.now();
         void openPack();
       }
     };
@@ -631,7 +630,7 @@ export function StickerAlbum({
         rewardMetric: draft.rewardMetric,
         rewardTarget: draft.rewardTarget,
       },
-      "Configuração da prévia guardada.",
+      "Configuração da caderneta guardada.",
     );
     if (result) {
       editedSeason.current = null;
@@ -640,55 +639,40 @@ export function StickerAlbum({
       await refresh();
     }
   }
-  const filtered =
-    data?.roster.filter(
-      (p) =>
-        (!query ||
-          p.name
-            .toLocaleLowerCase("pt-PT")
-            .includes(query.toLocaleLowerCase("pt-PT"))) &&
-        (!division || p.divisionCode === division) &&
-        (albumTab === "duplicates"
-          ? p.count > 1
-          : ownership === "all" ||
-            (ownership === "owned" && p.count > 0) ||
-            (ownership === "missing" && !p.count)),
-    ) ?? [];
   const settings = data?.settings;
-  const isAdmin = data?.isAdmin ?? data?.trading?.isAdmin ?? true;
-  const bookPages = [
-    { kind: "cover" as const, code: "", name: "Capa" },
-    { kind: "club" as const, code: "club", name: "Neiva Padel Club" },
-    ...Array.from(
-      new Map(
-        (data?.roster ?? []).map((player) => [
-          player.divisionCode,
-          player.division,
-        ]),
-      ).entries(),
-    ).map(([code, name]) => ({ kind: "division" as const, code, name })),
-  ];
-  const activeBookPage = bookPages[Math.min(bookPage, bookPages.length - 1)];
-  const bookPlayers =
-    activeBookPage?.kind === "division"
-      ? (data?.roster ?? []).filter(
-          (player) =>
-            player.divisionCode === activeBookPage.code &&
-            (!query ||
-              player.name
-                .toLocaleLowerCase("pt-PT")
-                .includes(query.toLocaleLowerCase("pt-PT"))) &&
-            (ownership === "all" ||
-              (ownership === "owned" && player.count > 0) ||
-              (ownership === "missing" && !player.count)),
-        )
-      : [];
-  function turnBook(next: number) {
-    const page = Math.max(0, Math.min(bookPages.length - 1, next));
-    if (page === bookPage) return;
-    setTurnDirection(page > bookPage ? "next" : "previous");
-    setBookPage(page);
-  }
+  const isAdmin = data?.isAdmin ?? data?.trading?.isAdmin ?? false;
+  const adminSettings = settingsView && isAdmin;
+  const roster = data?.roster ?? [];
+  const divisions = Array.from(
+    new Map(roster.map((p) => [p.divisionCode, p.division])).entries(),
+  ).map(([code, name]) => ({ code, name }));
+  // Numbers follow the names, so a cromo keeps its place when rankings move.
+  const slots = [...roster].sort(
+    (a, b) =>
+      divisions.findIndex((d) => d.code === a.divisionCode) -
+        divisions.findIndex((d) => d.code === b.divisionCode) ||
+      a.name.localeCompare(b.name, "pt-PT"),
+  );
+  const hasClub = !!data?.courts;
+  const activePage =
+    page === "club" && hasClub
+      ? "club"
+      : (divisions.find((d) => d.code === page) ?? divisions[0])?.code;
+  const search = query.trim().toLocaleLowerCase("pt-PT");
+  // A search looks through every division.
+  const shown = slots.filter(
+    (p) =>
+      (search
+        ? p.name.toLocaleLowerCase("pt-PT").includes(search)
+        : p.divisionCode === activePage) &&
+      (!missingOnly || !p.count),
+  );
+  const duplicates = slots.filter((p) => p.count > 1);
+  const trading = ["negotiations", "duplicates", "history"].includes(albumTab);
+  const waiting =
+    data?.trading?.trades.filter(
+      (trade) => trade.status === "PENDING" && trade.canRespond,
+    ).length ?? 0;
   const conflict =
     dirty &&
     ((settings?.version ?? 0) !== draft.version ||
@@ -700,13 +684,32 @@ export function StickerAlbum({
   const redemption = data?.redemptions.find(
     (r) => r.code.toUpperCase() === code.trim().toUpperCase(),
   );
-  function sticker(
-    playerId: string,
-    index: number,
-    reveal = false,
-    numbered = false,
-  ) {
-    const p = data?.roster.find((p) => p.playerId === playerId);
+  /** Turns to the page of the first new cromo and brings it on screen. */
+  function showInAlbum() {
+    const ids = revealed?.stickerPlayerIds ?? [];
+    const fresh =
+      ids.find(
+        (id) =>
+          (roster.find((p) => p.playerId === id)?.count ?? 0) <=
+          ids.filter((other) => other === id).length,
+      ) ?? ids[0];
+    setPage(roster.find((p) => p.playerId === fresh)?.divisionCode ?? "");
+    setQuery("");
+    setMissingOnly(false);
+    setMessage("");
+    setAlbumTab("collection");
+    setRevealed(null);
+    // After the dialog has closed and the page has turned.
+    setTimeout(
+      () =>
+        albumRef.current
+          ?.querySelector(`[data-player="${fresh}"]`)
+          ?.scrollIntoView({ block: "center" }),
+      0,
+    );
+  }
+  function sticker(playerId: string, index: number, reveal = false) {
+    const p = roster.find((p) => p.playerId === playerId);
     if (!p) return null;
     const repeats =
       reveal && revealed
@@ -714,62 +717,60 @@ export function StickerAlbum({
           p.count >
             revealed.stickerPlayerIds.filter((id) => id === playerId).length
         : false;
+    const number = String(slots.indexOf(p) + 1).padStart(3, "0");
+    const missing = !reveal && p.count < 1;
+    const art = (
+      <div className={styles.cardArtwork}>
+        <PlayerStickerArtwork
+          name={p.name}
+          photo={p.photo}
+          theme={
+            p.divisionCode === "ouro" || p.divisionCode === "prata"
+              ? p.divisionCode
+              : "bronze"
+          }
+          assessment={p.assessment}
+          concealed={false}
+          competitive
+        />
+      </div>
+    );
     return (
       <article
         className={styles.sticker}
         data-division={p.divisionCode.toUpperCase()}
-        data-owned={p.count > 0}
+        data-owned={!missing}
+        data-player={playerId}
         key={`${playerId}-${index}`}
       >
-        {numbered && (
-          <span className={styles.slotNumber} aria-hidden="true">
-            {String(
-              (data?.roster.findIndex(
-                (player) => player.playerId === playerId,
-              ) ?? 0) + 1,
-            ).padStart(3, "0")}
-          </span>
-        )}
-        <button
-          type="button"
-          className={styles.cromoButton}
-          aria-label={`Ampliar cromo de ${p.name}`}
-          onClick={() => {
-            setFocusedInstitution(null);
-            setFocusedBack(false);
-            setFocused(p.playerId);
-            previewRef.current?.showModal();
-          }}
-        >
-          <div className={styles.cardArtwork}>
-            <PlayerStickerArtwork
-              name={p.name}
-              photo={p.photo}
-              theme={
-                p.divisionCode === "ouro" || p.divisionCode === "prata"
-                  ? p.divisionCode
-                  : "bronze"
-              }
-              assessment={p.assessment}
-              concealed={p.count < 1 && !reveal}
-              competitive
-            />
+        {missing ? (
+          <div className={styles.emptySlot}>
+            <strong>{number}</strong>
+            <span>Em falta</span>
           </div>
-        </button>
-        <span className={styles.quantity}>
-          {reveal
-            ? repeats
-              ? "Repetido"
-              : "Novo cromo"
-            : p.count
-              ? `${p.count} ${p.count === 1 ? "cromo" : "cromos"}`
-              : "Por colecionar"}
-        </span>
-        {!reveal && p.count > 1 && (
-          <small className={styles.hint}>
-            {p.availableDuplicates ?? Math.max(0, p.count - 1)} para troca ·{" "}
-            {p.reserved ?? 0} reservados
-          </small>
+        ) : reveal ? (
+          art
+        ) : (
+          <button
+            type="button"
+            className={styles.cromoButton}
+            aria-label={`Ampliar cromo de ${p.name}`}
+            onClick={() => {
+              setFocusedInstitution(null);
+              setFocusedBack(false);
+              setFocused(p.playerId);
+              previewRef.current?.showModal();
+            }}
+          >
+            {art}
+            {p.count > 1 && <span className={styles.copies}>×{p.count}</span>}
+          </button>
+        )}
+        <span className={styles.cardName}>{p.name}</span>
+        {reveal && (
+          <span className={styles.quantity} data-new={!repeats}>
+            {repeats ? "Repetido" : "Novo!"}
+          </span>
         )}
       </article>
     );
@@ -778,27 +779,26 @@ export function StickerAlbum({
     <section className={styles.layout} aria-label="Caderneta de cromos">
       <header className={styles.header}>
         <div>
-          <span className={styles.badge}>
-            {isAdmin
-              ? "Prévia Neivini exclusiva dos administradores"
-              : "Caderneta da comunidade"}
-          </span>
+          {isAdmin && data?.preview && (
+            <span className={styles.badge}>Fechada aos jogadores</span>
+          )}
           <h2>Caderneta Neivini</h2>
           <p className={styles.hint}>
-            Prévia administrativa do álbum Neivini, com páginas por divisão e
-            cromos que evoluem pelos resultados oficiais.
+            {adminSettings
+              ? "O que os jogadores podem fazer na caderneta."
+              : "Um cromo por jogador. Junta-os todos."}
           </p>
         </div>
-        {data?.seasons?.length ? (
+        {(data?.seasons?.length ?? 0) > 1 ? (
           <label>
             Época da caderneta
             <select
-              value={data.season?._id ?? ""}
+              value={data!.season?._id ?? ""}
               onChange={(event) =>
                 void selectTrade({ seasonId: event.target.value, tradeId: "" })
               }
             >
-              {data.seasons.map((season) => (
+              {data!.seasons!.map((season) => (
                 <option key={season.id} value={season.id}>
                   {season.name}
                   {season.active ? "" : " · Encerrada"}
@@ -810,14 +810,38 @@ export function StickerAlbum({
           <span>{data?.season?.name}</span>
         )}
       </header>
-      {data?.season && (
+      {data?.season && !adminSettings && (
         <nav className={styles.tabs} aria-label="Secções da caderneta">
           {(
             [
-              ["collection", "A minha caderneta"],
-              ["duplicates", "Repetidos"],
-              ["community", "Comunidade"],
-              ["negotiations", "Negociações"],
+              ["collection", "Álbum", albumTab === "collection"],
+              ["negotiations", "Trocas", trading],
+              ["community", "Comunidade", albumTab === "community"],
+            ] as const
+          ).map(([id, label, active]) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={active}
+              onClick={() => {
+                setMessage("");
+                setAlbumTab(id);
+              }}
+            >
+              {label}
+              {id === "negotiations" && !!waiting && (
+                <span className={styles.tabCount}>{waiting}</span>
+              )}
+            </button>
+          ))}
+        </nav>
+      )}
+      {data?.season && !adminSettings && trading && (
+        <nav className={styles.subTabs} aria-label="Trocas">
+          {(
+            [
+              ["negotiations", "Propostas"],
+              ["duplicates", `Repetidos (${duplicates.length})`],
               ["history", "Histórico"],
             ] as const
           ).map(([id, label]) => (
@@ -825,22 +849,12 @@ export function StickerAlbum({
               key={id}
               type="button"
               aria-pressed={albumTab === id}
-              onClick={() => setAlbumTab(id)}
+              onClick={() => {
+                setMessage("");
+                setAlbumTab(id);
+              }}
             >
               {label}
-              {id === "negotiations" &&
-                !!data.trading?.trades.some(
-                  (trade) => trade.status === "PENDING" && trade.canRespond,
-                ) && (
-                  <span className={styles.tabCount}>
-                    {
-                      data.trading.trades.filter(
-                        (trade) =>
-                          trade.status === "PENDING" && trade.canRespond,
-                      ).length
-                    }
-                  </span>
-                )}
             </button>
           ))}
         </nav>
@@ -863,346 +877,70 @@ export function StickerAlbum({
         </div>
       ) : (
         <>
-          {albumTab === "collection" && (
+          {!adminSettings && albumTab === "collection" && (
             <>
               <div className={styles.hero}>
-                <div className={styles.pack} aria-hidden="true">
-                  <small>NEIVA PADEL</small>
+                <div className={styles.score}>
                   <strong>
-                    NEI
-                    <br />
-                    VINI
+                    {data.progress.collected}
+                    <small> de {data.progress.total}</small>
                   </strong>
-                  <small>ÁLBUM OFICIAL DA LIGA</small>
+                  <span>cromos diferentes</span>
                 </div>
-                <div>
-                  <h3>A tua saqueta diária</h3>
-                  <p>
-                    {settings?.enabled
-                      ? `${data.remainingPacks} ${data.remainingPacks === 1 ? "saqueta disponível" : "saquetas disponíveis"} hoje`
-                      : isAdmin
-                        ? "Ativa as saquetas na configuração abaixo para começar."
-                        : "As saquetas estão pausadas pela administração."}
-                  </p>
-                  <p className={styles.hint}>
-                    {settings?.packSize ?? 3} cromos por saqueta. A
-                    disponibilidade renova à meia-noite de Lisboa. Podem sair
-                    cromos repetidos.
-                  </p>
-                  <div className={styles.actions}>
+                <progress
+                  className={styles.progress}
+                  value={data.progress.collected}
+                  max={Math.max(1, data.progress.total)}
+                  aria-label="Progresso da coleção"
+                />
+                <button
+                  className={styles.openPack}
+                  disabled={
+                    busy ||
+                    !settings?.enabled ||
+                    !data.remainingPacks ||
+                    !data.roster.length
+                  }
+                  onClick={() => void openPack()}
+                >
+                  {busy ? "A abrir…" : "Abrir saqueta"}
+                </button>
+                <p className={styles.hint}>
+                  {!settings?.enabled
+                    ? isAdmin
+                      ? "As saquetas estão desligadas. Liga-as em Definições da caderneta."
+                      : "As saquetas estão em pausa."
+                    : data.remainingPacks
+                      ? `${data.remainingPacks} ${data.remainingPacks === 1 ? "saqueta" : "saquetas"} por abrir hoje · ${settings.packSize} cromos cada`
+                      : data.season.active
+                        ? "Já abriste as de hoje. Há mais depois da meia-noite."
+                        : "Esta época já terminou."}
+                </p>
+                {!!data.remainingPacks &&
+                  settings?.enabled &&
+                  !reducedMotion && (
                     <button
-                      disabled={
-                        busy ||
-                        !settings?.enabled ||
-                        !data.remainingPacks ||
-                        !data.roster.length
-                      }
-                      onClick={() => void openPack()}
-                    >
-                      {busy ? "A processar…" : "Abrir saqueta"}
-                    </button>
-                    <button
-                      className={styles.secondary}
-                      disabled={
-                        busy ||
-                        reducedMotion ||
-                        !settings?.enabled ||
-                        !data.remainingPacks
-                      }
+                      type="button"
+                      className={styles.plain}
                       onClick={() =>
                         motion ? setMotion(false) : void enableMotion()
                       }
                     >
-                      {motion ? "Desativar movimento" : "Ativar shake"}
+                      {motion
+                        ? "Desativar movimento"
+                        : "Abrir a abanar o telemóvel"}
                     </button>
-                  </div>
-                  <p className={styles.hint}>
-                    Tocar no botão funciona sempre, sem permissões de movimento.
-                    A coleção pertence à tua conta, mesmo quando mudas de espaço
-                    de trabalho.
-                  </p>
-                </div>
-              </div>
-              {revealed && (
-                <section
-                  className={`${styles.panel} ${styles.reveal}`}
-                  aria-label="Cromos da saqueta"
-                >
-                  <h3>A tua última saqueta</h3>
-                  <div className={styles.grid}>
-                    {revealed.stickerPlayerIds.map((id, i) =>
-                      sticker(id, i, true),
-                    )}
-                  </div>
-                </section>
-              )}
-            </>
-          )}
-          {(albumTab === "duplicates" ||
-            (albumTab === "collection" && !isAdmin)) && (
-            <section className={styles.panel}>
-              <h3>
-                {albumTab === "duplicates" ? "Repetidos" : "A minha coleção"} ·{" "}
-                {data.progress.collected}/{data.progress.total}
-              </h3>
-              <progress
-                className={styles.progress}
-                value={data.progress.collected}
-                max={Math.max(1, data.progress.total)}
-                aria-label="Progresso da coleção"
-              />
-              <div className={styles.filters}>
-                <label>
-                  Procurar jogador
-                  <input
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Nome do jogador"
-                  />
-                </label>
-                <label>
-                  Divisão
-                  <select
-                    value={division}
-                    onChange={(e) => setDivision(e.target.value)}
-                  >
-                    <option value="">Todas as divisões</option>
-                    {Array.from(
-                      new Map(
-                        data.roster.map((p) => [p.divisionCode, p.division]),
-                      ).entries(),
-                    ).map(([id, name]) => (
-                      <option key={id} value={id}>
-                        {name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  Mostrar cromos
-                  <select
-                    value={ownership}
-                    onChange={(e) => setOwnership(e.target.value)}
-                  >
-                    <option value="all">Todos</option>
-                    <option value="owned">Já tenho</option>
-                    <option value="missing">Em falta</option>
-                  </select>
-                </label>
-              </div>
-              {!data.roster.length ? (
-                <p>Ainda não existem jogadores elegíveis na época ativa.</p>
-              ) : !filtered.length ? (
-                <p>Nenhum jogador corresponde a estes filtros.</p>
-              ) : (
-                <div className={styles.grid}>
-                  {filtered.map((p, i) => sticker(p.playerId, i))}
-                </div>
-              )}
-            </section>
-          )}
-          {isAdmin && albumTab === "collection" && (
-            <section className={styles.bookSection} aria-label="Álbum Neivini">
-              <div className={styles.bookToolbar}>
-                <div>
-                  <span className={styles.badge}>
-                    EDIÇÃO ADMIN · {data.season.name}
-                  </span>
-                  <h3>Neivini · A caderneta da liga</h3>
-                  <p className={styles.hint}>
-                    Folheia as divisões. Cada espaço é numerado e os valores dos
-                    cromos são recalculados pelos resultados confirmados.
-                  </p>
-                </div>
-                <div className={styles.filters}>
-                  <label>
-                    Procurar nesta divisão
-                    <input
-                      value={query}
-                      onChange={(event) => setQuery(event.target.value)}
-                      placeholder="Nome do jogador"
-                    />
-                  </label>
-                  <label>
-                    Mostrar cromos
-                    <select
-                      value={ownership}
-                      onChange={(event) => setOwnership(event.target.value)}
-                    >
-                      <option value="all">Todos</option>
-                      <option value="owned">Já tenho</option>
-                      <option value="missing">Em falta</option>
-                    </select>
-                  </label>
-                </div>
-              </div>
-              <div className={styles.bookScene}>
-                <article
-                  key={activeBookPage?.code || "cover"}
-                  className={`${styles.bookPage} ${turnDirection === "next" ? styles.turnNext : styles.turnPrevious} ${activeBookPage?.kind === "cover" ? styles.bookCover : ""}`}
-                  aria-live="polite"
-                >
-                  {activeBookPage?.kind === "cover" ? (
-                    <div className={styles.coverContent}>
-                      <small>NEIVA PADEL CLUB APRESENTA</small>
-                      <strong>NEIVINI</strong>
-                      <span>A CADERNETA FIGHT CLUB</span>
-                      <p>
-                        {data.progress.collected}/{data.progress.total} cromos
-                        colecionados
-                      </p>
-                      <button type="button" onClick={() => turnBook(1)}>
-                        Abrir caderneta →
-                      </button>
-                    </div>
-                  ) : activeBookPage?.kind === "club" ? (
-                    <div className={styles.institutionPage}>
-                      <header className={styles.pageHeader}>
-                        <div>
-                          <small>PÁGINA {bookPage}</small>
-                          <h4>O NOSSO CLUBE</h4>
-                        </div>
-                        <span>Cromos especiais</span>
-                      </header>
-                      <div className={styles.institutionGrid}>
-                        <article className={styles.clubSticker}>
-                          <button
-                            type="button"
-                            className={styles.institutionCromoButton}
-                            aria-label="Ampliar cromo do Neiva Padel Club"
-                            onClick={() => {
-                              setFocused("");
-                              setFocusedInstitution({ kind: "club" });
-                              previewRef.current?.showModal();
-                            }}
-                          />
-                          <span className={styles.specialNumber}>
-                            NPC · 001
-                          </span>
-                          <Image
-                            src="/neiva-club-transparent.png"
-                            alt="Símbolo do Neiva Padel Club"
-                            width={320}
-                            height={320}
-                          />
-                          <small>CASA OFICIAL DA FIGHT CLUB</small>
-                          <strong>NEIVA PADEL CLUB</strong>
-                          <p>Competição, comunidade e paixão pelo padel.</p>
-                        </article>
-                        {(data.courts ?? []).map((court, index) => (
-                          <article
-                            className={styles.courtSticker}
-                            data-court-sticker
-                            key={court.id}
-                          >
-                            <button
-                              type="button"
-                              className={styles.institutionCromoButton}
-                              aria-label={`Ampliar cromo de ${court.name}`}
-                              onClick={() => {
-                                setFocused("");
-                                setFocusedInstitution({
-                                  kind: "court",
-                                  name: court.name,
-                                  number: index + 1,
-                                });
-                                previewRef.current?.showModal();
-                              }}
-                            />
-                            <span className={styles.specialNumber}>
-                              CAMPO · {String(index + 1).padStart(3, "0")}
-                            </span>
-                            <div
-                              className={styles.courtIllustration}
-                              aria-hidden="true"
-                            >
-                              <span />
-                            </div>
-                            <small>NEIVA PADEL CLUB</small>
-                            <strong>{court.name}</strong>
-                            <p>Palco oficial dos jogos Fight Club.</p>
-                          </article>
-                        ))}
-                      </div>
-                    </div>
-                  ) : (
-                    <>
-                      <header className={styles.pageHeader}>
-                        <div>
-                          <small>PÁGINA {bookPage}</small>
-                          <h4>{activeBookPage.name.toUpperCase()}</h4>
-                        </div>
-                        <span>
-                          Rating base{" "}
-                          {activeBookPage.code === "ouro"
-                            ? 80
-                            : activeBookPage.code === "prata"
-                              ? 70
-                              : 60}
-                        </span>
-                      </header>
-                      {!bookPlayers.length ? (
-                        <p className={styles.emptyPage}>
-                          Nenhum cromo corresponde aos filtros nesta página.
-                        </p>
-                      ) : (
-                        <div className={styles.albumGrid}>
-                          {bookPlayers.map((player, index) =>
-                            sticker(player.playerId, index, false, true),
-                          )}
-                        </div>
-                      )}
-                    </>
                   )}
-                </article>
               </div>
-              <nav className={styles.bookControls} aria-label="Páginas Neivini">
-                <button
-                  type="button"
-                  disabled={bookPage === 0}
-                  onClick={() => turnBook(bookPage - 1)}
-                >
-                  ← Página anterior
-                </button>
-                <div>
-                  {bookPages.map((page, index) => (
-                    <button
-                      type="button"
-                      key={page.code || "cover"}
-                      aria-label={`Ir para ${page.name}`}
-                      aria-current={bookPage === index ? "page" : undefined}
-                      onClick={() => turnBook(index)}
-                    >
-                      {index + 1}
-                    </button>
-                  ))}
-                </div>
-                <button
-                  type="button"
-                  disabled={bookPage === bookPages.length - 1}
-                  onClick={() => turnBook(bookPage + 1)}
-                >
-                  Página seguinte →
-                </button>
-              </nav>
-            </section>
-          )}
-          {albumTab === "collection" && (
-            <section className={styles.panel}>
-              <h3>Recompensa no clube</h3>
-              {!settings?.rewardEnabled ? (
-                <p className={styles.hint}>
-                  Não existe uma campanha de recompensas ativa. Configurem e
-                  validem a oferta com o clube antes do lançamento.
-                </p>
-              ) : (
-                <>
+              {settings?.rewardEnabled && (
+                <section className={styles.panel}>
+                  <h3>Prémio: {settings.rewardTitle}</h3>
                   <p>
-                    <strong>{settings.rewardTitle}</strong>
-                  </p>
-                  <p>
-                    {metricNames[settings.rewardMetric]}: {progress}/
-                    {settings.rewardTarget}
+                    {metricNames[settings.rewardMetric]}:{" "}
+                    <strong>
+                      {Math.min(progress, settings.rewardTarget)} de{" "}
+                      {settings.rewardTarget}
+                    </strong>
                   </p>
                   <progress
                     className={styles.progress}
@@ -1220,52 +958,202 @@ export function StickerAlbum({
                       </span>
                     </div>
                   ) : (
-                    <div className={styles.actions}>
-                      <button
-                        disabled={
-                          busy ||
-                          !settings.enabled ||
-                          progress < settings.rewardTarget
-                        }
-                        onClick={() =>
-                          void act(
-                            {
-                              type: isAdmin
-                                ? "admin.stickers.claim"
-                                : "stickers.claim",
-                              seasonId: data.season!._id,
-                            },
-                            "Vale criado. Apresenta o código no clube.",
-                          )
-                        }
-                      >
-                        Obter vale
-                      </button>
-                    </div>
+                    progress >= settings.rewardTarget && (
+                      <div className={styles.actions}>
+                        <button
+                          disabled={busy || !settings.enabled}
+                          onClick={() =>
+                            void act(
+                              {
+                                type: isAdmin
+                                  ? "admin.stickers.claim"
+                                  : "stickers.claim",
+                                seasonId: data.season!._id,
+                              },
+                              "Vale criado. Apresenta o código no clube.",
+                            )
+                          }
+                        >
+                          Obter vale
+                        </button>
+                      </div>
+                    )
                   )}
-                  <p className={styles.hint}>
-                    Os jogos só contam após confirmação oficial. A coleção conta
-                    cromos diferentes; saquetas repetidas no mesmo dia contam
-                    uma visita.
+                </section>
+              )}
+              <section
+                ref={albumRef}
+                className={styles.albumSection}
+                aria-label="Álbum Neivini"
+              >
+                <div className={styles.pages} role="group" aria-label="Páginas">
+                  {divisions.map((d) => {
+                    const cards = roster.filter(
+                      (p) => p.divisionCode === d.code,
+                    );
+                    return (
+                      <button
+                        type="button"
+                        key={d.code}
+                        aria-pressed={!search && activePage === d.code}
+                        onClick={() => {
+                          setQuery("");
+                          setPage(d.code);
+                        }}
+                      >
+                        {d.name}
+                        <small>
+                          {cards.filter((p) => p.count > 0).length}/
+                          {cards.length}
+                        </small>
+                      </button>
+                    );
+                  })}
+                  {hasClub && (
+                    <button
+                      type="button"
+                      aria-pressed={!search && activePage === "club"}
+                      onClick={() => {
+                        setQuery("");
+                        setPage("club");
+                      }}
+                    >
+                      Clube
+                    </button>
+                  )}
+                </div>
+                <div className={styles.tools}>
+                  <input
+                    type="search"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder="Procurar jogador"
+                    aria-label="Procurar jogador"
+                  />
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={missingOnly}
+                      onChange={(e) => setMissingOnly(e.target.checked)}
+                    />
+                    Só em falta
+                  </label>
+                </div>
+                {!search && activePage === "club" ? (
+                  <div className={styles.institutionPage}>
+                    <div className={styles.institutionGrid}>
+                      <article className={styles.clubSticker}>
+                        <button
+                          type="button"
+                          className={styles.institutionCromoButton}
+                          aria-label="Ampliar cromo do Neiva Padel Club"
+                          onClick={() => {
+                            setFocused("");
+                            setFocusedInstitution({ kind: "club" });
+                            previewRef.current?.showModal();
+                          }}
+                        />
+                        <span className={styles.specialNumber}>NPC · 001</span>
+                        <Image
+                          src="/neiva-club-transparent.png"
+                          alt="Símbolo do Neiva Padel Club"
+                          width={320}
+                          height={320}
+                        />
+                        <small>CASA OFICIAL DA FIGHT CLUB</small>
+                        <strong>NEIVA PADEL CLUB</strong>
+                        <p>Competição, comunidade e paixão pelo padel.</p>
+                      </article>
+                      {(data.courts ?? []).map((court, index) => (
+                        <article
+                          className={styles.courtSticker}
+                          data-court-sticker
+                          key={court.id}
+                        >
+                          <button
+                            type="button"
+                            className={styles.institutionCromoButton}
+                            aria-label={`Ampliar cromo de ${court.name}`}
+                            onClick={() => {
+                              setFocused("");
+                              setFocusedInstitution({
+                                kind: "court",
+                                name: court.name,
+                                number: index + 1,
+                              });
+                              previewRef.current?.showModal();
+                            }}
+                          />
+                          <span className={styles.specialNumber}>
+                            CAMPO · {String(index + 1).padStart(3, "0")}
+                          </span>
+                          <div
+                            className={styles.courtIllustration}
+                            aria-hidden="true"
+                          >
+                            <span />
+                          </div>
+                          <small>NEIVA PADEL CLUB</small>
+                          <strong>{court.name}</strong>
+                          <p>Palco oficial dos jogos Fight Club.</p>
+                        </article>
+                      ))}
+                    </div>
+                  </div>
+                ) : !roster.length ? (
+                  <p>Ainda não há jogadores nesta época.</p>
+                ) : !shown.length ? (
+                  <p>
+                    {search
+                      ? "Nenhum jogador com esse nome."
+                      : "Tens esta página completa."}
                   </p>
-                </>
+                ) : (
+                  <div className={styles.albumGrid}>
+                    {shown.map((p, i) => sticker(p.playerId, i))}
+                  </div>
+                )}
+              </section>
+              <details className={styles.panel}>
+                <summary>Como funciona</summary>
+                <p className={styles.hint}>
+                  Há {settings?.dailyPacks ?? 1}{" "}
+                  {(settings?.dailyPacks ?? 1) === 1 ? "saqueta" : "saquetas"}{" "}
+                  por dia; renovam à meia-noite de Lisboa. Podem sair repetidos,
+                  que podes trocar. Os valores dos cromos mudam com os
+                  resultados confirmados. A coleção é da tua conta. Para o
+                  prémio, cada dia conta uma só visita e os jogos contam depois
+                  de confirmados.
+                </p>
+              </details>
+            </>
+          )}
+          {revealed && (
+            <StickerReveal
+              ids={revealed.stickerPlayerIds}
+              card={(id, i) => sticker(id, i, true)}
+              onClose={() => setRevealed(null)}
+              onShowAlbum={showInAlbum}
+            />
+          )}
+          {!adminSettings && albumTab === "duplicates" && (
+            <section className={styles.panel}>
+              <h3>Repetidos</h3>
+              {!duplicates.length ? (
+                <p>Ainda não tens cromos repetidos.</p>
+              ) : (
+                <div className={styles.albumGrid}>
+                  {duplicates.map((p, i) => sticker(p.playerId, i))}
+                </div>
               )}
             </section>
           )}
-          {isAdmin && albumTab === "collection" && (
-            <section
-              className={styles.panel}
-              ref={settingsView ? scrollHere : undefined}
-            >
-              <h3>
-                {data.preview
-                  ? "Configuração do teste"
-                  : "Configuração da caderneta"}
-              </h3>
+          {adminSettings && (
+            <section className={styles.panel}>
+              <h3>Configuração da caderneta</h3>
               <p className={styles.hint}>
-                As opções de comunidade e trocas são independentes das saquetas.
-                Enquanto a comunidade estiver desligada, apenas os
-                administradores testam a caderneta.
+                Enquanto estiver fechada, só os administradores veem a
+                caderneta. Ao abrir, os jogadores são avisados.
               </p>
               {conflict && (
                 <div role="alert" className={styles.notice}>
@@ -1284,6 +1172,12 @@ export function StickerAlbum({
                   </button>
                 </div>
               )}
+              {draft.communityEnabled && !draft.enabled && (
+                <p role="alert" className={styles.notice}>
+                  Os jogadores serão avisados para abrir uma saqueta, mas as
+                  saquetas estão desligadas.
+                </p>
+              )}
               <div className={styles.form}>
                 <label className={styles.check}>
                   <input
@@ -1293,7 +1187,83 @@ export function StickerAlbum({
                       change("communityEnabled", event.target.checked)
                     }
                   />
-                  Disponibilizar caderneta à comunidade
+                  Abrir a caderneta aos jogadores
+                </label>
+                <label className={styles.check}>
+                  <input
+                    type="checkbox"
+                    checked={draft.enabled}
+                    onChange={(e) => change("enabled", e.target.checked)}
+                  />
+                  Permitir abrir saquetas
+                </label>
+                <label>
+                  Saquetas por dia
+                  <input
+                    type="number"
+                    min="1"
+                    max="5"
+                    value={draft.dailyPacks}
+                    onChange={(e) =>
+                      change("dailyPacks", Number(e.target.value))
+                    }
+                  />
+                </label>
+                <label>
+                  Cromos por saqueta
+                  <input
+                    type="number"
+                    min="1"
+                    max="10"
+                    value={draft.packSize}
+                    onChange={(e) => change("packSize", Number(e.target.value))}
+                  />
+                </label>
+                <label className={styles.check}>
+                  <input
+                    type="checkbox"
+                    checked={draft.rewardEnabled}
+                    onChange={(e) => change("rewardEnabled", e.target.checked)}
+                  />
+                  Ativar o prémio
+                </label>
+                <label>
+                  Nome do prémio
+                  <input
+                    maxLength={120}
+                    value={draft.rewardTitle}
+                    onChange={(e) => change("rewardTitle", e.target.value)}
+                  />
+                </label>
+                <label>
+                  O prémio conta
+                  <select
+                    value={draft.rewardMetric}
+                    onChange={(e) =>
+                      change(
+                        "rewardMetric",
+                        e.target.value as StickerRewardMetric,
+                      )
+                    }
+                  >
+                    {Object.entries(metricNames).map(([id, name]) => (
+                      <option key={id} value={id}>
+                        {name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Quantidade para ganhar
+                  <input
+                    type="number"
+                    min="1"
+                    max={draft.rewardMetric === "collection" ? 100 : 10000}
+                    value={draft.rewardTarget}
+                    onChange={(e) =>
+                      change("rewardTarget", Number(e.target.value))
+                    }
+                  />
                 </label>
                 <label className={styles.check}>
                   <input
@@ -1341,82 +1311,6 @@ export function StickerAlbum({
                     }
                   />
                 </label>
-                <label className={styles.check}>
-                  <input
-                    type="checkbox"
-                    checked={draft.enabled}
-                    onChange={(e) => change("enabled", e.target.checked)}
-                  />
-                  Ativar saquetas na prévia admin
-                </label>
-                <label>
-                  Saquetas por dia
-                  <input
-                    type="number"
-                    min="1"
-                    max="5"
-                    value={draft.dailyPacks}
-                    onChange={(e) =>
-                      change("dailyPacks", Number(e.target.value))
-                    }
-                  />
-                </label>
-                <label>
-                  Cromos por saqueta
-                  <input
-                    type="number"
-                    min="1"
-                    max="10"
-                    value={draft.packSize}
-                    onChange={(e) => change("packSize", Number(e.target.value))}
-                  />
-                </label>
-                <label className={styles.check}>
-                  <input
-                    type="checkbox"
-                    checked={draft.rewardEnabled}
-                    onChange={(e) => change("rewardEnabled", e.target.checked)}
-                  />
-                  Ativar recompensa de teste
-                </label>
-                <label>
-                  Nome da recompensa
-                  <input
-                    maxLength={120}
-                    value={draft.rewardTitle}
-                    onChange={(e) => change("rewardTitle", e.target.value)}
-                  />
-                </label>
-                <label>
-                  Objetivo da recompensa
-                  <select
-                    value={draft.rewardMetric}
-                    onChange={(e) =>
-                      change(
-                        "rewardMetric",
-                        e.target.value as StickerRewardMetric,
-                      )
-                    }
-                  >
-                    {Object.entries(metricNames).map(([id, name]) => (
-                      <option key={id} value={id}>
-                        {name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  Quantidade para ganhar
-                  <input
-                    type="number"
-                    min="1"
-                    max={draft.rewardMetric === "collection" ? 100 : 10000}
-                    value={draft.rewardTarget}
-                    onChange={(e) =>
-                      change("rewardTarget", Number(e.target.value))
-                    }
-                  />
-                </label>
               </div>
               <p className={styles.hint}>
                 Alterar a campanha de recompensa inicia um novo objetivo; os
@@ -1431,6 +1325,7 @@ export function StickerAlbum({
             </section>
           )}
           {data.trading &&
+            !adminSettings &&
             (albumTab === "community" ||
               albumTab === "negotiations" ||
               albumTab === "history") && (
@@ -1472,7 +1367,7 @@ export function StickerAlbum({
               ))}
           </section>
         )}
-      {data?.season?.active && isAdmin && albumTab === "collection" && (
+      {data?.season?.active && adminSettings && (
         <StickerGrantPanel
           roster={data.roster}
           seasonId={data.season._id}
@@ -1480,7 +1375,7 @@ export function StickerAlbum({
           act={act}
         />
       )}
-      {data && isAdmin && albumTab === "collection" && (
+      {data && adminSettings && (
         <section className={styles.panel}>
           <h3>Validar entrega no clube</h3>
           <p className={styles.hint}>

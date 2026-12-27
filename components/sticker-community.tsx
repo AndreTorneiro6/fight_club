@@ -455,108 +455,8 @@ export function StickerCommunity({
       )}
       {mode === "community" && (
         <>
-          <section
-            className={styles.panel}
-            aria-label="Preferências das trocas"
-          >
-            <h3>Disponível para trocas</h3>
-            <p>
-              Só partilhas os repetidos disponíveis e as oportunidades de troca.
-              A tua coleção completa, contactos, saquetas e prémios ficam
-              privados.
-            </p>
-            {preferenceStale && (
-              <div role="alert" className={styles.warning}>
-                As preferências foram alteradas noutra janela. O teu rascunho
-                foi preservado.
-                <button onClick={() => setPreferences(null)}>
-                  Carregar preferências atuais
-                </button>
-              </div>
-            )}
-            <label className={styles.check}>
-              <input
-                type="checkbox"
-                checked={preference.discoverable}
-                onChange={(event) =>
-                  setPreferences({
-                    ...preference,
-                    version: preference.version,
-                    discoverable: event.target.checked,
-                  })
-                }
-              />
-              Mostrar os meus repetidos na comunidade
-            </label>
-            <label className={styles.check}>
-              <input
-                type="checkbox"
-                checked={preference.acceptingProposals}
-                onChange={(event) =>
-                  setPreferences({
-                    ...preference,
-                    version: preference.version,
-                    acceptingProposals: event.target.checked,
-                  })
-                }
-              />
-              Aceitar novas propostas
-            </label>
-            <p className={styles.hint}>
-              Pausar novas propostas retira-te da descoberta. Podes continuar ou
-              cancelar as negociações existentes.
-            </p>
-            <button
-              disabled={busy || !preferences || preferenceStale}
-              onClick={() =>
-                void (async () => {
-                  if (
-                    await act(
-                      {
-                        type: "stickers.preferences.save",
-                        seasonId,
-                        expectedVersion: preference.version,
-                        discoverable: preference.discoverable,
-                        acceptingProposals: preference.acceptingProposals,
-                      },
-                      "Preferências das trocas guardadas.",
-                    )
-                  )
-                    setPreferences(null);
-                })()
-              }
-            >
-              Guardar preferências das trocas
-            </button>
-            {view.preferences.blockedPlayers.length > 0 && (
-              <div className={styles.blocked}>
-                <h4>Contas bloqueadas</h4>
-                {view.preferences.blockedPlayers.map((person) => (
-                  <div key={person.playerId}>
-                    <span>{person.name}</span>
-                    <button
-                      disabled={busy}
-                      onClick={() =>
-                        void act(
-                          {
-                            type: "stickers.block",
-                            seasonId,
-                            playerId: person.playerId,
-                            blocked: false,
-                          },
-                          "Novas negociações desbloqueadas.",
-                        )
-                      }
-                    >
-                      Desbloquear {person.name}
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
           <section className={styles.panel} aria-label="Comunidade de cromos">
-            <h3>Encontra quem tem os cromos que te faltam</h3>
+            <h3>Quem tem os cromos que te faltam</h3>
             {!view.community.length ? (
               <p>
                 Ainda não há colecionadores disponíveis. Cada pessoa escolhe se
@@ -612,27 +512,130 @@ export function StickerCommunity({
               </p>
             )}
           </section>
+          <details
+            className={styles.panel}
+            aria-label="Preferências das trocas"
+            open={!view.preferences.discoverable}
+          >
+            <summary>As minhas preferências de troca</summary>
+            <p className={styles.hint}>
+              Os outros só veem os teus repetidos. O resto é privado.
+            </p>
+            {preferenceStale && (
+              <div role="alert" className={styles.warning}>
+                As preferências foram alteradas noutra janela. O teu rascunho
+                foi preservado.
+                <button onClick={() => setPreferences(null)}>
+                  Carregar preferências atuais
+                </button>
+              </div>
+            )}
+            <label className={styles.check}>
+              <input
+                type="checkbox"
+                checked={preference.discoverable}
+                onChange={(event) =>
+                  setPreferences({
+                    ...preference,
+                    version: preference.version,
+                    discoverable: event.target.checked,
+                  })
+                }
+              />
+              Mostrar os meus repetidos na comunidade
+            </label>
+            <label className={styles.check}>
+              <input
+                type="checkbox"
+                checked={preference.acceptingProposals}
+                onChange={(event) =>
+                  setPreferences({
+                    ...preference,
+                    version: preference.version,
+                    acceptingProposals: event.target.checked,
+                  })
+                }
+              />
+              Aceitar novas propostas
+            </label>
+            <button
+              disabled={busy || !preferences || preferenceStale}
+              onClick={() =>
+                void (async () => {
+                  if (
+                    await act(
+                      {
+                        type: "stickers.preferences.save",
+                        seasonId,
+                        expectedVersion: preference.version,
+                        discoverable: preference.discoverable,
+                        acceptingProposals: preference.acceptingProposals,
+                      },
+                      "Preferências das trocas guardadas.",
+                    )
+                  )
+                    setPreferences(null);
+                })()
+              }
+            >
+              Guardar preferências das trocas
+            </button>
+            {view.preferences.blockedPlayers.length > 0 && (
+              <div className={styles.blocked}>
+                <h4>Contas bloqueadas</h4>
+                {view.preferences.blockedPlayers.map((person) => (
+                  <div key={person.playerId}>
+                    <span>{person.name}</span>
+                    <button
+                      disabled={busy}
+                      onClick={() =>
+                        void act(
+                          {
+                            type: "stickers.block",
+                            seasonId,
+                            playerId: person.playerId,
+                            blocked: false,
+                          },
+                          "Novas negociações desbloqueadas.",
+                        )
+                      }
+                    >
+                      Desbloquear {person.name}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </details>
           {composer}
         </>
       )}
       {(mode === "negotiations" || mode === "history") && (
         <>
+          {selected && (
+            <button
+              type="button"
+              className={styles.secondary}
+              onClick={() => void select({ tradeId: "", seasonId })}
+            >
+              ← Voltar
+            </button>
+          )}
           <section
             className={styles.panel}
+            hidden={!!selected}
             aria-label={
               mode === "history"
                 ? "Histórico das trocas"
                 : "Negociações de cromos"
             }
           >
-            <h3>
-              {mode === "history" ? "Histórico das trocas" : "Negociações"}
-            </h3>
+            <h3>{mode === "history" ? "Histórico das trocas" : "Propostas"}</h3>
             {!list.length ? (
               <p>
                 {mode === "history"
                   ? "Ainda não existem trocas terminadas nesta época."
-                  : "Não tens negociações pendentes nesta época."}
+                  : "Não tens propostas à espera. Vê a Comunidade para propor uma troca."}
               </p>
             ) : (
               <div className={styles.tradeList}>

@@ -72,6 +72,7 @@
 }
 .root label.check {
   display: flex;
+  flex-direction: row;
   gap: 9px;
   align-items: center;
   margin: 12px 0;
@@ -306,4 +307,8 @@
   .panel {
     padding: 14px;
   }
+}
+
+.panel[hidden] {
+  display: none;
 }
