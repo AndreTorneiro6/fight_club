@@ -3345,6 +3345,7 @@ body:has(.app-main) .theme-trigger {
   font-weight: 700;
 }
 .poster-choice {
+  flex-direction: row;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -3392,6 +3393,8 @@ body:has(.app-main) .theme-trigger {
   }
   .poster-actions {
     align-items: stretch;
+    /* Phones: download and share come before the tall preview. */
+    order: -1;
   }
   .poster-choice {
     flex: 1 1 40%;

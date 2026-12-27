@@ -79,6 +79,10 @@ export default function AdminTeamRanking({
           descer também funcionam no telemóvel.
         </p>
       </div>
+      <button className="primary" onClick={() => setExportOpen((value) => !value)}>
+        {exportOpen ? "Fechar exportação" : "Exportar ranking para WhatsApp"}
+      </button>
+      {exportOpen && <RankingExport s={s} />}
       <label>
         Categoria do ranking
         <select
@@ -136,10 +140,6 @@ export default function AdminTeamRanking({
         )}
         {!season && <small>Disponível quando a época estiver ativa.</small>}
       </div>
-      <button onClick={() => setExportOpen((value) => !value)}>
-        {exportOpen ? "Fechar exportação" : "Exportar ranking para WhatsApp"}
-      </button>
-      {exportOpen && <RankingExport s={s} />}
       <ol className="team-ranking-list" aria-label="Ranking de equipas">
         {entries.map((entry, index) => {
           const record = teamRecord(s.challenges, entry.members);

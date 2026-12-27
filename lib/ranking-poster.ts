@@ -8,31 +8,16 @@ export type PosterKind = "ranking" | "weekly";
 export type PosterOptions = {
   kind: PosterKind;
   selection: string;
-  page: number;
   week?: string;
   roles?: Record<string, "attack" | "defense" | "super_attack">;
   status?: string;
 };
-export const RANKING_PAGE_SIZE = 12;
 export const POSTER_WIDTH = 1882;
 export const POSTER_HEIGHT = 3344;
-export function posterCapacity(kind: PosterKind, code: string) {
-  return kind === "ranking" && code === "bronze" ? 10 : 12;
-}
 export function posterDivisions(s: View, selection: string) {
   return s.divisions
     .filter((d) => selection === "all" || d._id === selection)
     .sort((a, b) => a.tier - b.tier);
-}
-export function posterPageCount(s: View, selection: string, kind: PosterKind) {
-  return Math.max(
-    1,
-    ...posterDivisions(s, selection).map((d) =>
-      Math.ceil(
-        rankingEntries(s.players, d._id).length / posterCapacity(kind, d.code),
-      ),
-    ),
-  );
 }
 export function posterTeamRole(
   members: View["players"],
@@ -67,10 +52,6 @@ export async function renderPublicationPoster(s: View, options: PosterOptions) {
   ctx.drawImage(img, 0, 0, 941, 1672);
   const individual = options.selection !== "all";
   const divisions = posterDivisions(s, options.selection);
-  const page = Math.min(
-    Math.max(0, options.page),
-    posterPageCount(s, options.selection, options.kind) - 1,
-  );
   const text = (
     value: string,
     x: number,
@@ -126,12 +107,10 @@ export async function renderPublicationPoster(s: View, options: PosterOptions) {
       : !individual && d.code === "bronze"
         ? 1306
         : 1348;
-    const count = posterCapacity(options.kind, d.code);
-    const entries = rankingEntries(s.players, d._id).slice(
-      page * count,
-      (page + 1) * count,
-    );
+    // Every team goes on the one image: rows shrink, and the text with them.
+    const entries = rankingEntries(s.players, d._id);
     const height = (bottom - top) / Math.max(1, entries.length);
+    const fit = Math.min(1, height / 38);
     const tableBottom = top + entries.length * height;
     const columns = weekly
       ? [0, 0.14, 0.56, 0.78, 1]
@@ -170,11 +149,11 @@ export async function renderPublicationPoster(s: View, options: PosterOptions) {
       line(x, y + height, x + w, y + height);
       const entry = entries[i];
       text(
-        String(page * count + i + 1),
+        String(i + 1),
         x + w * 0.07,
         y + height / 2,
         w * 0.13 - 4,
-        individual ? 26 : 21,
+        (individual ? 26 : 21) * fit,
         accent,
         true,
       );
@@ -184,9 +163,11 @@ export async function renderPublicationPoster(s: View, options: PosterOptions) {
         text(
           member.name,
           nameX,
-          y + height / 2 + (entry.members.length > 1 ? (n === 0 ? -9 : 9) : 0),
+          y +
+            height / 2 +
+            (entry.members.length > 1 ? (n === 0 ? -9 : 9) * fit : 0),
           nameWidth,
-          individual ? 20 : 12,
+          (individual ? 20 : 12) * fit,
         ),
       );
       if (weekly) {
@@ -227,7 +208,7 @@ export async function renderPublicationPoster(s: View, options: PosterOptions) {
               x + (w * (columns[n + 2] + columns[n + 3])) / 2,
               y + height / 2,
               w * 0.11 - 4,
-              individual ? 24 : 17,
+              (individual ? 24 : 17) * fit,
               "#fff",
               true,
             ),
@@ -245,7 +226,7 @@ export async function renderPublicationPoster(s: View, options: PosterOptions) {
       ? `${options.week ? matchdayWeekLabel(s, options.week, options.selection) : "—"} · ${options.status ?? "Rascunho"}`
       : `Atualizado em ${date} · J: jogos · V: vitórias · D: derrotas`;
   text(
-    `${label} · Imagem ${page + 1}/${posterPageCount(s, options.selection, options.kind)}`,
+    label,
     470,
     562,
     880,
@@ -262,11 +243,4 @@ export async function renderPublicationPoster(s: View, options: PosterOptions) {
       "image/png",
     ),
   );
-}
-export function renderRankingPoster(s: View, divisionId: string, page: number) {
-  return renderPublicationPoster(s, {
-    kind: "ranking",
-    selection: divisionId,
-    page,
-  });
 }

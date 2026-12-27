@@ -1,6 +1,15 @@
 /** Every release increments package.json and adds an immutable entry here. */
-export const applicationVersion = "3.3.1";
+export const applicationVersion = "3.3.2";
 export const releaseNotes = [
+  {
+    version: "3.3.2",
+    date: "2026-12-27",
+    title: "Cartaz numa só imagem",
+    changes: [
+      "O cartaz do ranking e o dos papéis semanais saem sempre numa só imagem, com todas as equipas.",
+      "O botão de exportar está no topo dos Rankings e, no telemóvel, descarregar e partilhar aparecem antes da pré-visualização.",
+    ],
+  },
   {
     version: "3.3.1",
     date: "2026-12-27",

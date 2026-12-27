@@ -3,7 +3,6 @@ import CopyImageButton from "./copy-image-button";
 import { useEffect, useState } from "react";
 import { Download, Share2 } from "lucide-react";
 import {
-  posterPageCount,
   renderPublicationPoster,
   POSTER_WIDTH,
   POSTER_HEIGHT,
@@ -26,8 +25,7 @@ export default function RankingExport({
   status?: string;
   initialDivision?: string;
 }) {
-  const [selection, setSelection] = useState(initialDivision),
-    [page, setPage] = useState(0);
+  const [selection, setSelection] = useState(initialDivision);
   const [preview, setPreview] = useState<{
     url: string;
     file: File;
@@ -35,8 +33,6 @@ export default function RankingExport({
   } | null>(null);
   const [error, setError] = useState(""),
     [shareError, setShareError] = useState("");
-  const pages = posterPageCount(s, selection, kind),
-    currentPage = Math.min(page, pages - 1);
   const label = kind === "ranking" ? "ranking" : "papéis semanais";
   const division = s.divisions.find((d) => d._id === selection);
   // Live refreshes recreate arrays/role maps even when the poster content is unchanged.
@@ -47,7 +43,6 @@ export default function RankingExport({
     challenges: s.challenges,
     kind,
     selection,
-    page: currentPage,
     week,
     roles,
     status,
@@ -61,7 +56,6 @@ export default function RankingExport({
     void renderPublicationPoster(s, {
       kind,
       selection,
-      page: currentPage,
       week,
       roles,
       status,
@@ -71,7 +65,7 @@ export default function RankingExport({
         url = URL.createObjectURL(blob);
         const file = new File(
           [blob],
-          `${kind === "ranking" ? "ranking" : "papeis-semanais"}-${division?.code ?? "todas"}${week ? `-${week}` : ""}-${currentPage + 1}.png`,
+          `${kind === "ranking" ? "ranking" : "papeis-semanais"}-${division?.code ?? "todas"}${week ? `-${week}` : ""}.png`,
           { type: "image/png" },
         );
         setPreview({
@@ -113,10 +107,7 @@ export default function RankingExport({
             ? "Ranking para partilhar"
             : "Papéis semanais para partilhar"}
         </h3>
-        <p>
-          Escolhe todas as divisões numa imagem ou gera um cartaz individual.
-          Guarda o PNG ou partilha no WhatsApp.
-        </p>
+        <p>Uma só imagem com todas as equipas.</p>
       </div>
       <fieldset className="poster-selections">
         <legend>Divisões a publicar</legend>
@@ -135,7 +126,6 @@ export default function RankingExport({
               checked={selection === d._id}
               onChange={() => {
                 setSelection(d._id);
-                setPage(0);
               }}
             />
             <span>{d.name}</span>
@@ -148,25 +138,6 @@ export default function RankingExport({
           Equipas sem papel atribuído ficam sem círculo.
         </p>
       )}
-      {pages > 1 && (
-        <div className="row wrap">
-          <button
-            disabled={!currentPage}
-            onClick={() => setPage(currentPage - 1)}
-          >
-            Imagem anterior
-          </button>
-          <span>
-            Imagem {currentPage + 1} de {pages}
-          </span>
-          <button
-            disabled={currentPage === pages - 1}
-            onClick={() => setPage(currentPage + 1)}
-          >
-            Imagem seguinte
-          </button>
-        </div>
-      )}
       {error ? (
         <p role="alert">{error}</p>
       ) : !preview ? (
@@ -176,7 +147,7 @@ export default function RankingExport({
           <div className="poster-preview">
             <img
               src={preview.url}
-              alt={`${kind === "ranking" ? "Ranking" : "Papéis semanais"} · ${division?.name ?? "Todas as divisões"} · imagem ${currentPage + 1}`}
+              alt={`${kind === "ranking" ? "Ranking" : "Papéis semanais"} · ${division?.name ?? "Todas as divisões"}`}
               width={POSTER_WIDTH}
               height={POSTER_HEIGHT}
             />
@@ -203,10 +174,6 @@ export default function RankingExport({
                   : "Partilhar papéis semanais"}
               </button>
             )}
-            <small>
-              Se houver mais equipas do que linhas no modelo, descarrega também
-              as imagens seguintes.
-            </small>
           </div>
         </div>
       )}
