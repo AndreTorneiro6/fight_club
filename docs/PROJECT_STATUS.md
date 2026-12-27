@@ -1,3 +1,7 @@
+## 3.4.1 — live, 27 December 2026
+
+Players see no Cartões or Perfil → Cromo until the admin opens the Caderneta (UI only; `stickerAccess.enabled`, per season and league). `deploy` c5534a3, run 52137017661; checks and deploy passed, `/api/health` ok. e2e that use those screens call `releaseCaderneta` and must close it again when sharing a demo database. Still waiting on the owner: the items under "Where we stopped" below.
+
 ## 3.4.0 — live, 27 December 2026
 
 Simpler caderneta: one album page per division with numbered empty slots, card-by-card pack reveal, tabs Álbum/Trocas/Comunidade, admin settings, grants and voucher checks on `album-settings`; book cover and page-turning removed. `deploy` 523de8a, run 52108132191; checks and deploy passed, `/api/health` ok. Caderneta remains for the admin to open. Not tried on a real phone.
