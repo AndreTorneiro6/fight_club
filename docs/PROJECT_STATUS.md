@@ -1,3 +1,7 @@
+## 3.4.0 — live, 27 December 2026
+
+Simpler caderneta: one album page per division with numbered empty slots, card-by-card pack reveal, tabs Álbum/Trocas/Comunidade, admin settings, grants and voucher checks on `album-settings`; book cover and page-turning removed. `deploy` 523de8a, run 52108132191; checks and deploy passed, `/api/health` ok. Caderneta remains for the admin to open. Not tried on a real phone.
+
 ## 3.3.2 — live, 27 December 2026
 
 Ranking and weekly-roles posters are one image; export button at the top of Rankings. `deploy` 8d68079, run 52096679861; checks and deploy passed, `/api/health` ok.
