@@ -46,10 +46,14 @@ export function Profile(a: Actions) {
         .filter((w) => w.playerId === p._id)
         .map(({ weekday, start, end }) => ({ weekday, start, end })),
     );
+  // Cromos stay hidden until the admin opens the Caderneta.
+  const released = !!s.stickerAccess?.enabled;
+  const tabs = profileTabs.filter(([id]) => id !== "cromo" || released);
   const [tab, setTab] = useState("dados");
   useEffect(() => {
     const id = location.hash.slice(1);
-    if (profileTabs.some(([name]) => name === id)) setTab(id);
+    if (tabs.some(([name]) => name === id)) setTab(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return (
     <>
@@ -62,7 +66,7 @@ export function Profile(a: Actions) {
         <BookOpen size={17} /> Como usar a app · Guia passo a passo
       </Link>
       <div className="tabs profile-tabs" role="tablist" aria-label="Perfil">
-        {profileTabs.map(([id, label]) => (
+        {tabs.map(([id, label]) => (
           <button
             key={id}
             role="tab"
@@ -173,11 +177,12 @@ export function Profile(a: Actions) {
           </Section>
         </div>
         <div className="stack" hidden={tab !== "cromo"}>
-          {(s.actor.role === "admin" ||
-            (p.status === "active" &&
-              !p.spectator &&
-              !p.awaitingApproval &&
-              !p.registrationRejectedAt)) && (
+          {released &&
+            (s.actor.role === "admin" ||
+              (p.status === "active" &&
+                !p.spectator &&
+                !p.awaitingApproval &&
+                !p.registrationRejectedAt)) && (
             <Section title="O meu cromo">
               <MyCromo state={s} run={run} busy={busy} />
             </Section>

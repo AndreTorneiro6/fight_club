@@ -402,6 +402,19 @@ test("private album supports daily packs, concurrent settings and one-time club 
   });
   expect(denied.status()).toBe(403);
   await expect(player.getByText("Caderneta", { exact: true })).toHaveCount(0);
+  await expect(
+    player.getByRole("link", { name: "Cartões", exact: true }),
+  ).toHaveCount(0);
+  await player.goto("/perfil#cromo");
+  await expect(player.getByRole("tab", { name: "Dados" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await expect(player.getByRole("tab", { name: "Cromo" })).toHaveCount(0);
+  await player.goto("/cartoes");
+  await expect(
+    player.getByText("Os cartões ficam disponíveis quando a caderneta abrir."),
+  ).toBeVisible();
   const state = await (await player.request.get("/api/league")).json();
   expect(state.stickerPacks).toEqual([]);
   expect(state.stickerRewards).toEqual([]);

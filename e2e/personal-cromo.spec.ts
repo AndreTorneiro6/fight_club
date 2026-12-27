@@ -1,5 +1,9 @@
 import { verifyOriginalCromoArt } from "./cromo-artwork-helper";
-import { enterAdminWorkspace, switchWorkspace } from "./workspace-helper";
+import {
+  enterAdminWorkspace,
+  releaseCaderneta,
+  switchWorkspace,
+} from "./workspace-helper";
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 test("personal cromos export the supplied layout and saved self-assessment without changing official ratings", async ({
@@ -15,6 +19,7 @@ test("personal cromos export the supplied layout and saved self-assessment witho
   await page.getByRole("button", { name: "Entrar na arena" }).click();
   await expect(page).toHaveURL(/\/inicio/);
   await enterAdminWorkspace(page);
+  await releaseCaderneta(page);
   await switchWorkspace(page, "player");
   const playerTour = page.getByRole("dialog", {
     name: "Bem-vindo ao Fight Club",

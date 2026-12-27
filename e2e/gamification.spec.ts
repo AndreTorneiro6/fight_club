@@ -2,7 +2,11 @@ import { verifyOriginalCromoArt } from "./cromo-artwork-helper";
 import { openAdminSection } from "./workspace-helper";
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
-import { enterAdminWorkspace, switchWorkspace } from "./workspace-helper";
+import {
+  enterAdminWorkspace,
+  releaseCaderneta,
+  switchWorkspace,
+} from "./workspace-helper";
 
 test("admin preview saves slogan/signature, renders division cards and exports both private faces", async ({
   page,
@@ -220,6 +224,7 @@ test("admin preview saves slogan/signature, renders division cards and exports b
     );
     await verifyOriginalCromoArt(front.locator("svg"), division.code);
   }
+  await releaseCaderneta(page);
   await switchWorkspace(page, "player");
   const deniedCartoon = await page.request.post(`${photo}/cartoon`, {
     headers: { Origin: origin },
@@ -269,4 +274,6 @@ test("admin preview saves slogan/signature, renders division cards and exports b
   await save.click();
   await expect(save).toBeDisabled();
   await expect(rating).toBeEnabled();
+  await switchWorkspace(page, "admin");
+  await releaseCaderneta(page, false);
 });

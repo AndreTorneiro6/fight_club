@@ -623,7 +623,8 @@ export function Application({
             {(spectator ? spectatorLinks : playerLinks)
               .filter(
                 ([path]) =>
-                  (path !== "caderneta" || s.stickerAccess?.enabled) &&
+                  (!["caderneta", "cartoes"].includes(path) ||
+                    s.stickerAccess?.enabled) &&
                   (path !== "jornadas" || hasOfficialRounds(s)),
               )
               .map(([path, label]) => ({
@@ -913,7 +914,13 @@ export function Application({
               </Section>
             )
           ) : route === "cartoes" ? (
-            <PlayerCards revision={s} />
+            s.stickerAccess?.enabled ? (
+              <PlayerCards revision={s} />
+            ) : (
+              <Section title="Cartões">
+                <p>Os cartões ficam disponíveis quando a caderneta abrir.</p>
+              </Section>
+            )
           ) : route === "jornadas" ? (
             <PlayerCompetition s={s} run={safeRun} busy={busy} />
           ) : ["apostas", "palpites"].includes(route) ? (
@@ -1572,10 +1579,12 @@ function Dashboard(a: Actions) {
           hasOfficialRounds(s)
             ? { href: "/jornadas", icon: Crown, label: "Jornadas" }
             : { href: "/regras", icon: BookOpen, label: "Regras" },
-          { href: "/cartoes", icon: UserRound, label: "Cartões" },
           { href: "/premios", icon: Gift, label: "Prémios" },
           ...(s.stickerAccess?.enabled
-            ? [{ href: "/caderneta", icon: BookOpen, label: "Caderneta" }]
+            ? [
+                { href: "/cartoes", icon: UserRound, label: "Cartões" },
+                { href: "/caderneta", icon: BookOpen, label: "Caderneta" },
+              ]
             : []),
         ].map((tile) => (
           <Link href={tile.href} key={tile.label}>

@@ -68,7 +68,8 @@ export function searchEntries(state: View): SearchEntry[] {
           ...playerLinks,
         ] as const);
   for (const [path, label] of links.filter(
-    ([path]) => path !== "caderneta" || state.stickerAccess?.enabled,
+    ([path]) =>
+      !["caderneta", "cartoes"].includes(path) || state.stickerAccess?.enabled,
   ))
     add(
       `page:${path}`,

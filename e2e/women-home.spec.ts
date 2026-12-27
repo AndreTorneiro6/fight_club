@@ -86,17 +86,17 @@ test("two leagues: separate homes, data and admin switch", async ({
   await expect(dialog).toHaveCount(0);
 
   // Move the second seeded player to the women's league.
-  await page.context().addCookies([
-    { name: "fc_league", value: "men", url: page.url() },
-  ]);
+  await page
+    .context()
+    .addCookies([{ name: "fc_league", value: "men", url: page.url() }]);
   const menView = await state();
   expect(menView.viewLeague).toBe("men");
   const moved = menView.players.find(
     (p: any) => p.email === "jogador@fightclub.local",
   );
-  await page.context().addCookies([
-    { name: "fc_league", value: "women", url: page.url() },
-  ]);
+  await page
+    .context()
+    .addCookies([{ name: "fc_league", value: "women", url: page.url() }]);
   const gold = (await state()).divisions.find((d: any) => d.code === "ouro");
   await post({
     type: "admin.player.save",
@@ -206,7 +206,7 @@ test("two leagues: separate homes, data and admin switch", async ({
   // Ranking, Desafios and Jogos live in the bottom bar, so they are not repeated.
   const enabled = (await (await player.request.get("/api/league")).json())
     .stickerAccess?.enabled;
-  await expect(tiles.getByRole("link")).toHaveCount(enabled ? 4 : 3);
+  await expect(tiles.getByRole("link")).toHaveCount(enabled ? 4 : 2);
   await expect(player.getByText(/^JOGADORA #/)).toBeVisible();
   await expect(player.getByText("Próxima semana há novidades!")).toBeVisible();
   const overflow = () =>
@@ -220,7 +220,7 @@ test("two leagues: separate homes, data and admin switch", async ({
   });
   for (const [name, path] of [
     ["Regras", "regras"],
-    ["Cartões", "cartoes"],
+    ...(enabled ? [["Cartões", "cartoes"]] : []),
     ["Prémios", "premios"],
   ]) {
     await player.goto("/inicio");
