@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test";
+import { adminFeature, adminGroups } from "../lib/admin-sections";
 
 /** Existing administration scenarios explicitly enter their administration workspace. */
 export async function enterAdminWorkspace(page: Page) {
@@ -22,8 +23,12 @@ export async function switchWorkspace(
   await page.goto(workspace === "admin" ? "/admin" : "/inicio");
 }
 
-/** The tools are in the sidebar; on phones, behind "Ferramentas". */
+/** The features are in the sidebar (on phones, behind "Ferramentas"); their screens are tabs. */
 export async function openAdminSection(page: Page, label: string) {
+  const id = adminGroups
+    .flatMap((group) => group.items)
+    .find(([, name]) => name === label)?.[0];
+  const feature = id ? adminFeature(id) : undefined;
   const nav = page.getByRole("navigation", {
     name: "Secções da administração",
   });
@@ -32,5 +37,12 @@ export async function openAdminSection(page: Page, label: string) {
   if (!(await nav.isVisible())) await sheet.click();
   for (const group of await nav.locator("details:not([open]) > summary").all())
     await group.click();
-  await nav.getByRole("button", { name: label, exact: true }).click();
+  await nav
+    .getByRole("button", { name: feature?.label ?? label, exact: true })
+    .click();
+  if (feature && feature.views.length > 1)
+    await page
+      .getByRole("navigation", { name: "Separadores" })
+      .getByRole("link", { name: label, exact: true })
+      .click();
 }

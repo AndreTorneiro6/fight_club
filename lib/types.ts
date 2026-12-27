@@ -115,6 +115,14 @@ export interface Division extends Entity {
 }
 export interface Settings extends Entity {
   leagueEmailsEnabled?: boolean;
+  /** Who was last reminded, for the admin screen. */
+  remindedToday?: { day: string; playerIds: string[] };
+  reminders?: {
+    enabled: boolean;
+    hour: number;
+    everyDays: number;
+    albumNotice: boolean;
+  };
   weeklyCompetition: boolean;
   weeklyMandatoryChallenges?: boolean;
   /** Retired, ignored: the assistant is always on in weekly competition. */

@@ -350,15 +350,21 @@ function ExpandedPlayerSticker({
 export function StickerAlbum({
   revision,
   queryKey = "",
+  settingsView = false,
 }: {
   revision?: unknown;
   queryKey?: string;
+  /** Arrive at the admin settings panel instead of the top. */
+  settingsView?: boolean;
 }) {
   const [albumTab, setAlbumTab] = useState<
     "collection" | "duplicates" | "community" | "negotiations" | "history"
   >("collection");
   const queryRef = useRef<StickerQuery>({});
   const lastQuery = useRef<string | null>(null);
+  const scrollHere = useCallback((el: HTMLElement | null) => {
+    el?.scrollIntoView();
+  }, []);
   const reportId = new URLSearchParams(queryKey).get("report") ?? undefined;
   const [data, setData] = useState<StickerAlbumView | null>(null),
     [error, setError] = useState(""),
@@ -1247,7 +1253,10 @@ export function StickerAlbum({
             </section>
           )}
           {isAdmin && albumTab === "collection" && (
-            <section className={styles.panel}>
+            <section
+              className={styles.panel}
+              ref={settingsView ? scrollHere : undefined}
+            >
               <h3>
                 {data.preview
                   ? "Configuração do teste"

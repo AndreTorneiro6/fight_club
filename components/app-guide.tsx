@@ -197,7 +197,7 @@ const adminLessons: Lesson[] = [
     steps: [
       step(
         "Abrir os papéis semanais",
-        "Em Administração → Papéis semanais, escolhe a semana de segunda-feira a domingo que vais preparar.",
+        "Em Administração → Jornada → Papéis semanais, escolhe a semana de segunda-feira a domingo que vais preparar.",
         "Administração",
         ["Jogadores", "Papéis semanais", "Parceiros"],
         1,
@@ -254,7 +254,7 @@ const adminLessons: Lesson[] = [
     steps: [
       step(
         "Escolher a categoria",
-        "Abre Administração → Parceiros. Os jogadores aparecem agrupados por categoria.",
+        "Abre Administração → Jogadores → Parceiros. Os jogadores aparecem agrupados por categoria.",
         "Parceiros",
         ["Categoria", "Jogador", "Parceiro"],
       ),

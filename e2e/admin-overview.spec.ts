@@ -188,7 +188,7 @@ test("admin sees decisions before tools; secondary navigation and mobile layout 
     await expect(tools).toBeVisible({ visible: !phone });
     if (phone) await sheet.click();
     await expect(
-      tools.getByRole("button", { name: "Central de Apostas", exact: true }),
+      tools.getByRole("button", { name: "Apostas", exact: true }),
     ).toHaveAttribute("aria-current", "page");
     expect(
       await page.evaluate(
@@ -208,6 +208,23 @@ test("admin sees decisions before tools; secondary navigation and mobile layout 
   expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(
     initialHeight,
   );
+  // Reminders are tuned in one place and survive a reload.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/admin?tab=notifications");
+  await page.getByLabel("Hora de envio (Portugal)").selectOption("18");
+  await page.getByRole("button", { name: "Guardar avisos" }).click();
+  await expect(page.getByText("Avisos guardados.")).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel("Hora de envio (Portugal)")).toHaveValue("18");
+  await page.getByRole("button", { name: "Lembrar quem falta" }).click();
+  await expect(page.getByText("Pedido feito. Vê abaixo quem foi lembrado hoje.")).toBeVisible();
+  // The caderneta settings open directly, from the feature's own tab.
+  await page.goto("/admin?tab=album");
+  await page
+    .getByRole("navigation", { name: "Separadores" })
+    .getByRole("link", { name: "Definições da caderneta", exact: true })
+    .click();
+  await expect(page.getByLabel("Saquetas por dia")).toBeInViewport();
   await switchWorkspace(page, "player");
   await page.goto("/admin?tab=changelog");
   await expect(

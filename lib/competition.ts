@@ -756,6 +756,55 @@ function revalidateChallenges(s: State, round: CompetitionRound) {
         : undefined);
   }
 }
+/** Members of official-jornada teams that can still send a challenge and have not. */
+export function pendingAttackers(
+  s: State,
+  timestamp: number,
+  waited: (openedAt: string) => boolean,
+) {
+  const now = new Date(timestamp).toISOString();
+  const divisions = new Set(s.divisions.map((d) => d._id));
+  const out: string[] = [];
+  for (const r of s.competitionRounds ?? []) {
+    if (
+      !divisions.has(r.divisionId) ||
+      !s.competitionConfigurations?.some(
+        (c) => c._id === r.competitionId && c.enabled,
+      ) ||
+      !r.rolesPublishedAt ||
+      r.challengesBlocked ||
+      r.locked ||
+      r.settledAt ||
+      now < r.opensAt ||
+      now >= r.closesAt ||
+      !waited(r.opensAt) ||
+      s.competitionSchedules?.some(
+        (q) =>
+          q.roundId === r._id && q.status === "PUBLISHED" && !q.incremental,
+      )
+    )
+      continue;
+    const e = challengeContext(s, r);
+    for (const t of e.teams) {
+      if (
+        t.rank === 1 ||
+        (e.type === "NORMAL" && r.roles?.[t.id] !== "attack") ||
+        s.competitionChallenges?.some(
+          (c) =>
+            c.roundId === r._id &&
+            ["PENDING", "ACCEPTED", "SCHEDULED", "COMPLETED"].includes(
+              c.status,
+            ) &&
+            [c.attackerId, c.defenderId].includes(t.id),
+        ) ||
+        !eligibleChallengeTargets(s, r, t.id).length
+      )
+        continue;
+      out.push(...t.members.map((m) => m.playerId));
+    }
+  }
+  return out;
+}
 function notifyChallengeBlocks(s: State, r: CompetitionRound, now: string) {
   if (
     !r.rolesPublishedAt ||

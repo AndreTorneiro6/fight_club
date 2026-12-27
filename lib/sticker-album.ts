@@ -23,6 +23,7 @@ import type {
   StickerAlbumView,
 } from "./sticker-types";
 import { ensure } from "./rules";
+import { playerLeague } from "./league";
 
 export function stickerDay(timestamp = Date.now()): string {
   const parts = new Intl.DateTimeFormat("en-GB", {
@@ -431,6 +432,30 @@ export function stickerAlbumView(
   };
 }
 /** Must be invoked within the shared MongoDB transaction. Never publishes or changes competition data. */
+/** One notice per season to everyone in that league who can now collect. */
+function announceAlbum(state: State, season: State["seasons"][number], now: string) {
+  for (const p of state.players) {
+    const dedupe = `album-open:${season._id}:${p._id}`;
+    if (
+      !p.userId ||
+      stickerCollector(state, p.userId)?._id !== p._id ||
+      (playerLeague(state, p) ?? "men") !== (season.leagueType ?? "men") ||
+      state.notifications.some((n) => n.dedupe === dedupe)
+    )
+      continue;
+    state.notifications.push({
+      _id: randomUUID(),
+      playerId: p._id,
+      kind: "general",
+      title: "A caderneta está aberta!",
+      body: "Abre a tua primeira saqueta e começa a coleção.",
+      createdAt: now,
+      read: false,
+      dedupe,
+      deliveryChannels: ["push"],
+    });
+  }
+}
 export function executeStickerAlbum(
   state: State,
   actor: Actor,
@@ -557,6 +582,13 @@ export function executeStickerAlbum(
     ];
     if (saved.communityEnabled)
       migrateStickerInventory(state, season._id, actor.userId, now);
+    if (
+      saved.communityEnabled &&
+      !settings.communityEnabled &&
+      season.status === "active" &&
+      state.settings[0]?.reminders?.albumNotice !== false
+    )
+      announceAlbum(state, season, now);
     audit(state, actor, cmd.type, { before: settings, after: saved }, now);
     return { version: saved.version };
   }

@@ -36,6 +36,8 @@ export const settingLabels: Record<
     | "rulesText"
     | "prizes"
     | "contentVersion"
+    | "reminders"
+    | "remindedToday"
     | "divisionChallengeDistances"
     | "ouroNormalReach"
     | "extendDays"
