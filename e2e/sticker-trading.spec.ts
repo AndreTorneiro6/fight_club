@@ -168,6 +168,7 @@ test("administrator shares one collection and pack quota across workspaces", asy
       await page.request.get(`/api/album?negociacao=${report.tradeId}`)
     ).status(),
   ).toBe(404);
+  await page.getByRole("button", { name: "Trocas", exact: true }).click();
   await page.getByRole("button", { name: "Histórico", exact: true }).click();
   await expect(
     page.getByText("Podemos fazer 1 por 3?", { exact: true }),
@@ -190,15 +191,15 @@ test("administrator shares one collection and pack quota across workspaces", asy
   await expect(
     page.getByText("Denúncia marcada como analisada.", { exact: true }),
   ).toBeVisible();
-  await page
-    .getByRole("button", { name: "A minha caderneta", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Álbum", exact: true }).click();
   await page
     .getByRole("button", { name: "Abrir saqueta", exact: true })
     .click();
   await expect(
     page.getByRole("region", { name: "Cromos da saqueta" }),
   ).toBeVisible();
+  await page.getByRole("button", { name: "Saltar" }).click();
+  await page.getByRole("button", { name: "Ver no álbum" }).click();
   await page.request.post("/api/auth/workspace", {
     headers: { Origin: "http://localhost:3100" },
     data: { workspace: "player" },

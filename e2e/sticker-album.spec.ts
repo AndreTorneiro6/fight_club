@@ -34,20 +34,10 @@ test("private album supports daily packs, concurrent settings and one-time club 
     page.getByRole("heading", { name: "Caderneta Neivini", exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByText("Prévia Neivini exclusiva dos administradores", {
-      exact: true,
-    }),
+    page.getByText("Fechada aos jogadores", { exact: true }),
   ).toBeVisible();
-  await expect(
-    page.getByRole("region", { name: "Álbum Neivini" }),
-  ).toContainText("NEIVINI");
-  await page.getByRole("button", { name: "Abrir caderneta →" }).click();
-  await expect(
-    page.getByRole("heading", { name: "O NOSSO CLUBE" }),
-  ).toBeVisible();
-  await expect(
-    page.getByText("Cromos especiais", { exact: true }),
-  ).toBeVisible();
+  const pages = page.getByRole("group", { name: "Páginas" });
+  await pages.getByRole("button", { name: "Clube", exact: true }).click();
   await page
     .getByRole("region", { name: "Álbum Neivini" })
     .screenshot({ path: "/var/tmp/neivini-club-page.png" });
@@ -100,24 +90,25 @@ test("private album supports daily packs, concurrent settings and one-time club 
     enlarged.getByText(institutional.courts[0].name, { exact: true }),
   ).toBeVisible();
   await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "Página seguinte →" }).click();
-  await expect(page.getByText(/Rating base (80|70|60)/)).toBeVisible();
+  await pages.getByRole("button").first().click();
   await expect(
     page.locator("[aria-label='Álbum Neivini'] article[data-owned]"),
   ).not.toHaveCount(0);
   await page
     .getByRole("region", { name: "Álbum Neivini" })
     .screenshot({ path: "/var/tmp/neivini-desktop.png" });
-  await page.getByRole("button", { name: "← Página anterior" }).click();
   const before = await (await page.request.get("/api/album")).json();
   expect(before.preview).toBe(true);
   expect(before.roster.length).toBeGreaterThan(0);
-  await page.getByLabel("Ativar saquetas na prévia admin").check();
+  const openSettings = (target: Page) =>
+    openAdminSection(target, "Definições da caderneta");
+  await openSettings(page);
+  await page.getByLabel("Permitir abrir saquetas").check();
   await page.getByLabel("Saquetas por dia", { exact: true }).fill("1");
   await page.getByLabel("Cromos por saqueta", { exact: true }).fill("3");
-  await page.getByLabel("Ativar recompensa de teste").check();
+  await page.getByLabel("Ativar o prémio").check();
   await page
-    .getByLabel("Nome da recompensa", { exact: true })
+    .getByLabel("Nome do prémio", { exact: true })
     .fill("Bebida de teste no clube");
   await page.getByLabel("Quantidade para ganhar", { exact: true }).fill("1");
   await page
@@ -127,20 +118,31 @@ test("private album supports daily packs, concurrent settings and one-time club 
     })
     .click();
   await expect(
-    page.getByText("Configuração da prévia guardada.", { exact: true }),
+    page.getByText("Configuração da caderneta guardada.", { exact: true }),
   ).toBeVisible();
+  await openAdminSection(page, "Caderneta");
   await page
     .getByRole("button", { name: "Abrir saqueta", exact: true })
     .click();
+  const reveal = page.getByRole("region", { name: "Cromos da saqueta" });
+  await expect(reveal.getByText("Cromo 1 de 3")).toBeVisible();
+  await reveal.getByRole("button", { name: "Saltar" }).click();
+  await reveal.getByRole("button", { name: "Ver no álbum" }).click();
+  await expect(reveal).toBeHidden();
+  // The page turns to a new cromo and brings it on screen.
   await expect(
-    page.getByRole("region", { name: "Cromos da saqueta" }),
-  ).toBeVisible();
+    page.locator("[aria-label='Álbum Neivini'] [data-owned='true']").first(),
+  ).toBeInViewport();
   await expect(
     page.getByRole("button", { name: "Abrir saqueta", exact: true }),
   ).toBeDisabled();
+  const first = await (await page.request.get("/api/album")).json();
+  const got = first.roster.find((card: { count: number }) => card.count > 0);
+  const openPage = () =>
+    pages.getByRole("button", { name: new RegExp(`^${got.division}`) }).click();
+  await openPage();
   await page
-    .getByRole("button", { name: /^Ampliar cromo de/ })
-    .first()
+    .getByRole("button", { name: `Ampliar cromo de ${got.name}`, exact: true })
     .click();
   const preview = page.getByRole("dialog", { name: "Cromo ampliado" });
   await expect(preview).toBeVisible();
@@ -236,8 +238,8 @@ test("private album supports daily packs, concurrent settings and one-time club 
   await expect(
     page.getByRole("heading", { name: "Caderneta Neivini", exact: true }),
   ).toBeVisible();
-  await page
-    .getByRole("button", { name: `Ir para ${owned.division}`, exact: true })
+  await pages
+    .getByRole("button", { name: new RegExp(`^${owned.division}`) })
     .click();
   await page
     .getByRole("button", {
@@ -257,6 +259,7 @@ test("private album supports daily packs, concurrent settings and one-time club 
   await expect(page.getByText(/Vale disponível — apresenta/)).toBeVisible();
   const claimed = await (await page.request.get("/api/album")).json();
   const reward = claimed.ownRewards[0];
+  await openSettings(page);
   await page.getByLabel("Código do vale", { exact: true }).fill(reward.code);
   await page
     .getByRole("button", {
@@ -270,11 +273,12 @@ test("private album supports daily packs, concurrent settings and one-time club 
   const colleagueContext = await browser.newContext();
   const colleague = await colleagueContext.newPage();
   await login(colleague);
+  await openSettings(colleague);
   await page
-    .getByLabel("Nome da recompensa", { exact: true })
+    .getByLabel("Nome do prémio", { exact: true })
     .fill("Rascunho local preservado");
   await colleague
-    .getByLabel("Nome da recompensa", { exact: true })
+    .getByLabel("Nome do prémio", { exact: true })
     .fill("Campanha alterada pelo colega");
   await colleague
     .getByRole("button", {
@@ -287,9 +291,9 @@ test("private album supports daily packs, concurrent settings and one-time club 
       /Outro administrador alterou a configuração. O teu rascunho/,
     ),
   ).toBeVisible({ timeout: 15000 });
-  await expect(
-    page.getByLabel("Nome da recompensa", { exact: true }),
-  ).toHaveValue("Rascunho local preservado");
+  await expect(page.getByLabel("Nome do prémio", { exact: true })).toHaveValue(
+    "Rascunho local preservado",
+  );
   await expect(
     page.getByRole("button", {
       name: "Guardar configuração da caderneta",
@@ -297,14 +301,41 @@ test("private album supports daily packs, concurrent settings and one-time club 
     }),
   ).toBeDisabled();
   await page.setViewportSize({ width: 390, height: 844 });
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= innerWidth,
-    ),
-  ).toBe(true);
+  const fitsWidth = () =>
+    page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+  expect(await fitsWidth()).toBe(true);
+  await expect(
+    page.getByRole("heading", {
+      name: "Os teus vales anteriores",
+      exact: true,
+    }),
+  ).toBeVisible();
   await page
-    .getByRole("button", { name: /^Ampliar cromo de/ })
-    .first()
+    .getByRole("button", { name: "Carregar versão atual", exact: true })
+    .click();
+  await expect(page.getByLabel("Nome do prémio", { exact: true })).toHaveValue(
+    "Campanha alterada pelo colega",
+  );
+  await page.getByLabel("Saquetas por dia", { exact: true }).fill("2");
+  await page
+    .getByRole("button", {
+      name: "Guardar configuração da caderneta",
+      exact: true,
+    })
+    .click();
+  await openAdminSection(page, "Caderneta");
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    expect(await fitsWidth()).toBe(true);
+  }
+  await pages
+    .getByRole("button", { name: new RegExp(`^${owned.division}`) })
+    .click();
+  await page
+    .getByRole("button", {
+      name: `Ampliar cromo de ${owned.name}`,
+      exact: true,
+    })
     .click();
   await expect(preview.locator("[data-cromo-detail]")).toBeVisible();
   expect(
@@ -316,30 +347,13 @@ test("private album supports daily packs, concurrent settings and one-time club 
   await page
     .getByRole("region", { name: "Álbum Neivini" })
     .screenshot({ path: "/var/tmp/neivini-mobile.png" });
-  await expect(
-    page.getByRole("heading", {
-      name: "Os teus vales anteriores",
-      exact: true,
-    }),
-  ).toBeVisible();
-  await page
-    .getByRole("button", { name: "Carregar versão atual", exact: true })
-    .click();
-  await expect(
-    page.getByLabel("Nome da recompensa", { exact: true }),
-  ).toHaveValue("Campanha alterada pelo colega");
-  await page.getByLabel("Saquetas por dia", { exact: true }).fill("2");
-  await page
-    .getByRole("button", {
-      name: "Guardar configuração da caderneta",
-      exact: true,
-    })
-    .click();
   await page.context().grantPermissions(["accelerometer"], {
     origin: new URL(page.url()).origin,
   });
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.getByRole("button", { name: "Ativar shake", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Abrir a abanar o telemóvel" })
+    .click();
   await expect(
     page.getByRole("button", { name: "Desativar movimento", exact: true }),
   ).toBeVisible();
@@ -347,19 +361,29 @@ test("private album supports daily packs, concurrent settings and one-time club 
     () =>
       new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
   );
-  await page.evaluate(() => {
-    const event = new Event("devicemotion");
-    Object.defineProperty(event, "acceleration", {
-      value: { x: 30, y: 0, z: 0 },
+  const shake = () =>
+    page.evaluate(() => {
+      const event = new Event("devicemotion");
+      Object.defineProperty(event, "acceleration", {
+        value: { x: 30, y: 0, z: 0 },
+      });
+      window.dispatchEvent(event);
     });
-    window.dispatchEvent(event);
-  });
+  await shake();
   await expect
     .poll(
       async () =>
         (await (await page.request.get("/api/album")).json()).ownPacks.length,
     )
     .toBe(2);
+  // A second shake behind the open reveal must not spend the other pack.
+  await expect(reveal).toBeVisible();
+  await page.waitForTimeout(3100);
+  await shake();
+  await page.waitForTimeout(500);
+  expect(
+    (await (await page.request.get("/api/album")).json()).ownPacks,
+  ).toHaveLength(2);
   expect(
     (await (await page.request.get("/api/album")).json()).progress.visits,
   ).toBe(1);
