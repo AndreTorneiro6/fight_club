@@ -18,7 +18,6 @@ import {
 import { useEngagement } from "./engagement-client";
 import LeagueCardArtwork from "./league-card-artwork";
 import CardSignature from "./card-signature";
-import AdminCoins from "./admin-coins";
 import AdminBadges from "./admin-badges";
 import { exportTwoSidedCard } from "./gamification-export";
 import styles from "./gamification.module.css";
@@ -371,7 +370,7 @@ function Cards({ state, run, busy }: Props) {
             </span>
             <p>
               A frente utiliza a fotografia real do perfil do jogador e os
-              atributos de padel já guardados em Admin → Cartões e palpites. Se
+              atributos de padel já guardados em Admin → Cartões e rating. Se
               estiverem por definir, aparecem travessões.
             </p>
           </form>
@@ -523,10 +522,7 @@ export default function AdminGamification(
             1. Escolhe um jogador com fotografia no Perfil e guarda a carta.
           </p>
           <p>2. Vira a carta para ver o verso e exporta as duas faces.</p>
-          <p>
-            3. No Bar e prémios, configura moedas/recompensas e testa as trocas.
-          </p>
-          <p>4. Ajusta os títulos e os nomes dos atributos em Definições.</p>
+          <p>3. Ajusta os títulos e os nomes dos atributos em Definições.</p>
         </div>
         <div className="row wrap">
           <button disabled={props.busy} onClick={props.onOpenAlbum}>
@@ -541,7 +537,6 @@ export default function AdminGamification(
         {(
           [
             ["cards", "Cartas e avatares"],
-            ["bar", "Bar e prémios"],
             ["settings", "Definições"],
           ] as const
         ).map(([id, label]) => (
@@ -558,9 +553,6 @@ export default function AdminGamification(
       </nav>
       <div hidden={tab !== "cards"}>
         <Cards {...props} />
-      </div>
-      <div hidden={tab !== "bar"}>
-        <AdminCoins {...props} />
       </div>
       <div hidden={tab !== "settings"}>
         <SettingsEditor {...props} />

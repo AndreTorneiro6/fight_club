@@ -1,5 +1,76 @@
-## Version 3.1.1
+## 3.4.1 — live, 27 December 2026
 
+Players see no Cartões or Perfil → Cromo until the admin opens the Caderneta (UI only; `stickerAccess.enabled`, per season and league). `deploy` c5534a3, run 52137017661; checks and deploy passed, `/api/health` ok. e2e that use those screens call `releaseCaderneta` and must close it again when sharing a demo database. Still waiting on the owner: the items under "Where we stopped" below.
+
+## 3.4.0 — live, 27 December 2026
+
+Simpler caderneta: one album page per division with numbered empty slots, card-by-card pack reveal, tabs Álbum/Trocas/Comunidade, admin settings, grants and voucher checks on `album-settings`; book cover and page-turning removed. `deploy` 523de8a, run 52108132191; checks and deploy passed, `/api/health` ok. Caderneta remains for the admin to open. Not tried on a real phone.
+
+### Where we stopped (27 December 2026)
+
+Nothing in progress or uncommitted; `templates/` is untracked on purpose (design references, never commit). Waiting on the owner:
+
+- Open the Caderneta in Definições da caderneta: enable saquetas, set prize and trades, then open to players last (it notifies them).
+- Try the Caderneta on a real phone, including shake-to-open.
+- Check "Lembrados hoje" in Notificações reached the right teams.
+- Release 3.4.2 (27 December 2026): removed the dead palpite scoring fields (screen renamed "Cartões e rating", rating weights kept) and the coins copy inside Gamificação. Server logs still not checked for "Deadline worker failed": SSH with the default identity was refused. `ranking-teams` e2e failed once, cause unknown.
+
+## 3.3.2 — live, 27 December 2026
+
+Ranking and weekly-roles posters are one image; export button at the top of Rankings. `deploy` 8d68079, run 52096679861; checks and deploy passed, `/api/health` ok.
+
+## 3.3.0 and 3.3.1 — live on the Oracle VM, 27 December 2026
+
+3.3.0 (`deploy` 6046a7c, run 52091571423) and 3.3.1 (6dd3366, run 52093876620); both passed checks and deploy, `/api/health` ok. 3.3.1 adds Neiva Coins and betting-rules tabs.
+
+- Challenge reminders (`lib/challenge-reminders.ts`): push + in-app to attackers who have not challenged, daily from the day after opening; weekly roles and official jornadas. On by default at 10:00; admin tunes it in the new Notificações screen, with "Lembrar quem falta".
+- Caderneta: one notice per season when the admin opens it to the community.
+- Admin menu: one entry per feature with tabs (`lib/admin-sections.ts`); every `?tab=` id still works; new `album-settings` tab.
+- Design: `docs/superpowers/specs/2026-12-27-reminders-and-admin-menu-design.md`.
+- On deploy: after the reminder hour, every team still missing a challenge is notified at once. Not tried on a real phone.
+- "Cartões e palpites" still holds palpite scoring settings although the players' palpites page was retired; not changed.
+
+## 3.2.1 — live, 26 December 2026
+
+Deployed from `deploy` commit 447cabd by GitHub Actions run 52009250415 (checks about 14 minutes, deploy about 2.5); `/api/health` returned ok afterwards.
+
+- Jogadores on phones: player cards instead of a sideways table, one search box, filters in a scrolling row, import/export folded. Gerir jornada: help and possible opponents open on tap.
+- Screens moved unchanged from `components/application.tsx` (9298 to 6428 lines) into `components/screens/` and `components/admin/players.tsx`.
+- Phone top bar fixed: with the chat button showing, controls were pushed off screen at 320 and 390px. Admin player-view header, Gerir jornada role buttons and Jogadores actions now fit or are 44px.
+- Three repeated fixed colours in `globals.css` are named variables with the same values. Making colours follow themes is not done (needs a visual decision).
+- Outdated browser tests updated; every e2e spec file, including all of `league.spec.ts`, is now in `deploy.yml` (job timeout raised 20 to 35 minutes). Full local run: typecheck, 779 unit tests, build, all browser steps passed.
+- `league.spec.ts` passed three runs in a row; one earlier `ECONNRESET` was seen, so it may occasionally flake.
+- Not looked into: whether the four weekly admin tools overlap. Not tried on a real phone.
+
+## Version 3.2.0 — LIVE verified, 26 December 2026
+
+- GitHub Actions run 51970963448 (`3b216b2` on `deploy`) succeeded; public health returned ok.
+- Navigation: grouped admin tools, five-button phone bars (players reach Perfil through the avatar), profile tabs, 12px minimum text.
+- Players: home shows who can be challenged or why not (`lib/challenge-options.ts`), header chat button with unread count, simpler Desafios, cards six at a time. The Jornadas shortcut shows only when official competition rounds exist.
+- Admin Resumo: no papers asked for a week the previous jornada runs into; "Continuar publicação" drops jornadas once a later one opens. Both inferred from the lists the user pasted, not checked against live data.
+- Open: user to confirm the admin lists on live, and whether "Jogos por agendar" entries are right. Not tried on a real phone.
+- Open: four tests in `e2e/league.spec.ts` and one in `e2e/ranking-teams.spec.ts` already failed before 3.1.3; CI runs neither file (not rerun for 3.2.0).
+- Open: local test runs leave `mongo-mem-*` databases behind and can fill the disk.
+
+## Version 3.1.3 — LIVE verified, 23 December 2026
+
+- GitHub Actions run 51410464842 succeeded; public health returned ok.
+- UI/UX review phase 1: readable player cards, palette-following popups and fields, one active bottom tab, theme picker moved to the sidebar (computer) and Perfil (phone).
+- Next at the time: phase 2 (done in 3.2.0). Still open: Jogadores and Gerir jornada, colour tokens, split `application.tsx`.
+- Open: four tests in `e2e/league.spec.ts` and one in `e2e/ranking-teams.spec.ts` already failed before 3.1.3; CI runs neither file.
+- Open: on a phone, an admin viewing the women's league as a player gets a crowded top bar with the avatar cut off.
+
+## Version 3.1.2 — LIVE verified, 23 December 2026
+
+- GitHub Actions run 51395060675 (`b03782f` on `deploy`, `7ae81fd` on `main`) succeeded; public health returned ok.
+- Players with no league label and no division count as men, so they never show in the women's league. Admins can move a player to either league's divisions in "Editar jogador" (the "Liga" selector stays until women's divisions exist).
+- Signing out removes only that device's push subscription; a lost or expired one is replaced when the app opens. Not tested on a real iPhone, which may need a tap first.
+- Records actually saved as `women` (e.g. registered while the season was Feminina) must be corrected by an admin.
+
+## Version 3.1.1 — 3.1.0 and 3.1.1 LIVE verified, 23 December 2026
+
+- GitHub Actions runs 51307480175 (`29299d6`) and 51310815024 (`280bf32`) succeeded; public health returned ok.
+- Production season is Masculina. The women's divisions and season are still to be created by an admin.
 - Admin accounts in the player view can preview the other league (read-only snapshot, `previewAsPlayer` in `lib/league.ts`); their real profile is unchanged.
 
 ## Version 3.1.0 — separate men's and women's leagues (approved for deploy 23 December 2026)

@@ -124,7 +124,7 @@ test("cards export original tier designs, predictions hide unpublished matches a
     .getByRole("dialog")
     .getByRole("button", { name: "Saltar visita" });
   if (await skip.isVisible()) await skip.click();
-  await openAdminSection(page, "Cartões e palpites");
+  await openAdminSection(page, "Cartões e rating");
   const adminData = await (await page.request.get("/api/engagement")).json();
   const otherCard = adminData.cards.find(
     (card: { playerId: string }) => card.playerId !== adminData.currentPlayerId,
@@ -139,15 +139,30 @@ test("cards export original tier designs, predictions hide unpublished matches a
   await expect(
     page.getByRole("button", { name: "Guardar atributos" }),
   ).toHaveCount(0);
-  await page.getByLabel("Vencedor certo", { exact: true }).fill("4");
-  await page
-    .getByRole("button", { name: "Guardar definições", exact: true })
-    .click();
-  await expect(
-    page.getByRole("status").filter({ hasText: "Definições guardadas" }),
-  ).toBeVisible();
-  expect(
-    (await (await page.request.get("/api/engagement")).json()).settings
-      .winnerPoints,
-  ).toBe(4);
+  // Old palpite scoring is retired; only the rating weights remain editable.
+  await expect(page.getByLabel("Vencedor certo", { exact: true })).toHaveCount(
+    0,
+  );
+  const settings = async () =>
+    (await (await page.request.get("/api/engagement")).json()).settings;
+  const before = await settings();
+  const attack = page.getByLabel("Ataque", { exact: true });
+  const save = page.getByRole("button", {
+    name: "Guardar definições",
+    exact: true,
+  });
+  const saved = page
+    .getByRole("status")
+    .filter({ hasText: "Definições guardadas" });
+  await attack.fill(String(before.ratingWeights.attack + 1));
+  await save.click();
+  await expect(saved).toBeVisible();
+  const after = await settings();
+  expect(after.ratingWeights.attack).toBe(before.ratingWeights.attack + 1);
+  expect(after.winnerPoints).toBe(before.winnerPoints);
+  await attack.fill(String(before.ratingWeights.attack));
+  await save.click();
+  await expect
+    .poll(async () => (await settings()).ratingWeights.attack)
+    .toBe(before.ratingWeights.attack);
 });

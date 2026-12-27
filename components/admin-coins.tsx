@@ -18,8 +18,7 @@ export default function AdminCoins({
   state: View;
   run: (command: unknown, message?: string) => Promise<unknown>;
   busy: boolean;
-  /** Omitted inside Gamificação, which shows everything at once. */
-  view?: "bar" | "wallets" | "history";
+  view: "bar" | "wallets" | "history";
 }) {
   const live = state.coinSettings?.[0] ?? defaultCoinSettings;
   const [draft, setDraft] = useState<CoinSettings>(live);
@@ -106,7 +105,7 @@ export default function AdminCoins({
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   return (
     <section className={`stack ${styles.root}`} aria-label="Dinheiro virtual">
-      {(!view || view === "bar") && (
+      {view === "bar" && (
         <div className="panel stack">
           <header className={styles.coinHeader}>
             <div className={styles.coin} aria-hidden="true">
@@ -280,7 +279,7 @@ export default function AdminCoins({
           )}
         </div>
       )}
-      {(!view || view === "wallets") && (
+      {view === "wallets" && (
         <section
           className="panel stack"
           aria-label="Visão geral das Neiva Coins"
@@ -395,7 +394,7 @@ export default function AdminCoins({
           <p role="status">
             <strong>Saldo: {balance.toLocaleString("pt-PT")} moedas</strong>
           </p>
-          {(!view || view === "wallets") && (
+          {view === "wallets" && (
             <>
               {balance < 0 && (
                 <p role="alert">
@@ -496,7 +495,7 @@ export default function AdminCoins({
                 ))}
             </>
           )}
-          {(!view || view === "history") && (
+          {view === "history" && (
             <>
               <h3>Histórico da carteira</h3>
               <DataRows

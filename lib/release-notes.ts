@@ -1,6 +1,15 @@
 /** Every release increments package.json and adds an immutable entry here. */
-export const applicationVersion = "3.4.1";
+export const applicationVersion = "3.4.2";
 export const releaseNotes = [
+  {
+    version: "3.4.2",
+    date: "2026-12-27",
+    title: "Administração mais simples",
+    changes: [
+      "O ecrã Cartões e palpites passa a chamar-se Cartões e rating e já não mostra a pontuação dos palpites antigos, que não tinha efeito.",
+      "As moedas deixam de aparecer repetidas dentro de Gamificação: estão em Neiva Coins.",
+    ],
+  },
   {
     version: "3.4.1",
     date: "2026-12-27",
