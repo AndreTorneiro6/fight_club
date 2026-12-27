@@ -1,6 +1,12 @@
 /** Every release increments package.json and adds an immutable entry here. */
-export const applicationVersion = "3.4.2";
+export const applicationVersion = "3.4.3";
 export const releaseNotes = [
+  {
+    version: "3.4.3",
+    date: "2026-12-27",
+    title: "Manutenção interna",
+    changes: ["Arrumação do código da aplicação, sem alterações visíveis."],
+  },
   {
     version: "3.4.2",
     date: "2026-12-27",

@@ -1,25 +1,17 @@
 "use client";
 import { matchOrder } from "@/lib/match-order";
-import {
-challengeSide
-} from "@/lib/team-competition";
-import {
-useEffect,
-useRef,type ReactNode
-} from "react";
+import { challengeSide } from "@/lib/team-competition";
+import { useEffect, useRef, type ReactNode } from "react";
 import { teamMembers } from "@/lib/ranking-groups";
 import { teamRecord } from "@/lib/ranking-groups";
 import Link from "next/link";
+import { History, Medal, Swords, X } from "lucide-react";
+import { effectiveStatus, fmtDate } from "@/lib/rules";
 import {
-History,Medal,Swords,X
-} from "lucide-react";
-import {
-effectiveStatus,
-fmtDate
-} from "@/lib/rules";
-import {
-statusLabels,
-type Challenge,type Player,type View
+  statusLabels,
+  type Challenge,
+  type Player,
+  type View,
 } from "@/lib/types";
 
 export async function request(
@@ -87,7 +79,13 @@ export function Status({ c }: { c: Challenge }) {
   );
 }
 
-export function Empty({ text, children }: { text: string; children?: ReactNode }) {
+export function Empty({
+  text,
+  children,
+}: {
+  text: string;
+  children?: ReactNode;
+}) {
   return (
     <div className="empty">
       <Swords size={30} />
@@ -333,4 +331,24 @@ export function playerData(p: Player) {
     status: p.status,
     partner: p.partner,
   };
+}
+
+export function Logo({ leagueType }: { leagueType?: "men" | "women" | null }) {
+  return (
+    <div className="logo">
+      <div className="logo-mark">
+        <Swords size={23} />
+      </div>
+      <div>
+        <div className="wordmark">FIGHT CLUB</div>
+        <div className="submark">
+          {leagueType === "women"
+            ? "WOMEN'S LEAGUE"
+            : leagueType === "men"
+              ? "MEN'S LEAGUE"
+              : "PADEL LEAGUE"}
+        </div>
+      </div>
+    </div>
+  );
 }
