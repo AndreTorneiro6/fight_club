@@ -2,6 +2,15 @@
 
 Simpler caderneta: one album page per division with numbered empty slots, card-by-card pack reveal, tabs Álbum/Trocas/Comunidade, admin settings, grants and voucher checks on `album-settings`; book cover and page-turning removed. `deploy` 523de8a, run 52108132191; checks and deploy passed, `/api/health` ok. Caderneta remains for the admin to open. Not tried on a real phone.
 
+### Where we stopped (27 December 2026)
+
+Nothing in progress or uncommitted; `templates/` is untracked on purpose (design references, never commit). Waiting on the owner:
+
+- Open the Caderneta in Definições da caderneta: enable saquetas, set prize and trades, then open to players last (it notifies them).
+- Try the Caderneta on a real phone, including shake-to-open.
+- Check "Lembrados hoje" in Notificações reached the right teams.
+- Not looked at: `ranking-teams` e2e failed once locally (passed alone and on GitHub); server logs not checked for "Deadline worker failed"; "Cartões e palpites" still has palpite scoring settings; Gamificação still embeds the coins screen.
+
 ## 3.3.2 — live, 27 December 2026
 
 Ranking and weekly-roles posters are one image; export button at the top of Rankings. `deploy` 8d68079, run 52096679861; checks and deploy passed, `/api/health` ok.
