@@ -13,6 +13,7 @@ Nothing in progress or uncommitted; `templates/` is untracked on purpose (design
 - Open the Caderneta in Definições da caderneta: enable saquetas, set prize and trades, then open to players last (it notifies them).
 - Try the Caderneta on a real phone, including shake-to-open.
 - Check "Lembrados hoje" in Notificações reached the right teams.
+- Server disk (28 December 2026): deploy 2d3d0b7 (run 52195849323) caps Docker build cache at 3 GB; caches and the old runner version cleared, 77% used. Still growing: one pre-deploy backup (~58 MB) per release in /opt/fight-club/backups, with no retention for those.
 - Release 3.4.3 LIVE (27 December 2026, deploy 1e283d1, run 52185955371, health ok): internal tidy-up only. First run failed on a guides e2e race (welcome tour appearing late); test fixed. Server Docker build cache and dnf cache cleared before release (disk 95% to 81%; 86% after). Server logs since the 3.4.2 restart had no "Deadline worker failed".
 - Release 3.4.2 LIVE (27 December 2026, deploy cdfde78, run 52157142911, health ok): removed the dead palpite scoring fields (screen renamed "Cartões e rating", rating weights kept) and the coins copy inside Gamificação. Server logs still not checked for "Deadline worker failed": SSH with the default identity was refused. `ranking-teams` e2e failed once, cause unknown.
 
