@@ -29,5 +29,6 @@ for image in json.loads(docker("image", "inspect", *image_ids)) if image_ids els
             # No force: Docker also protects containers created after our snapshot.
             subprocess.run(["docker", "image", "rm", tag], check=True)
 
-# Keep a week of build reuse so daily releases can reuse compiler/package caches.
-subprocess.run(["docker", "builder", "prune", "--all", "--force", "--filter", "until=168h"], check=True)
+# Cap build cache by size, not age: several releases a day fill the disk within a week.
+# 3 GB holds about one build, so the next release can still reuse it.
+subprocess.run(["docker", "builder", "prune", "--all", "--force", "--max-used-space", "3gb"], check=True)
