@@ -32,3 +32,9 @@ for image in json.loads(docker("image", "inspect", *image_ids)) if image_ids els
 # Cap build cache by size, not age: several releases a day fill the disk within a week.
 # 3 GB holds about one build, so the next release can still reuse it.
 subprocess.run(["docker", "builder", "prune", "--all", "--force", "--max-used-space", "3gb"], check=True)
+
+# Keep the 5 newest pre-release backups. Daily and migration backups are not matched
+# (the backup loop expires daily and pre-release ones after 14 days).
+subprocess.run(["docker", "exec", "fight-club-backup-1", "bash", "-c",
+                "cd /backups && ls -t fight-club-before-actions-*.archive.gz | tail -n +6 | xargs -r rm --"],
+               check=True)
